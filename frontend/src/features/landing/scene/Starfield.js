@@ -52,7 +52,8 @@ export class Starfield {
 
   #buildRing(rng) {
     const ring = new THREE.Group();
-    ring.rotation.set(THREE.MathUtils.degToRad(72), THREE.MathUtils.degToRad(-14), THREE.MathUtils.degToRad(9));
+    ring.rotation.set(THREE.MathUtils.degToRad(24), THREE.MathUtils.degToRad(-10), THREE.MathUtils.degToRad(6));
+    ring.position.set(0, 0, -280);
 
     const positions = new Float32Array(RING_DOTS * 3);
     const colors = new Float32Array(RING_DOTS * 3);
@@ -65,10 +66,10 @@ export class Starfield {
 
     for (let i = 0; i < RING_DOTS; i += 1) {
       const angle = (i / RING_DOTS) * Math.PI * 2 + randomRange(rng, -0.012, 0.012);
-      const radius = 235 + randomRange(rng, -9, 9);
+      const radius = 300 + randomRange(rng, -5, 5);
       positions[i * 3] = Math.cos(angle) * radius;
       positions[i * 3 + 1] = Math.sin(angle) * radius;
-      positions[i * 3 + 2] = randomRange(rng, -6, 6);
+      positions[i * 3 + 2] = randomRange(rng, -1.5, 1.5);
       color.copy(iceA).lerp(iceB, rng()).multiplyScalar(0.55);
       colors[i * 3] = color.r;
       colors[i * 3 + 1] = color.g;
@@ -78,7 +79,7 @@ export class Starfield {
       alphas[i] = 1;
     }
 
-    const dotMaterial = createPointMaterial({ twinkle: 0.4, opacity: 0.8 });
+    const dotMaterial = createPointMaterial({ twinkle: 0.4, opacity: 0.6 });
     this.materials.push(dotMaterial);
     const dots = new THREE.Points(createPointGeometry({ positions, colors, sizes, phases, alphas }), dotMaterial);
     dots.frustumCulled = false;
@@ -107,7 +108,7 @@ export class Starfield {
       new THREE.LineBasicMaterial({
         vertexColors: true,
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.2,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),

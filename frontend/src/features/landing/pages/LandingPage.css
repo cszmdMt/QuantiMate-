@@ -1,0 +1,25 @@
+.qm-landing {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at center, var(--qm-bg-center) 0%, var(--qm-bg-deep) 70%);
+  isolation: isolate;
+}
+
+.qm-landing__stage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+.qm-landing[data-status='ready'] .qm-landing__stage {
+  opacity: 1;
+}
+
+.qm-landing__vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(2, 3, 7, 0.72) 100%);
+}

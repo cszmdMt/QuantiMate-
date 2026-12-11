@@ -6,7 +6,7 @@ import { SignalPath } from './SignalPath.js';
 const CORE_WARM = new THREE.Color('#fff1dc');
 const CORE_OFFSET = 7;
 const NEIGHBOURS = 3;
-const NEIGHBOUR_MAX_DISTANCE = 8.5;
+const NEIGHBOUR_MAX_DISTANCE = 10;
 const TENDRIL_SAMPLES = 28;
 const BRIDGE_SAMPLES = 22;
 const MIN_HUBS = 5;
@@ -131,8 +131,8 @@ export class NeuralClusters {
       progress[i] = t;
       spinePoint(t, point);
 
-      const spread = 1.4 + t * 6 + t * t * 13;
-      const radius = Math.abs(gaussian(rng)) * spread * 0.55;
+      const spread = 2.6 + t * 11 + t * t * 18;
+      const radius = Math.abs(gaussian(rng)) * spread * 0.62;
       const angle = rng() * Math.PI * 2;
       const lobe = 1 + 0.35 * Math.sin(angle * 3 + phase + t * 4);
       point
@@ -153,7 +153,7 @@ export class NeuralClusters {
       colors[i * 3 + 1] = color.g;
       colors[i * 3 + 2] = color.b;
 
-      sizes[i] = isHub ? randomRange(rng, 2.1, 3.4) : 0.38 + Math.pow(rng(), 3) * 1.15;
+      sizes[i] = isHub ? randomRange(rng, 2.2, 3.6) : 0.45 + Math.pow(rng(), 3) * 1.4;
       phases[i] = rng();
       alphas[i] = 1;
       if (isHub) hubs.push(i);
@@ -262,8 +262,8 @@ export class NeuralClusters {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(lineColors, 3));
-    cluster.localMaterial = lineMaterial(0.2);
-    cluster.localMaterial.userData.baseOpacity = 0.2;
+    cluster.localMaterial = lineMaterial(0.24);
+    cluster.localMaterial.userData.baseOpacity = 0.24;
     cluster.localLines = new THREE.LineSegments(geometry, cluster.localMaterial);
     this.group.add(cluster.localLines);
   }
