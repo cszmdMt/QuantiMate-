@@ -6,15 +6,27 @@ import { useSystemHealth } from '../hooks/useSystemHealth.js';
 import '../components/PageHeader.css';
 import './AppLayout.css';
 
-const NAV_ITEMS = Object.freeze([
-  { to: ROUTES.briefing, label: 'BRIEFING', accent: '#c084fc' },
-  { to: ROUTES.dashboard, label: 'EXPERIMENTS', accent: '#fb7185' },
-  { to: ROUTES.forecast, label: 'FORECAST', accent: '#38bdf8' },
-  { to: ROUTES.backtest, label: 'BACKTEST', accent: '#fb923c' },
-  { to: ROUTES.ledger, label: 'LEDGER', accent: '#4ade80' },
-  { to: ROUTES.tools, label: 'RISK TOOLS', accent: '#fbbf24' },
-  { to: ROUTES.journal, label: 'JOURNAL', accent: '#facc15' },
-  { to: ROUTES.alerts, label: 'ALERTS', accent: '#c084fc' },
+const NAV_GROUPS = Object.freeze([
+  {
+    id: 'trade',
+    label: null,
+    items: [
+      { to: ROUTES.briefing, label: 'BRIEFING', accent: '#c084fc' },
+      { to: ROUTES.tools, label: 'RISK TOOLS', accent: '#fbbf24' },
+      { to: ROUTES.journal, label: 'JOURNAL', accent: '#facc15' },
+      { to: ROUTES.alerts, label: 'ALERTS', accent: '#c084fc' },
+    ],
+  },
+  {
+    id: 'research',
+    label: 'KUTATÁS',
+    items: [
+      { to: ROUTES.dashboard, label: 'EXPERIMENTS', accent: '#fb7185' },
+      { to: ROUTES.forecast, label: 'FORECAST', accent: '#38bdf8' },
+      { to: ROUTES.backtest, label: 'BACKTEST', accent: '#fb923c' },
+      { to: ROUTES.ledger, label: 'LEDGER', accent: '#4ade80' },
+    ],
+  },
 ]);
 
 const API_LABEL = Object.freeze({ loading: 'LINKING', online: 'API ONLINE', offline: 'API OFFLINE' });
@@ -32,11 +44,16 @@ export default function AppLayout({ overlay = null }) {
           <span className="qm-app__brand-mark" aria-hidden="true" />
           QUANTIMATE
         </Link>
-        <nav className="qm-app__nav" aria-label="Fő navigáció">
-          {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} className="qm-app__link" style={{ '--accent': item.accent }}>
-              {item.label}
-            </NavLink>
+        <nav className="qm-app__nav" aria-label="Fő navigáció" data-expert={isExpert}>
+          {NAV_GROUPS.map((group) => (
+            <div key={group.id} className="qm-app__group" data-group={group.id}>
+              {group.label && <span className="qm-app__group-label">{group.label}</span>}
+              {group.items.map((item) => (
+                <NavLink key={item.to} to={item.to} className="qm-app__link" style={{ '--accent': item.accent }}>
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
         <button

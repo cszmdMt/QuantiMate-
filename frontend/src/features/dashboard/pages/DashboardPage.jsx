@@ -1,4 +1,5 @@
 import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
+import ExpertOnly from '../../../shared/components/ExpertOnly.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import BandComparisonCard from '../../experiments/components/BandComparisonCard.jsx';
 import BoostingForestHero from '../../experiments/components/BoostingForestHero.jsx';
@@ -45,7 +46,19 @@ export default function DashboardPage() {
         <>
           {selection.status === 'success' && <BoostingForestHero selection={selection.data} />}
           <ExperimentScoreboard comparison={data} />
-          {selection.status === 'success' && <SelectionFlow key={selection.data.runId} selection={selection.data} />}
+          {selection.status === 'success' && (
+            <ExpertOnly
+              fallback={
+                <p className="qm-dash__plain">
+                  Röviden: az árnál a modell szinte mindig a „holnap is annyi lesz” becslést választotta, mert nem talált
+                  jobbat; az ingadozás (volatilitás) becslésében viszont a fák rendszeresen jobbnak bizonyultak. A
+                  részletes folyamábrát haladó módban látod.
+                </p>
+              }
+            >
+              <SelectionFlow key={selection.data.runId} selection={selection.data} />
+            </ExpertOnly>
+          )}
           <div className="qm-dash__legend" aria-hidden="true">
             {data.run.versions.map((version) => (
               <span key={version}>

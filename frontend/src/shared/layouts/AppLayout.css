@@ -63,6 +63,31 @@
   overflow-x: auto;
 }
 
+.qm-app__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.qm-app__group + .qm-app__group {
+  margin-left: 10px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.qm-app__group-label {
+  margin-right: 4px;
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  color: #475569;
+}
+
+/* Kezdő módban a kutatási oldalak visszahúzódnak — a gyakorlati eszközök kerülnek előtérbe. */
+.qm-app__nav[data-expert='false'] .qm-app__group[data-group='research'] .qm-app__link:not(.active) {
+  color: #64748b;
+  font-size: 9.5px;
+}
+
 .qm-app__link {
   position: relative;
   padding: 8px 12px;

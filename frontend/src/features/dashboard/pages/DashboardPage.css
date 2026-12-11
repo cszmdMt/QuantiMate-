@@ -311,3 +311,16 @@
     gap: 22px;
   }
 }
+
+.qm-dash__plain {
+  margin: 0 0 14px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #cbd5e1;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
