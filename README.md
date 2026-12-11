@@ -133,3 +133,86 @@ SEC_CONTACT_EMAIL=sajat@email.hu
 ```
 
 *(Opcionális backend felülírások `QM_` előtaggal: `QM_RESULTS_DIR`, `QM_DATA_DIR`, `QM_STORAGE_DIR`, `QM_DATABASE_FILE`, `QM_CORS_ORIGINS`. A helyi SQLite adatbázis automatikusan létrejön a `storage/db/quantimate.sqlite` helyen az első naplóműveletkor.)*
+
+---
+
+## Projekt indítása (fejlesztői mód)
+
+A webalkalmazás elindításához **két külön terminál** szükséges: az egyikben a FastAPI backend, a másikban a Vite frontend fut.
+
+### 1. terminál — Backend (FastAPI + Uvicorn)
+
+Aktiváld a `.venv` környezetet, lépj be a `backend/` mappába, és indítsd el az API szervert a **8000**-es porton:
+
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+cd backend
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+**Linux / macOS:**
+```bash
+source .venv/bin/activate
+cd backend
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+### 2. terminál — Frontend (React + Vite)
+
+Lépj be a `frontend/` mappába, és indítsd el a fejlesztői szervert az **5173**-as porton:
+
+```powershell
+cd frontend
+npm run dev
+```
+
+A Vite automatikusan továbbítja a `/api/*` kéréseket a `http://127.0.0.1:8000` címre (`VITE_API_PROXY_TARGET` segítségével felülírható).
+
+### Elérhető címek indítás után
+- **Webalkalmazás (Frontend):** `http://localhost:5173/`
+- **Backend API alap:** `http://127.0.0.1:8000/api/v1`
+- **Rendszerállapot ellenőrzés:** `http://127.0.0.1:8000/api/v1/health`
+- **Interaktív Swagger API dokumentáció:** `http://127.0.0.1:8000/docs`
+
+---
+
+## Production build és előnézet (Frontend)
+
+A frontend statikus production csomagjának (`frontend/dist/`) elkészítése és lokális előnézete:
+
+```powershell
+cd frontend
+npm run build
+npm run preview
+```
+
+---
+
+## Tesztek futtatása
+
+### Backend tesztek (unit, integrációs, API és AST őrszem-teszt)
+A `backend/` mappából indítva (a `backend/pytest.ini` alapján):
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+cd backend
+pytest
+```
+
+### Kutatási mag tesztjei (`quantimate`, teljes telepítés esetén)
+A gyökérmappából indítva (a `pyproject.toml` beállításai alapján):
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+pytest
+```
+
+---
+
+## Gyakori hibák és tippek
+
+- **A frontend `API OFFLINE` állapotot mutat:** Ellenőrizd, hogy az 1. terminálban fut-e a backend (`uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`), és elérhető-e a `http://127.0.0.1:8000/api/v1/health`.
+- **`ModuleNotFoundError: No module named 'app'`:** A `uvicorn` és a backend `pytest` parancsokat mindenképp a **`backend/` mappán belülről** kell futtatni.
+- **PowerShell script futtatási tiltás `.venv` aktiválásnál:** Futtasd egyszer: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, vagy indítsd közvetlenül `..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000` módon a `backend/` mappából.
+- **Üres `Forecast`, `Backtest` vagy élő `Ledger` nézet:** Ezekhez a modulokhoz a frontend és az API-szerződés már kész, a végpontok hiányában szándékosan tájékoztató drótvázat mutatnak — eközben az `Experiments`, a `Bizalmi mérő`, a `Risk Tools` és a `Journal` teljes értékűen működik.
