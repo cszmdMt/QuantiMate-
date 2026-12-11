@@ -2,6 +2,7 @@ import { env } from '../core/config/env.js';
 import { HttpClient } from '../core/http/HttpClient.js';
 import { AlertService } from './AlertService.js';
 import { BacktestService } from './BacktestService.js';
+import { BriefingService } from './BriefingService.js';
 import { ExperimentService } from './ExperimentService.js';
 import { ForecastService } from './ForecastService.js';
 import { HealthService } from './HealthService.js';
@@ -18,6 +19,7 @@ export function createServiceContainer({ httpClient } = {}) {
     ledger: new LedgerService(http),
     journal: new JournalService(http),
     alerts: new AlertService(http),
+    briefing: new BriefingService(http),
     health: new HealthService(http),
   });
 }
