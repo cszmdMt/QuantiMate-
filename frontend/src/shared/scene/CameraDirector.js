@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const IDLE_DELAY_MS = 3500;
 const AUTO_ROTATE_SPEED = 0.32;
+const ORBIT_SPEED = 0.14;
 
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -19,6 +20,7 @@ export class CameraDirector {
     this.camera = camera;
     this.home = { position: new THREE.Vector3(0, 14, 175), target: new THREE.Vector3(0, 0, 0) };
     this.focused = false;
+    this.orbiting = false;
     this.tween = null;
     this.lastInteraction = performance.now();
 
@@ -40,6 +42,7 @@ export class CameraDirector {
     this.onStart = () => {
       this.lastInteraction = performance.now();
       this.controls.autoRotate = false;
+      this.orbiting = false;
       this.tween = null;
     };
     this.onEnd = () => {
@@ -79,24 +82,33 @@ export class CameraDirector {
     });
   }
 
+  /** Felhasználói irányítás be/ki (az alkalmazás belső oldalain a háttér nem forgatható). */
+  setInteractive(interactive) {
+    this.controls.enabled = interactive;
+  }
+
   /**
    * Átúszás egy fürtre: a kamera a fürt irányából, kissé fölülről
-   * keretezi a szektort.
+   * keretezi a szektort. `orbit` esetén a megérkezés után lassan körbejárja.
    */
-  focusOn(worldPoint, duration = 1.6) {
+  focusOn(worldPoint, duration = 1.6, { distance = 72, orbit = false, lift = 0.12 } = {}) {
     this.focused = true;
+    this.orbiting = false;
     const outward = worldPoint.clone().normalize();
     const viewAxis = this.camera.position.clone().sub(this.controls.target).normalize();
     const direction = outward.multiplyScalar(0.55).add(viewAxis.multiplyScalar(0.85)).normalize();
-    direction.y += 0.12;
+    direction.y += lift;
     const target = worldPoint.clone();
-    const position = target.clone().add(direction.normalize().multiplyScalar(72));
-    return this.#startTween(position, target, duration);
+    const position = target.clone().add(direction.normalize().multiplyScalar(distance));
+    return this.#startTween(position, target, duration).then(() => {
+      this.orbiting = orbit && this.focused;
+    });
   }
 
   /** Vissza a teljes galaktikus áttekintésre. */
   reset(duration = 1.8) {
     this.focused = false;
+    this.orbiting = false;
     this.lastInteraction = performance.now() - IDLE_DELAY_MS + 900;
     const viewAxis = this.camera.position.clone().sub(this.controls.target).setY(0);
     if (viewAxis.lengthSq() < 1e-6) viewAxis.set(0, 0, 1);
@@ -106,14 +118,6 @@ export class CameraDirector {
     viewAxis.setLength(horizontal);
     const position = this.home.target.clone().add(new THREE.Vector3(viewAxis.x, homeOffset.y, viewAxis.z));
     return this.#startTween(position, this.home.target, duration);
-  }
-
-  /** Belerepülés a magba (a „Kezdés” animációhoz). */
-  diveIntoCore(duration = 1.5) {
-    this.focused = true;
-    const direction = this.camera.position.clone().sub(this.controls.target).normalize();
-    const target = new THREE.Vector3(0, 0, 0);
-    return this.#startTween(direction.multiplyScalar(9), target, duration);
   }
 
   update(dt) {
@@ -127,7 +131,11 @@ export class CameraDirector {
         this.tween = null;
         tween.resolve?.();
       }
+    } else if (this.orbiting) {
+      this.controls.autoRotateSpeed = ORBIT_SPEED;
+      this.controls.autoRotate = true;
     } else if (!this.focused && performance.now() - this.lastInteraction > IDLE_DELAY_MS) {
+      this.controls.autoRotateSpeed = AUTO_ROTATE_SPEED;
       this.controls.autoRotate = true;
     }
     this.controls.update(dt);

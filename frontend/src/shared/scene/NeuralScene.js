@@ -30,6 +30,10 @@ function homeDistanceFor(aspect) {
  * renderelőt, az utófeldolgozást, a jelenetelemeket és a kamerát,
  * és egy kicsi, keretrendszer-független API-t ad a UI rétegnek.
  *
+ * Módok: `landing` (teljes, interaktív) és `ambient` (az alkalmazás belső
+ * oldalainak élő háttere: lassabb, nem forgatható, a kamera az aktuális
+ * oldal fürtje körül kering).
+ *
  * Események (`on(type, handler)`):
  *  - `frame`  { labels: [{x, y, scale, opacity, visible}], core: {x, y, visible} }
  *  - `hover`  { index: number|null }
@@ -48,6 +52,7 @@ export class NeuralScene {
     this.reducedMotion = reducedMotion;
     this.events = new EventBus();
     this.paused = false;
+    this.mode = 'landing';
     this.time = 0;
     this.flare = 0;
     this.hovered = null;
@@ -204,6 +209,48 @@ export class NeuralScene {
     }
   }
 
+  clusterIndex(id) {
+    return this.catalog.findIndex((cluster) => cluster.id === id);
+  }
+
+  /** `landing` vagy `ambient` mód (lásd az osztály leírását). */
+  setMode(mode) {
+    if (this.mode === mode) return;
+    this.mode = mode;
+    this.director.setInteractive(mode === 'landing');
+    if (mode === 'ambient') {
+      this.setHoveredCluster(null);
+      this.renderer.domElement.style.cursor = 'default';
+    }
+    this.events.publish('mode', { mode });
+  }
+
+  /**
+   * Az ambient háttér fókusza: a kamera az adott fürt köré úszik és ott
+   * lassan kering. Kis impulzuszápor jelzi a megérkezést.
+   */
+  focusClusterById(id, { distance = 78, duration = 2.2 } = {}) {
+    const index = this.clusterIndex(id);
+    const cluster = this.clusters.clusters[index];
+    if (!cluster) return Promise.resolve();
+    this.focusedIndex = index;
+    this.events.publish('focus', { index });
+    this.pulses.burst([index], 0.5);
+    this.clusters.pulse(index, 0.8);
+    const point = this.world.localToWorld(cluster.focusPoint.clone());
+    return this.director.focusOn(point, this.reducedMotion ? 0.01 : duration, {
+      distance,
+      orbit: this.mode === 'ambient' && !this.reducedMotion,
+      lift: 0.18,
+    });
+  }
+
+  /** Fürt aktivitása 0..1 azonosító alapján (adat nélkül: szunnyadó). */
+  setClusterActivity(id, level) {
+    const index = this.clusterIndex(id);
+    if (index >= 0) this.clusters.setActivity(index, level);
+  }
+
   /** Kiemeli a fürtöt (vagy `null`-lal megszünteti a kiemelést). */
   setHoveredCluster(index) {
     if (this.hovered === index) return;
@@ -243,14 +290,16 @@ export class NeuralScene {
     for (const index of indices) this.clusters.pulse(index, 1.3);
   }
 
-  /** A „Kezdés” animáció: teljes impulzuszápor és belerepülés a magba. */
-  launch() {
+  /**
+   * A „Kezdés” animáció: teljes impulzuszápor, majd folyamatos repülés a
+   * cél-fürthöz — a belső oldal ugyanabban a térben „érkezik meg”.
+   */
+  launch(targetId = 'experiments') {
     const all = this.clusters.clusters.map((cluster) => cluster.index);
     this.flare = 1.6;
     this.pulses.burst(all, 1);
     for (const index of all) this.clusters.pulse(index, 1.5);
-    this.focusedIndex = null;
-    return this.director.diveIntoCore(this.reducedMotion ? 0.3 : 1.5);
+    return this.focusClusterById(targetId, { duration: this.reducedMotion ? 0.3 : 1.7 });
   }
 
   /** A mag gyengéd felizzása (pl. a Kezdés gomb fölött). */
@@ -315,21 +364,23 @@ export class NeuralScene {
     this.#adaptQuality(dt);
 
     if (!this.paused) {
-      this.time += dt;
+      // Az alkalmazás belső oldalain a háttér nyugodtabb tempóban él.
+      const timeScale = this.mode === 'ambient' ? 0.6 : 1;
+      this.time += dt * timeScale;
       const attention = this.coreAttention ? 0.35 : 0;
       this.flare += (attention - this.flare) * (1 - Math.exp(-dt * (this.flare > attention ? 1.6 : 4)));
       this.starfield.update(this.time, dt);
       this.core.update(this.time, this.flare);
       this.clusters.update(this.time, dt);
-      this.pulses.update(dt);
+      this.pulses.update(dt * timeScale);
     }
 
-    const parallaxStrength = this.reducedMotion ? 0 : 1;
+    const parallaxStrength = this.reducedMotion ? 0 : this.mode === 'ambient' ? 0.35 : 1;
     this.world.rotation.y += (this.parallax.x * 0.07 * parallaxStrength - this.world.rotation.y) * (1 - Math.exp(-dt * 2.5));
     this.world.rotation.x += (this.parallax.y * 0.045 * parallaxStrength - this.world.rotation.x) * (1 - Math.exp(-dt * 2.5));
 
     this.director.update(dt);
-    this.#updateHoverFromPointer();
+    if (this.mode === 'landing') this.#updateHoverFromPointer();
     this.bloom.strength = BLOOM.strength + this.flare * 0.32;
 
     this.composer.render(dt);

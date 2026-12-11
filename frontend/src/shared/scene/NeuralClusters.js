@@ -194,6 +194,8 @@ export class NeuralClusters {
       tendrilPaths: [],
       boost: 0,
       targetBoost: 0,
+      activity: 1,
+      targetActivity: 1,
     };
     this.#buildLocalMesh(cluster);
     return cluster;
@@ -370,19 +372,32 @@ export class NeuralClusters {
     if (cluster) cluster.boost = Math.max(cluster.boost, strength);
   }
 
+  /**
+   * Fürt aktivitása 0..1: a „szunnyadó” (adat nélküli) fürt halvány,
+   * kevesebb jel fut rajta; 1 = teljes fényerő.
+   */
+  setActivity(index, level) {
+    const cluster = this.clusters[index];
+    if (cluster) cluster.targetActivity = Math.min(1, Math.max(0, level));
+  }
+
   setPointScale(scale) {
     for (const cluster of this.clusters) cluster.material.uniforms.uScale.value = scale;
   }
 
   update(time, dt) {
     const ease = 1 - Math.exp(-dt * 6);
+    const slowEase = 1 - Math.exp(-dt * 1.8);
     for (const cluster of this.clusters) {
       cluster.boost += (cluster.targetBoost - cluster.boost) * ease;
+      cluster.activity += (cluster.targetActivity - cluster.activity) * slowEase;
       const boost = cluster.boost;
+      const presence = 0.18 + 0.82 * cluster.activity;
       cluster.material.uniforms.uTime.value = time;
       cluster.material.uniforms.uBoost.value = boost;
-      cluster.localMaterial.opacity = cluster.localMaterial.userData.baseOpacity * (1 + boost * 1.4);
-      cluster.tendrilMaterial.opacity = Math.min(1, cluster.tendrilMaterial.userData.baseOpacity * (1 + boost * 0.9));
+      cluster.material.uniforms.uOpacity.value = presence;
+      cluster.localMaterial.opacity = cluster.localMaterial.userData.baseOpacity * presence * (1 + boost * 1.4);
+      cluster.tendrilMaterial.opacity = Math.min(1, cluster.tendrilMaterial.userData.baseOpacity * presence * (1 + boost * 0.9));
     }
   }
 }

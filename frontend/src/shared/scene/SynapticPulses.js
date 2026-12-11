@@ -96,9 +96,18 @@ export class SynapticPulses {
     slot.brightness = options.brightness ?? 1;
   }
 
+  #pickCluster() {
+    // A szunnyadó fürtökön ritkábban fut jel: aktivitással súlyozott választás.
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const cluster = this.#randomItem(this.clusters);
+      if (this.rng() < 0.12 + 0.88 * cluster.activity) return cluster;
+    }
+    return this.#randomItem(this.clusters);
+  }
+
   #spawnAmbient(progress = 0) {
     const rng = this.rng;
-    const cluster = this.#randomItem(this.clusters);
+    const cluster = this.#pickCluster();
     const roll = rng();
     let path;
     let speed;
