@@ -1,0 +1,63 @@
+import { LedgerService } from '../../../services/LedgerService.js';
+import DriftCusumChart from '../../../shared/charts/DriftCusumChart.jsx';
+import EndpointState from '../../../shared/components/EndpointState.jsx';
+import PageHeader from '../../../shared/components/PageHeader.jsx';
+import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
+import LedgerStatusCards from '../components/LedgerStatusCards.jsx';
+import LedgerTable from '../components/LedgerTable.jsx';
+import { useLedger } from '../hooks/useLedger.js';
+import './LedgerPage.css';
+
+const PREVIEW = [
+  [{ label: 'hash chain · intact / broken' }, { label: '85 % band coverage · wilson ci' }, { label: 'feature drift · psi' }],
+  [{ label: 'cusum statistic · alarm threshold', tall: true }],
+  [{ label: 'recent entries · sha-256 chain' }],
+];
+
+/** Élő predikciós napló: integritás, lefedettség és drift-monitor. */
+export default function LedgerPage() {
+  const ledger = useLedger();
+  const data = ledger.data;
+
+  return (
+    <div className="qm-ledger">
+      <PageHeader
+        eyebrow="LEDGER · SHA-256 · DRIFT MONITOR"
+        title="Live prediction ledger"
+        description="Minden napi előrejelzés hash-láncolt naplóba kerül: a lánc sértetlensége, a realizált értékek sáv-lefedettsége és a jellemzők eloszlásának eltolódása (PSI, CUSUM) egy helyen."
+      />
+      {ledger.status === 'success' ? (
+        <>
+          <LedgerStatusCards ledger={data} />
+          {data.drift && data.drift.cusum.length > 1 && (
+            <section className="qm-ledger__panel">
+              <header>
+                <span>CUSUM · loss drift</span>
+                <span data-alarm={data.hasCusumAlarm}>{data.hasCusumAlarm ? `ALARM at #${data.drift.alarmAt}` : 'no alarm'}</span>
+              </header>
+              <DriftCusumChart cusum={data.drift.cusum} threshold={data.drift.threshold} alarmAt={data.drift.alarmAt} />
+            </section>
+          )}
+          <section className="qm-ledger__panel">
+            <header>
+              <span>Recent entries</span>
+              <span>{data.entries.length} total</span>
+            </header>
+            {data.entries.length > 0 ? <LedgerTable entries={data.entries} /> : <p className="qm-ledger__empty">A napló még üres.</p>}
+          </section>
+        </>
+      ) : (
+        <EndpointState
+          status={ledger.status}
+          error={ledger.error}
+          endpoint={`/api/v1${LedgerService.endpoint()}`}
+          title="A ledger végpont még nem érhető el"
+          description="Itt jelenik meg az élő predikciós napló állapota: a SHA-256 hash-lánc ellenőrzése, a 85 %-os sáv realizált lefedettsége Wilson-intervallummal, valamint a PSI és CUSUM drift-jelzések. A backend ledger-adaptere és a helyi naplófájl még nem áll rendelkezésre."
+          onRetry={ledger.retry}
+        >
+          <SkeletonPreview rows={PREVIEW} />
+        </EndpointState>
+      )}
+    </div>
+  );
+}

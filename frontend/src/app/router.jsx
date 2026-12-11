@@ -3,6 +3,7 @@ import LandingPage from '../features/landing/pages/LandingPage.jsx';
 import DashboardPage from '../features/dashboard/pages/DashboardPage.jsx';
 import BacktestPage from '../features/backtest/pages/BacktestPage.jsx';
 import ForecastPage from '../features/forecast/pages/ForecastPage.jsx';
+import LedgerPage from '../features/ledger/pages/LedgerPage.jsx';
 import AppLayout from '../shared/layouts/AppLayout.jsx';
 import { ROUTES } from './routes.js';
 
@@ -17,6 +18,7 @@ export const router = createBrowserRouter(
         { path: ROUTES.dashboard, element: <DashboardPage /> },
         { path: ROUTES.forecast, element: <ForecastPage /> },
         { path: ROUTES.backtest, element: <BacktestPage /> },
+        { path: ROUTES.ledger, element: <LedgerPage /> },
       ],
     },
     { path: '*', element: <LandingPage /> },
