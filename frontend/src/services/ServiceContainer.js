@@ -1,6 +1,7 @@
 import { env } from '../core/config/env.js';
 import { HttpClient } from '../core/http/HttpClient.js';
 import { ExperimentService } from './ExperimentService.js';
+import { ForecastService } from './ForecastService.js';
 import { HealthService } from './HealthService.js';
 
 /** Frontend Composition Root: itt jönnek létre a konkrét szolgáltatások. */
@@ -8,6 +9,7 @@ export function createServiceContainer({ httpClient } = {}) {
   const http = httpClient ?? new HttpClient({ baseUrl: env.apiBaseUrl, timeoutMs: env.requestTimeoutMs });
   return Object.freeze({
     experiments: new ExperimentService(http),
+    forecasts: new ForecastService(http),
     health: new HealthService(http),
   });
 }

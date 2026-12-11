@@ -27,3 +27,21 @@ export function formatSignedRate(rate) {
 export function shortHash(hash, length = 10) {
   return hash ? hash.slice(0, length) : '—';
 }
+
+export function formatPrice(value, currency = 'USD') {
+  if (!Number.isFinite(value)) return '—';
+  return `${value.toFixed(2)} ${currency}`;
+}
+
+/** Hozam/arány előjelesen, százalékban (0.0123 → +1.23 %). */
+export function formatReturn(value, digits = 2) {
+  if (!Number.isFinite(value)) return '—';
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '±';
+  return `${sign}${Math.abs(value * 100).toFixed(digits)} %`;
+}
+
+export function formatNumber(value, digits = 2) {
+  if (value === Infinity) return '∞';
+  if (!Number.isFinite(value)) return '—';
+  return value.toFixed(digits);
+}

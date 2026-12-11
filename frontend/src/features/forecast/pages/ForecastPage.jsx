@@ -1,0 +1,60 @@
+import { ForecastService } from '../../../services/ForecastService.js';
+import EndpointState from '../../../shared/components/EndpointState.jsx';
+import PageHeader from '../../../shared/components/PageHeader.jsx';
+import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
+import ForecastBandChart from '../../../shared/charts/ForecastBandChart.jsx';
+import HorizonForecastCard from '../components/HorizonForecastCard.jsx';
+import { useForecast } from '../hooks/useForecast.js';
+import './ForecastPage.css';
+
+const TICKER = 'NVDA';
+
+const PREVIEW = [
+  [{ label: 'fan chart · median + 50 / 90 % bands', tall: true }],
+  [{ label: '+1D · median · bands' }, { label: '+5D · median · bands' }, { label: '+21D · median · bands' }],
+];
+
+/** Valószínűségi előrejelzés 1/5/21 napra, kvantilis- és konformális sávokkal. */
+export default function ForecastPage() {
+  const forecast = useForecast(TICKER);
+  const data = forecast.data;
+
+  return (
+    <div className="qm-forecast">
+      <PageHeader
+        eyebrow="FORECAST · QUANTILE + CONFORMAL"
+        title={`${TICKER} outlook`}
+        description="Horizontonként (1, 5, 21 kereskedési nap) a medián előrejelzés és a kalibrált 50 / 90 %-os sávok."
+        actions={data && <span className="qm-forecast__meta">{data.modelVersion} · origin {data.originDate}</span>}
+      />
+      {forecast.status === 'success' ? (
+        <>
+          <section className="qm-forecast__chart">
+            <ForecastBandChart forecast={data} />
+            <div className="qm-forecast__legend" aria-hidden="true">
+              <span><i className="is-median" /> median</span>
+              <span><i className="is-band50" /> 50 % band</span>
+              <span><i className="is-band90" /> 90 % band</span>
+            </div>
+          </section>
+          <section className="qm-forecast__grid">
+            {data.horizons.map((horizon) => (
+              <HorizonForecastCard key={horizon.horizon} forecast={data} horizon={horizon} />
+            ))}
+          </section>
+        </>
+      ) : (
+        <EndpointState
+          status={forecast.status}
+          error={forecast.error}
+          endpoint={`/api/v1${ForecastService.endpoint(TICKER)}`}
+          title="Az előrejelző végpont még nem érhető el"
+          description="Itt jelenik meg a legfrissebb napi előrejelzés: a medián és a konformálisan kalibrált sávok horizontonként. A backend forecast-adaptere még nem készült el, ezért most nincs megjeleníthető adat."
+          onRetry={forecast.retry}
+        >
+          <SkeletonPreview rows={PREVIEW} />
+        </EndpointState>
+      )}
+    </div>
+  );
+}

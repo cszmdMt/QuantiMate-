@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom';
 import LandingPage from '../features/landing/pages/LandingPage.jsx';
 import DashboardPage from '../features/dashboard/pages/DashboardPage.jsx';
+import ForecastPage from '../features/forecast/pages/ForecastPage.jsx';
 import AppLayout from '../shared/layouts/AppLayout.jsx';
 import { ROUTES } from './routes.js';
 
@@ -11,7 +12,10 @@ export const router = createBrowserRouter(
     { path: ROUTES.landing, element: <LandingPage /> },
     {
       element: <AppLayout />,
-      children: [{ path: ROUTES.dashboard, element: <DashboardPage /> }],
+      children: [
+        { path: ROUTES.dashboard, element: <DashboardPage /> },
+        { path: ROUTES.forecast, element: <ForecastPage /> },
+      ],
     },
     { path: '*', element: <LandingPage /> },
   ],
