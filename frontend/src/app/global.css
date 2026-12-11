@@ -1,0 +1,31 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --qm-bg-deep: #04060c;
+  --qm-bg-center: #090e1a;
+  --qm-text: #e2e8f0;
+  --qm-text-muted: #64748b;
+  --qm-glass: rgba(7, 11, 19, 0.72);
+  --qm-border: rgba(148, 163, 184, 0.16);
+  --qm-font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--qm-bg-deep);
+  color: var(--qm-text);
+  font-family: var(--qm-font-mono);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
