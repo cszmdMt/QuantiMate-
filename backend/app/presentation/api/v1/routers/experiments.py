@@ -3,15 +3,22 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from app.application.use_cases.compare_experiments import CompareExperiments
+from app.application.use_cases.get_model_selection import GetModelSelection
 from app.application.use_cases.list_experiments import ListExperiments
 from app.presentation.api.v1.schemas.mappers import (
     ErrorSchema,
     ExperimentComparisonSchema,
     ExperimentSummarySchema,
+    ModelSelectionSchema,
     comparison_to_schema,
+    selection_to_schema,
     summary_to_schema,
 )
-from app.presentation.di.fastapi_deps import get_compare_experiments, get_list_experiments
+from app.presentation.di.fastapi_deps import (
+    get_compare_experiments,
+    get_list_experiments,
+    get_model_selection,
+)
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
 
@@ -34,3 +41,16 @@ def compare_experiment(
     use_case: Annotated[CompareExperiments, Depends(get_compare_experiments)],
 ) -> ExperimentComparisonSchema:
     return comparison_to_schema(use_case.execute(run_id))
+
+
+@router.get(
+    "/{run_id}/selection",
+    response_model=ModelSelectionSchema,
+    responses={404: {"model": ErrorSchema}},
+    summary="LightGBM-modellválasztások: jellemzőcsoport és fák száma sávonként",
+)
+def model_selection(
+    run_id: str,
+    use_case: Annotated[GetModelSelection, Depends(get_model_selection)],
+) -> ModelSelectionSchema:
+    return selection_to_schema(use_case.execute(run_id))

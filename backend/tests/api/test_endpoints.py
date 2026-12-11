@@ -51,3 +51,13 @@ def test_unknown_experiment_returns_structured_404(client):
     response = client.get("/api/v1/experiments/nope/comparison")
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "not_found"
+
+
+def test_model_selection_endpoint(client):
+    body = client.get("/api/v1/experiments/runA/selection").json()
+    price = next(b for b in body["bands"] if b["key"] == "price_h01")
+    v85 = next(v for v in price["versions"] if v["version"] == "V8.5")
+    assert v85["trees"] == {"0": 1, "400": 1, "1600": 1}
+    assert v85["median_trees"] == 400
+    assert list(v85["arms"]) == ["earnings", "naive"]
+    assert client.get("/api/v1/experiments/nope/selection").status_code == 404

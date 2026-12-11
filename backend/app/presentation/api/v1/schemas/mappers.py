@@ -8,6 +8,7 @@ from app.application.dto.experiment_dto import (
     BandComparisonDTO,
     ExperimentComparisonDTO,
     ExperimentSummaryDTO,
+    ModelSelectionDTO,
 )
 from app.application.use_cases.check_health import HealthReport
 
@@ -78,6 +79,29 @@ class ExperimentComparisonSchema(BaseModel):
     bands: list[BandComparisonSchema]
 
 
+class VersionSelectionSchema(BaseModel):
+    version: str
+    runs: int
+    median_trees: int
+    tree_free_share: float
+    arms: dict[str, int] = Field(description="választott jellemzőcsoport → futások száma")
+    trees: dict[str, int] = Field(description="LightGBM-fák száma → futások száma (0 = naiv, nincs fa)")
+    configs: dict[str, int]
+    combines: dict[str, int]
+
+
+class BandSelectionSchema(BaseModel):
+    key: str
+    target: str
+    horizon: int
+    versions: list[VersionSelectionSchema]
+
+
+class ModelSelectionSchema(BaseModel):
+    id: str
+    bands: list[BandSelectionSchema]
+
+
 class ErrorSchema(BaseModel):
     code: str
     message: str
@@ -126,6 +150,33 @@ def comparison_to_schema(dto: ExperimentComparisonDTO) -> ExperimentComparisonSc
     return ExperimentComparisonSchema(
         experiment=summary_to_schema(dto.experiment),
         bands=[_band_to_schema(b) for b in dto.bands],
+    )
+
+
+def selection_to_schema(dto: ModelSelectionDTO) -> ModelSelectionSchema:
+    return ModelSelectionSchema(
+        id=dto.run_id,
+        bands=[
+            BandSelectionSchema(
+                key=band.key,
+                target=band.target,
+                horizon=band.horizon,
+                versions=[
+                    VersionSelectionSchema(
+                        version=v.version,
+                        runs=v.runs,
+                        median_trees=v.median_trees,
+                        tree_free_share=v.tree_free_share,
+                        arms=v.arms,
+                        trees={str(k): n for k, n in v.trees.items()},
+                        configs=v.configs,
+                        combines=v.combines,
+                    )
+                    for v in band.versions
+                ],
+            )
+            for band in dto.bands
+        ],
     )
 
 

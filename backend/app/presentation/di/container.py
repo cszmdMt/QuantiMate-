@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from app.application.use_cases.check_health import CheckHealth
 from app.application.use_cases.compare_experiments import CompareExperiments
+from app.application.use_cases.get_model_selection import GetModelSelection
 from app.application.use_cases.list_experiments import ListExperiments
 from app.domain.ports.repositories import IExperimentRepository
 from app.infrastructure.config.settings import Settings
@@ -28,6 +29,7 @@ class Container:
     experiment_repository: IExperimentRepository
     list_experiments: ListExperiments
     compare_experiments: CompareExperiments
+    get_model_selection: GetModelSelection
     check_health: CheckHealth
 
 
@@ -47,5 +49,6 @@ def build_container(settings: Settings) -> Container:
         experiment_repository=experiments,
         list_experiments=ListExperiments(experiments),
         compare_experiments=CompareExperiments(experiments),
+        get_model_selection=GetModelSelection(experiments),
         check_health=CheckHealth(probes, API_VERSION),
     )

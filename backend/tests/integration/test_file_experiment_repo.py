@@ -37,3 +37,15 @@ def test_published_results_are_readable():
     for band in runs["test2"].bands:
         for version in ("V8", "V8.5"):
             assert band.summarize(version).pairs == runs["test2"].date_pairs
+
+
+def test_aggregates_model_selection_from_successful_individual_runs(results_dir):
+    price = FileExperimentRepository(results_dir).get_run("runA").band("price_h01")
+    v85 = price.selections["V8.5"]
+    assert v85.runs == 3  # a sikertelen futás kimarad
+    assert v85.arms == {"earnings": 2, "naive": 1}
+    assert v85.trees == {400: 1, 1600: 1, 0: 1}
+    assert v85.median_trees == 400
+    assert v85.tree_free_share == pytest.approx(1 / 3)
+    assert v85.combines["har"] == 1
+    assert price.selections["V8"].median_trees == 0
