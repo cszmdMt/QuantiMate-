@@ -69,7 +69,7 @@ export const CLUSTER_CATALOG = Object.freeze([
   },
 ]);
 
-const START_PATTERN = /\b(start|kezd|kezdés|kezdes|launch|indít|indit|open)\b/i;
+const START_PATTERN = /\b(start|kezd|kezdés|kezdes|launch|indít|indit)\b/i;
 
 /** Igaz, ha a parancs a dashboard megnyitását kéri. */
 export function isStartCommand(text) {
