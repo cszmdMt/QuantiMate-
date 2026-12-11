@@ -1,27 +1,23 @@
 import { useState } from 'react';
+import { COMPONENT_STATE } from '../../../domain/models/SystemHealth.js';
+import { useSystemHealth } from '../hooks/useSystemHealth.js';
 
-/**
- * A QuantiMate rendszerelemei. A jelzők jelenleg a kezdőoldal díszítő
- * elemei — a valós állapotot majd a backend health végpontja adja.
- */
-const SYSTEMS = Object.freeze([
-  { name: 'market data', state: 'LIVE' },
-  { name: 'macro feed', state: 'LIVE' },
-  { name: 'sec edgar', state: 'ON CALL' },
-  { name: 'gemini sentiment', state: 'ON CALL' },
-  { name: 'regime engine', state: 'LIVE' },
-  { name: 'gbdt ensemble', state: 'LIVE' },
-  { name: 'conformal bands', state: 'LIVE' },
-  { name: 'backtest engine', state: 'ON CALL' },
-  { name: 'live ledger', state: 'LIVE' },
-  { name: 'drift monitor', state: 'LIVE' },
-]);
+const STATE_ATTR = Object.freeze({
+  [COMPONENT_STATE.live]: 'live',
+  [COMPONENT_STATE.onCall]: 'call',
+  [COMPONENT_STATE.offline]: 'off',
+});
 
-/** Összecsukható jobb oldali taktikai panel. */
+/** Összecsukható jobb oldali taktikai panel a backend valós állapotával. */
 export default function SystemsPanel() {
   const [open, setOpen] = useState(true);
+  const { health, status } = useSystemHealth();
+
+  const countLabel =
+    status === 'loading' ? 'LINKING…' : status === 'offline' ? 'BACKEND OFFLINE' : `${health.linked} LINKED`;
+
   return (
-    <aside className={`qm-systems${open ? '' : ' is-collapsed'}`} aria-label="Systems">
+    <aside className={`qm-systems${open ? '' : ' is-collapsed'}`} aria-label="Systems" data-status={status}>
       <button
         type="button"
         className="qm-systems__header"
@@ -29,22 +25,27 @@ export default function SystemsPanel() {
         onClick={() => setOpen((value) => !value)}
       >
         <span>SYSTEMS</span>
-        <span className="qm-systems__count">{SYSTEMS.length} LINKED</span>
+        <span className="qm-systems__count">{countLabel}</span>
         <span className="qm-systems__chevron" aria-hidden="true">
           {open ? '−' : '+'}
         </span>
       </button>
-      {open && (
+      {open && status === 'online' && (
         <ul className="qm-systems__list">
-          {SYSTEMS.map((system) => (
-            <li key={system.name} className="qm-systems__item">
-              <span className="qm-systems__name">{system.name}</span>
-              <span className="qm-systems__state" data-state={system.state === 'LIVE' ? 'live' : 'call'}>
-                • {system.state}
+          {health.components.map((component) => (
+            <li key={component.id} className="qm-systems__item" title={component.detail}>
+              <span className="qm-systems__name">{component.name}</span>
+              <span className="qm-systems__state" data-state={STATE_ATTR[component.state] ?? 'off'}>
+                • {component.stateLabel}
               </span>
             </li>
           ))}
         </ul>
+      )}
+      {open && status === 'offline' && (
+        <p className="qm-systems__hint">
+          Start the API: <code>uvicorn app.main:app</code>
+        </p>
       )}
     </aside>
   );

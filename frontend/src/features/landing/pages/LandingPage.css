@@ -254,6 +254,30 @@
   text-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
 }
 
+.qm-systems__state[data-state='off'] {
+  color: #64748b;
+}
+
+.qm-systems[data-status='offline'] .qm-systems__count {
+  color: #fb7185;
+}
+
+.qm-systems[data-status='loading'] .qm-systems__count {
+  color: #94a3b8;
+}
+
+.qm-systems__hint {
+  margin: 0;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  color: #94a3b8;
+  line-height: 1.6;
+}
+
+.qm-systems__hint code {
+  color: #e2e8f0;
+}
+
 /* ---------- Fürtcímkék ---------- */
 
 .qm-labels {
