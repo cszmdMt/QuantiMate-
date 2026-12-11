@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NeuralScene } from '../scene/NeuralScene.js';
 import { CLUSTER_CATALOG } from '../scene/clusterCatalog.js';
 
@@ -15,10 +15,13 @@ function supportsWebGL() {
  * Létrehozza a 3D jelenetet a megadott konténerben, és leszereléskor
  * felszabadítja (a StrictMode kettős csatolását is kezeli).
  *
- * @returns {{ sceneRef: React.MutableRefObject<NeuralScene|null>, status: 'loading'|'ready'|'unsupported' }}
+ * A jelenetet állapotként adja vissza (nem ref-ként), így a gyermek-
+ * komponensek effektjei a létrejötte után újrafutnak és feliratkozhatnak.
+ *
+ * @returns {{ scene: NeuralScene|null, status: 'loading'|'ready'|'unsupported' }}
  */
 export function useNeuralScene(containerRef) {
-  const sceneRef = useRef(null);
+  const [scene, setScene] = useState(null);
   const [status, setStatus] = useState('loading');
 
   useEffect(() => {
@@ -29,23 +32,23 @@ export function useNeuralScene(containerRef) {
       return undefined;
     }
 
-    let scene;
+    let instance;
     try {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      scene = new NeuralScene(container, { catalog: CLUSTER_CATALOG, reducedMotion });
+      instance = new NeuralScene(container, { catalog: CLUSTER_CATALOG, reducedMotion });
     } catch (error) {
       console.error('[QuantiMate] A 3D jelenet nem indult el:', error);
       setStatus('unsupported');
       return undefined;
     }
-    sceneRef.current = scene;
+    setScene(instance);
     setStatus('ready');
 
     return () => {
-      sceneRef.current = null;
-      scene.dispose();
+      setScene(null);
+      instance.dispose();
     };
   }, [containerRef]);
 
-  return { sceneRef, status };
+  return { scene, status };
 }

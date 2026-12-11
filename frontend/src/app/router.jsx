@@ -1,11 +1,9 @@
 import { createBrowserRouter } from 'react-router-dom';
 import LandingPage from '../features/landing/pages/LandingPage.jsx';
 import DashboardPage from '../features/dashboard/pages/DashboardPage.jsx';
+import { ROUTES } from './routes.js';
 
-export const ROUTES = Object.freeze({
-  landing: '/',
-  dashboard: '/dashboard',
-});
+export { ROUTES };
 
 export const router = createBrowserRouter([
   { path: ROUTES.landing, element: <LandingPage /> },

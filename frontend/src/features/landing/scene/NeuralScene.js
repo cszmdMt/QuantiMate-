@@ -283,6 +283,7 @@ export class NeuralScene {
     const { width, height } = this.viewport;
     const cameraPosition = this.camera.position;
     const projected = this.projected;
+    const targetDistance = this.director.distanceToTarget;
 
     this.clusters.clusters.forEach((cluster, index) => {
       const label = this.frameData.labels[index];
@@ -294,8 +295,8 @@ export class NeuralScene {
       label.x = (projected.x * 0.5 + 0.5) * width;
       label.y = (-projected.y * 0.5 + 0.5) * height;
       label.scale = THREE.MathUtils.clamp(165 / distance, 0.72, 1.15);
-      // A kamerától távolabbi (a háló túloldalán lévő) címkék halványabbak.
-      const depthFade = THREE.MathUtils.clamp((240 - distance) / 120, 0.35, 1);
+      // A háló túloldalán (a fókuszpontnál messzebb) lévő címkék halványabbak.
+      const depthFade = THREE.MathUtils.clamp(1 - (distance - targetDistance) / 90, 0.4, 1);
       label.opacity = label.visible ? depthFade : 0;
     });
 

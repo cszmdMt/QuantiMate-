@@ -23,3 +23,529 @@
   pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 55%, rgba(2, 3, 7, 0.72) 100%);
 }
+
+/* ---------- Közös HUD réteg ---------- */
+
+.qm-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.qm-hud > * {
+  pointer-events: auto;
+}
+
+.qm-landing.is-hud-hidden .qm-hud {
+  opacity: 0;
+}
+
+.qm-landing.is-hud-hidden .qm-hud > * {
+  pointer-events: none;
+}
+
+.qm-glass {
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ---------- Márka ---------- */
+
+.qm-brand {
+  position: absolute;
+  top: 22px;
+  left: 24px;
+  letter-spacing: 0.32em;
+  user-select: none;
+}
+
+.qm-brand__name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f1f5f9;
+  text-shadow: 0 0 18px rgba(255, 158, 94, 0.35);
+}
+
+.qm-brand__tagline {
+  margin: 6px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--qm-text-muted);
+}
+
+/* ---------- Állapotsor ---------- */
+
+.qm-status {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: #cbd5e1;
+  white-space: nowrap;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.qm-status__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 10px #4ade80;
+  animation: qm-pulse 1.8s ease-in-out infinite;
+}
+
+.qm-status[data-state='processing'] .qm-status__dot,
+.qm-status[data-state='launching'] .qm-status__dot {
+  background: #fbbf24;
+  box-shadow: 0 0 12px #fbbf24;
+  animation-duration: 0.5s;
+}
+
+.qm-status[data-state='processing'] .qm-status__text,
+.qm-status[data-state='launching'] .qm-status__text {
+  color: #fde68a;
+}
+
+.qm-status__sep {
+  color: #475569;
+}
+
+.qm-status__clock {
+  font-variant-numeric: tabular-nums;
+  color: #94a3b8;
+}
+
+@keyframes qm-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+/* ---------- Jobb felső vezérlők ---------- */
+
+.qm-controls {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto !important;
+}
+
+.qm-landing.is-hud-hidden .qm-controls {
+  opacity: 1;
+}
+
+.qm-chip {
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #cbd5e1;
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.qm-chip:hover,
+.qm-chip:focus-visible {
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.45);
+  outline: none;
+}
+
+.qm-chip[aria-pressed='true'] {
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+/* ---------- SYSTEMS panel ---------- */
+
+.qm-systems {
+  position: absolute;
+  top: 70px;
+  right: 24px;
+  width: 232px;
+  border-radius: 12px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
+}
+
+.qm-systems__header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  font: inherit;
+  letter-spacing: 0.22em;
+  color: #e2e8f0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.qm-systems__count {
+  color: #4ade80;
+  letter-spacing: 0.14em;
+}
+
+.qm-systems__chevron {
+  margin-left: auto;
+  color: var(--qm-text-muted);
+}
+
+.qm-systems__list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 14px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.qm-systems__item {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  color: #94a3b8;
+}
+
+.qm-systems__state {
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+}
+
+.qm-systems__state[data-state='live'] {
+  color: #4ade80;
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.55);
+}
+
+.qm-systems__state[data-state='call'] {
+  color: #fbbf24;
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
+}
+
+/* ---------- Fürtcímkék ---------- */
+
+.qm-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none !important;
+}
+
+.qm-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 7px 12px 8px;
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--qm-glass);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.qm-label.is-active,
+.qm-label:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.qm-label__name {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.qm-label__subtitle {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: #7c8798;
+}
+
+/* ---------- Kezdés gomb ---------- */
+
+.qm-start {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 196px;
+  height: 196px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  transform: translate3d(50vw, 50vh, 0) translate(-50%, -50%);
+  transition: opacity 0.5s ease;
+}
+
+.qm-start.is-hidden {
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+.qm-start__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 217, 160, 0.5);
+  box-shadow: 0 0 30px rgba(255, 140, 66, 0.18), inset 0 0 30px rgba(255, 140, 66, 0.12);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.4s ease;
+}
+
+.qm-start__ring--inner {
+  inset: 14px;
+  border: 1px dashed rgba(255, 217, 160, 0.35);
+  box-shadow: none;
+  animation: qm-spin 26s linear infinite;
+}
+
+.qm-start__label {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 24px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.36em;
+  color: #fff7ed;
+  white-space: nowrap;
+  background: rgba(7, 11, 19, 0.78);
+  border: 1px solid rgba(255, 217, 160, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  text-shadow: 0 0 14px rgba(255, 158, 94, 0.7);
+  box-shadow: 0 0 26px rgba(255, 140, 66, 0.18);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.qm-start__arrow {
+  letter-spacing: 0;
+  transition: transform 0.3s ease;
+}
+
+.qm-start:hover .qm-start__ring,
+.qm-start:focus-visible .qm-start__ring {
+  border-color: rgba(255, 217, 160, 0.7);
+  box-shadow: 0 0 46px rgba(255, 140, 66, 0.3), inset 0 0 40px rgba(255, 140, 66, 0.16);
+  transform: scale(1.04);
+}
+
+.qm-start:hover .qm-start__label,
+.qm-start:focus-visible .qm-start__label {
+  border-color: rgba(255, 217, 160, 0.85);
+  box-shadow: 0 0 36px rgba(255, 140, 66, 0.4);
+}
+
+.qm-start:hover .qm-start__arrow {
+  transform: translateX(4px);
+}
+
+.qm-start:focus-visible {
+  outline: none;
+}
+
+@keyframes qm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Parancssor ---------- */
+
+.qm-command {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  width: min(560px, calc(100% - 32px));
+  transform: translateX(-50%);
+}
+
+.qm-command__feedback {
+  margin: 0 0 10px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+  text-align: center;
+  animation: qm-fade-in 0.4s ease;
+}
+
+.qm-command__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px 11px 18px;
+  border-radius: 12px;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.qm-command__bar:focus-within {
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.12);
+}
+
+.qm-command__prompt {
+  color: #38bdf8;
+  font-size: 12px;
+}
+
+.qm-command__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: #e2e8f0;
+}
+
+.qm-command__input::placeholder {
+  color: #5b6779;
+}
+
+.qm-command__kbd {
+  font: inherit;
+  font-size: 10px;
+  color: #64748b;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(100, 116, 139, 0.4);
+}
+
+@keyframes qm-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Kezdés átmenet ---------- */
+
+.qm-landing__fade {
+  position: absolute;
+  inset: 0;
+  background: var(--qm-bg-deep);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s ease;
+}
+
+.qm-landing.is-launching .qm-landing__fade {
+  opacity: 1;
+  transition-delay: 0.75s;
+}
+
+.qm-landing.is-launching .qm-hud {
+  opacity: 0;
+}
+
+/* ---------- Kis képernyők ---------- */
+
+@media (max-width: 860px) {
+  .qm-systems {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .qm-brand {
+    top: 70px;
+    left: 16px;
+  }
+
+  .qm-status {
+    top: 16px;
+    left: 16px;
+    transform: none;
+    font-size: 9.5px;
+    gap: 7px;
+    padding: 7px 12px;
+  }
+
+  .qm-controls {
+    top: 16px;
+    right: 16px;
+  }
+
+  .qm-label__subtitle {
+    display: none;
+  }
+
+  .qm-start {
+    width: 150px;
+    height: 150px;
+  }
+
+  .qm-command {
+    bottom: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qm-start__ring--inner,
+  .qm-status__dot {
+    animation: none;
+  }
+}
