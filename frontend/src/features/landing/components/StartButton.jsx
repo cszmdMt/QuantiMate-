@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useSceneEvent } from '../hooks/useSceneEvent.js';
+import { useSceneEvent } from '../../../shared/hooks/useSceneEvent.js';
 
 /**
  * A nagy „Kezdés” gomb: a központi magot körülölelő üveggyűrű, amely

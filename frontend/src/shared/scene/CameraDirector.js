@@ -22,6 +22,7 @@ export class CameraDirector {
     this.focused = false;
     this.orbiting = false;
     this.pendingOrbit = false;
+    this.sway = null;
     this.tween = null;
     this.lastInteraction = performance.now();
 
@@ -44,6 +45,7 @@ export class CameraDirector {
       this.lastInteraction = performance.now();
       this.controls.autoRotate = false;
       this.orbiting = false;
+      this.sway = null;
       this.tween = null;
     };
     this.onEnd = () => {
@@ -95,6 +97,7 @@ export class CameraDirector {
   focusOn(worldPoint, duration = 1.6, { distance = 72, orbit = false, lift = 0.12 } = {}) {
     this.focused = true;
     this.orbiting = false;
+    this.sway = null;
     const outward = worldPoint.clone().normalize();
     const viewAxis = this.camera.position.clone().sub(this.controls.target).normalize();
     const direction = outward.multiplyScalar(0.55).add(viewAxis.multiplyScalar(0.85)).normalize();
@@ -108,8 +111,30 @@ export class CameraDirector {
     });
   }
 
+  /**
+   * Komponált kameraállás (pl. a boosting-erdő szemből): átúszás a megadott
+   * pozícióba, majd lassú ringatózás a `swayAxis` körül teljes keringés helyett.
+   */
+  frameView(position, target, duration = 2, { swayAxis = null, swayAngle = 0.22 } = {}) {
+    this.focused = true;
+    this.orbiting = false;
+    this.pendingOrbit = false;
+    this.sway = null;
+    return this.#startTween(position, target, duration).then(() => {
+      if (!swayAxis || !this.focused) return;
+      this.sway = {
+        axis: swayAxis.clone().normalize(),
+        angle: swayAngle,
+        offset: position.clone().sub(target),
+        target: target.clone(),
+        elapsed: 0,
+      };
+    });
+  }
+
   /** Keringés be/ki a jelenlegi fókusz körül (futó átúszásnál a megérkezés után). */
   setOrbit(on) {
+    if (this.sway) return;
     if (this.tween) this.pendingOrbit = on;
     else this.orbiting = on && this.focused;
   }
@@ -118,6 +143,7 @@ export class CameraDirector {
   reset(duration = 1.8) {
     this.focused = false;
     this.orbiting = false;
+    this.sway = null;
     this.lastInteraction = performance.now() - IDLE_DELAY_MS + 900;
     const viewAxis = this.camera.position.clone().sub(this.controls.target).setY(0);
     if (viewAxis.lengthSq() < 1e-6) viewAxis.set(0, 0, 1);
@@ -140,6 +166,12 @@ export class CameraDirector {
         this.tween = null;
         tween.resolve?.();
       }
+    } else if (this.sway) {
+      const sway = this.sway;
+      sway.elapsed += dt;
+      const angle = Math.sin(sway.elapsed * 0.16) * sway.angle;
+      this.controls.autoRotate = false;
+      this.camera.position.copy(sway.target).add(sway.offset.clone().applyAxisAngle(sway.axis, angle));
     } else if (this.orbiting) {
       this.controls.autoRotateSpeed = ORBIT_SPEED;
       this.controls.autoRotate = true;

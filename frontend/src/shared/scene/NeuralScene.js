@@ -268,6 +268,7 @@ export class NeuralScene {
       this.forest.dispose();
       this.forest = null;
       this.frameData.forest = [];
+      this.clusters.setVeil(null, 1);
     }
     if (!spec || spec.groves.length === 0) return;
     const cluster = this.clusters.clusters[this.clusterIndex(spec.clusterId)];
@@ -282,6 +283,24 @@ export class NeuralScene {
     this.forest.setPointScale(this.pointScale);
     this.world.add(this.forest.group);
     this.frameData.forest = this.forest.anchors.map((anchor) => ({ key: anchor.key, label: anchor.label, x: 0, y: 0, visible: false }));
+    this.clusters.setVeil(cluster.index, 0.4);
+    this.#frameForest(origin, up, forward, side);
+  }
+
+  /** Szemből komponált nézet az erdőre: a sávok vízszintesen egymás mellett látszanak. */
+  #frameForest(origin, up, forward, side) {
+    const toWorld = (v) => this.world.localToWorld(v.clone());
+    const center = toWorld(origin.clone().addScaledVector(up, 8.5));
+    const worldUp = toWorld(up).sub(toWorld(new THREE.Vector3()));
+    const worldForward = toWorld(forward).sub(toWorld(new THREE.Vector3()));
+    // A teljes szélesség (6 sáv) és a magasság is férjen be, keskeny kijelzőn is.
+    const halfWidth = 31;
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOV) / 2);
+    const distance = Math.max(52, halfWidth / (tanHalf * Math.max(this.camera.aspect, 0.5)));
+    const position = center.clone().addScaledVector(worldForward, distance).addScaledVector(worldUp, distance * 0.16);
+    this.director.frameView(position, center, this.reducedMotion ? 0.01 : 2.2, {
+      swayAxis: this.reducedMotion ? null : worldUp,
+    });
   }
 
   /**

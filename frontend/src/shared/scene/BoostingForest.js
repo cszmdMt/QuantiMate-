@@ -94,9 +94,9 @@ export class BoostingForest {
         }
         for (const leaf of leaves) {
           leafPositions.push(leaf.x, leaf.y, leaf.z);
-          color.copy(versionColor).lerp(new THREE.Color('#ffffff'), randomRange(rng, 0.05, 0.35));
+          color.copy(versionColor).lerp(new THREE.Color('#ffffff'), randomRange(rng, 0, 0.2)).multiplyScalar(0.75);
           leafColors.push(color.r, color.g, color.b);
-          leafSizes.push(randomRange(rng, 0.35, 0.8));
+          leafSizes.push(randomRange(rng, 0.3, 0.65));
         }
       }
       const label = groves.find((g) => g.key === key)?.label ?? key;
@@ -127,7 +127,7 @@ export class BoostingForest {
     this.branchMaterial = new THREE.LineBasicMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.5,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });

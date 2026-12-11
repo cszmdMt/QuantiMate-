@@ -196,6 +196,8 @@ export class NeuralClusters {
       targetBoost: 0,
       activity: 1,
       targetActivity: 1,
+      veil: 1,
+      targetVeil: 1,
     };
     this.#buildLocalMesh(cluster);
     return cluster;
@@ -381,6 +383,11 @@ export class NeuralClusters {
     if (cluster) cluster.targetActivity = Math.min(1, Math.max(0, level));
   }
 
+  /** Átmeneti fátyol 0..1 (pl. a boosting-erdő mögött a fürt visszahúzódik). */
+  setVeil(index, level) {
+    for (const cluster of this.clusters) cluster.targetVeil = cluster.index === index ? level : 1;
+  }
+
   setPointScale(scale) {
     for (const cluster of this.clusters) cluster.material.uniforms.uScale.value = scale;
   }
@@ -391,8 +398,9 @@ export class NeuralClusters {
     for (const cluster of this.clusters) {
       cluster.boost += (cluster.targetBoost - cluster.boost) * ease;
       cluster.activity += (cluster.targetActivity - cluster.activity) * slowEase;
+      cluster.veil += (cluster.targetVeil - cluster.veil) * slowEase;
       const boost = cluster.boost;
-      const presence = 0.18 + 0.82 * cluster.activity;
+      const presence = (0.18 + 0.82 * cluster.activity) * cluster.veil;
       cluster.material.uniforms.uTime.value = time;
       cluster.material.uniforms.uBoost.value = boost;
       cluster.material.uniforms.uOpacity.value = presence;

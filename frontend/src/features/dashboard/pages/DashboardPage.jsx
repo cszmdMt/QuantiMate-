@@ -1,6 +1,7 @@
 import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import BandComparisonCard from '../../experiments/components/BandComparisonCard.jsx';
+import BoostingForestHero from '../../experiments/components/BoostingForestHero.jsx';
 import ExperimentScoreboard from '../../experiments/components/ExperimentScoreboard.jsx';
 import SelectionFlow from '../../experiments/components/SelectionFlow.jsx';
 import { SERIES_COLORS } from '../../experiments/components/PairLossChart.jsx';
@@ -42,6 +43,7 @@ export default function DashboardPage() {
         <DashboardState status={pending.status} error={pending.error} onRetry={pending.retry} />
       ) : (
         <>
+          {selection.status === 'success' && <BoostingForestHero selection={selection.data} />}
           <ExperimentScoreboard comparison={data} />
           {selection.status === 'success' && <SelectionFlow key={selection.data.runId} selection={selection.data} />}
           <div className="qm-dash__legend" aria-hidden="true">

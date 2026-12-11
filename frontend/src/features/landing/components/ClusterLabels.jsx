@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { CLUSTER_CATALOG } from '../../../shared/scene/clusterCatalog.js';
-import { useSceneEvent } from '../hooks/useSceneEvent.js';
+import { useSceneEvent } from '../../../shared/hooks/useSceneEvent.js';
 
 /**
  * A fürtök 3D-ben követett, lebegő üvegcímkéi. A pozíciót minden képkockán

@@ -8,7 +8,7 @@ import StartButton from '../components/StartButton.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import SystemsPanel from '../components/SystemsPanel.jsx';
 import { useScene } from '../../../app/providers/SceneProvider.jsx';
-import { useSceneEvent } from '../hooks/useSceneEvent.js';
+import { useSceneEvent } from '../../../shared/hooks/useSceneEvent.js';
 import { CLUSTER_CATALOG, isStartCommand, matchClustersForCommand } from '../../../shared/scene/clusterCatalog.js';
 import './LandingPage.css';
 
