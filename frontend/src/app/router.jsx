@@ -1,6 +1,8 @@
 import { createBrowserRouter } from 'react-router-dom';
 import LandingPage from '../features/landing/pages/LandingPage.jsx';
 import DashboardPage from '../features/dashboard/pages/DashboardPage.jsx';
+import AlertMonitor from '../features/alerts/components/AlertMonitor.jsx';
+import AlertsPage from '../features/alerts/pages/AlertsPage.jsx';
 import BacktestPage from '../features/backtest/pages/BacktestPage.jsx';
 import BriefingPage from '../features/briefing/pages/BriefingPage.jsx';
 import ForecastPage from '../features/forecast/pages/ForecastPage.jsx';
@@ -20,7 +22,7 @@ export const router = createBrowserRouter(
       children: [
         { path: ROUTES.landing, element: <LandingPage /> },
         {
-          element: <AppLayout />,
+          element: <AppLayout overlay={<AlertMonitor />} />,
           children: [
             { path: ROUTES.briefing, element: <BriefingPage /> },
             { path: ROUTES.dashboard, element: <DashboardPage /> },
@@ -29,6 +31,7 @@ export const router = createBrowserRouter(
             { path: ROUTES.ledger, element: <LedgerPage /> },
             { path: ROUTES.tools, element: <RiskToolsPage /> },
             { path: ROUTES.journal, element: <JournalPage /> },
+            { path: ROUTES.alerts, element: <AlertsPage /> },
           ],
         },
         { path: '*', element: <LandingPage /> },

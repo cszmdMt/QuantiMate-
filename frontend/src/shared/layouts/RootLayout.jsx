@@ -14,6 +14,7 @@ const ROUTE_CLUSTERS = Object.freeze({
   [ROUTES.ledger]: 'ledger',
   [ROUTES.tools]: 'backtest',
   [ROUTES.journal]: 'data',
+  [ROUTES.alerts]: 'ledger',
 });
 
 function SceneDirector() {

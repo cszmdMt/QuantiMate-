@@ -14,12 +14,14 @@ const NAV_ITEMS = Object.freeze([
   { to: ROUTES.ledger, label: 'LEDGER', accent: '#4ade80' },
   { to: ROUTES.tools, label: 'RISK TOOLS', accent: '#fbbf24' },
   { to: ROUTES.journal, label: 'JOURNAL', accent: '#facc15' },
+  { to: ROUTES.alerts, label: 'ALERTS', accent: '#c084fc' },
 ]);
 
 const API_LABEL = Object.freeze({ loading: 'LINKING', online: 'API ONLINE', offline: 'API OFFLINE' });
 
 /** Az alkalmazás belső oldalainak kerete: felső navigáció + tartalom. */
-export default function AppLayout() {
+/** @param {{ overlay?: React.ReactNode }} props — az app réteg által beillesztett globális elemek (pl. értesítések). */
+export default function AppLayout({ overlay = null }) {
   const { status } = useSystemHealth();
   const { isExpert, toggle } = useUserMode();
 
@@ -56,6 +58,7 @@ export default function AppLayout() {
         <Outlet />
         <Disclaimer />
       </main>
+      {overlay}
     </div>
   );
 }

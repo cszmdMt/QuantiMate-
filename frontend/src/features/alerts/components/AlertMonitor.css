@@ -1,0 +1,57 @@
+.qm-toasts {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 30;
+  display: grid;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+}
+
+.qm-toast {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 12px 36px 12px 14px;
+  border-radius: 12px;
+  background: rgba(7, 11, 19, 0.92);
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  box-shadow: 0 0 28px rgba(192, 132, 252, 0.2);
+  animation: qm-toast-in 0.35s ease;
+}
+
+.qm-toast strong {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #c084fc;
+  text-transform: uppercase;
+}
+
+.qm-toast span {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+.qm-toast button {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font: inherit;
+  font-size: 16px;
+  color: #94a3b8;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@keyframes qm-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

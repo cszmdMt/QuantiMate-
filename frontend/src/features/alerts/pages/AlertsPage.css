@@ -1,0 +1,103 @@
+.qm-alerts > * + * {
+  margin-top: 14px;
+}
+
+.qm-alert-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.qm-alert-kind {
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  padding: 9px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  background: rgba(2, 4, 10, 0.45);
+  border: 1px solid var(--qm-border);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.qm-alert-kind[aria-checked='true'] {
+  color: #c084fc;
+  border-color: rgba(192, 132, 252, 0.6);
+  box-shadow: 0 0 16px rgba(192, 132, 252, 0.15);
+}
+
+.qm-alerts__permission {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: #fbbf24;
+}
+
+.qm-alert-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.qm-alert-item {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(2, 4, 10, 0.4);
+  border: 1px solid var(--qm-border);
+}
+
+@media (max-width: 720px) {
+  .qm-alert-item {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.qm-alert-item__status {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-align: center;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  color: #64748b;
+}
+
+.qm-alert-item[data-status='triggered'] .qm-alert-item__status {
+  color: #fb7185;
+}
+
+.qm-alert-item[data-status='quiet'] .qm-alert-item__status {
+  color: #4ade80;
+}
+
+.qm-alert-item[data-status='no_data'] .qm-alert-item__status {
+  color: #fbbf24;
+}
+
+.qm-alert-item__body {
+  display: grid;
+  gap: 3px;
+}
+
+.qm-alert-item__body strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: #e2e8f0;
+}
+
+.qm-alert-item__body span {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.qm-alert-item__channel {
+  font-size: 10px;
+  color: #64748b;
+}
