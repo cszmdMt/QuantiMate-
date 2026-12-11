@@ -5,4 +5,5 @@ export const ROUTES = Object.freeze({
   forecast: '/forecast',
   backtest: '/backtest',
   ledger: '/ledger',
+  tools: '/tools',
 });
