@@ -60,3 +60,68 @@ flowchart LR
 | `/ledger` | `LEDGER` | **Bizalmi mérő** (Wilson-CI kalibráció) + SHA-256 élő napló és PSI/CUSUM drift-monitor | `GET /api/v1/experiments/{id}/calibration` + `/api/v1/ledger/status` |
 | `/tools` | `RISK TOOLS` | Pozícióméret-kalkulátor (stop + CVaR 95%) és Stop-loss segéd árlétrával | Helyi számítás (+ opcionális `ForecastService`) |
 | `/journal` | `JOURNAL` | Saját kereskedési napló: ügyletrögzítés, lezárás, törlés, P/L, R-szorzó, fegyelem-statisztika | `/api/v1/journal/trades`, `/api/v1/journal/stats` |
+
+---
+
+## 4. Képernyők és funkcionális működés
+
+### 4.1 Kezdőoldal — 3D Neurális Háló és HUD (`/`)
+- **Cél:** Vizuális belépőpont a rendszerbe, amely azonnal megmutatja a QuantiMate 7 modulját és a háttérszolgáltatások valós üzemállapotát.
+- **Képernyőelemek:**
+  - **7 neurális fürt címkével (`ClusterLabels`):** `EXPERIMENTS`, `FORECAST`, `BACKTEST`, `LEDGER`, `MARKET DATA`, `EXPLAIN`, `REGIMES` — a 3D térben vetített, mélységfüggő átlátszóságú címkékkel.
+  - **Központi `Kezdés` gomb (`StartButton`):** a központi maghoz rögzített gomb; fölé húzva a mag felizzik (`setCoreAttention`), kattintáskor teljes szinaptikus impulzuszápor után a kamera folyamatos átrepüléssel az `EXPERIMENTS` fürthöz navigál, majd megjelenik a `/dashboard`.
+  - **`SYSTEMS` állapotpanel (`SystemsPanel`):** a `GET /api/v1/health` végpont élő válasza alapján listázza a 7 komponenst (`live` / `on_call` / `offline`) és azok részleteit (pl. `v8.5.0`, `2 runs`, `writable`).
+  - **Állapotsor (`StatusPill`):** aktuális tevékenységi állapot (`idle` / `processing` / `launching`) és élő óra (`useClock`).
+  - **Parancssáv (`CommandBar`):** szabad szöveges bevitel. Ha kulcsszó illeszkedik egy vagy több modulra (pl. *„volatilitás”*, *„backtest”*, *„drift”*, *„v8”*), impulzuszáport küld a megfelelő fürtöknek és visszajelzést ír ki (`"..." → routed to ...`). Az indító parancsok (`start`, `kezd`, `kezdés`, `launch`, `indít`) elindítják a dashboard megnyitását.
+  - **HUD vezérlők (`HudControls`):** HUD elrejtése/megjelenítése, 3D animáció szüneteltetése, nézet visszaállítása (billentyűzetről: `Escape`).
+
+### 4.2 Kísérletek és Modellválasztás — EXPERIMENTS (`/dashboard`)
+- **Cél:** A kutatásban közzétett, ismételt walk-forward futások (`results/test1`, `results/test2`) áttekinthető, interaktív összehasonlítása (`V8` vs. `V8.5` vs. naiv referencia).
+- **Képernyőelemek és működés:**
+  - **Futásválasztó fejléc:** gombok minden felderített kísérleti futáshoz (`test1`, `test2`).
+  - **3D Boosting-erdő hero-sáv (`BoostingForestHero`):** a `/experiments/{id}/selection` valós medián LightGBM fa-számaiból 3D fa-ligeteket rajzol sávonként a háttérvászonra szemből komponált, enyhén ringatózó nézettel.
+  - **Összesítő eredménytábla (`ExperimentScoreboard`):** gyors áttekintés arról, hány sávban ért el alacsonyabb veszteséget a `V8` vagy `V8.5`, milyen arányban verték a naiv referenciát.
+  - **Modellválasztási folyamábra (`SelectionFlow`):** animált impulzusokkal vizualizálja, hogy az egyedi futásokban mely jellemzőcsoportok (`arms`) hogyan áramlanak az egyes sávokon (`price_h01..h21`, `volatility_h01..h21`) át a választott LightGBM fa-számokhoz vagy a fa nélküli (naiv) ághoz.
+  - **Sávösszevető kártyák (`BandComparisonCard` + `PairLossChart`):** minden `célváltozó × horizont` sávra külön kártya átlagos veszteséggel (pinball / QLIKE), referencia elleni relatív javulással, győzelmi/döntetlen aránnyal, iránytalálati aránnyal és dátumpáronkénti interaktív veszteséggrafikonnal (átfedő verzióvonalak láthatóságával és szaggatott referencia-vonallal).
+  - **Módszertani lábjegyzet:** emlékezteti a felhasználót a minta méretére (`dátumpár × seed`) és arra, hogy a `lower` jelzés leíró jellegű, nem statisztikai szignifikanciateszt.
+
+### 4.3 Valószínűségi előrejelzés — FORECAST (`/forecast`)
+- **Cél:** Az `NVDA` 1, 5 és 21 kereskedési napos várható ársávjainak bemutatása.
+- **Képernyőelemek:**
+  - **Legyezőgrafikon (`ForecastBandChart`):** a medián előrejelzés és az egymásba ágyazott, konformálisan kalibrált 50%-os és 90%-os sávok időhorizont mentén.
+  - **Horizont-kártyák (`HorizonForecastCard`):** `+1D`, `+5D`, `+21D` bontásban a medián ár/hozam és a sávhatárok.
+  - **Üres / nem elérhető állapot:** amíg a backend előrejelző adaptere nem aktív, az `EndpointState` megjeleníti a várt végpontot (`/api/v1/forecasts/NVDA/latest`), magyarázó szöveget, újrapróbálás gombot és strukturált `SkeletonPreview` drótvázat; a 3D `FORECAST` fürt eközben szunnyadó fényerőre vált.
+
+### 4.4 Stratégia-szimuláció — BACKTEST (`/backtest`)
+- **Cél:** A pozícióméretezési stratégiák (`Merton` vs. `Conformal`) összehasonlítása kockázat- és hozammutatók mentén.
+- **Képernyőelemek:**
+  - **Stratégiaváltó gombok:** `Merton` (fél-Merton frakció) és `Conformal` (sávszélesség-alapú méretezés).
+  - **Kockázati mutatórács (`RiskMetricsGrid`):** éves hozam, Sharpe, Sortino, Calmar, MaxDD, CVaR 95% — a `RiskSeverityPolicy` alapján `ok` / `watch` / `alert` színkódolással.
+  - **Tőkegörbe (`EquityCurveChart`):** a stratégia és a benchmark összehasonlító tőkegörbéje az adott időszakra.
+  - **Üres / nem elérhető állapot:** végpont hiányában `EndpointState` + `SkeletonPreview` (`/api/v1/backtests/latest?sizing=...`).
+
+### 4.5 Élő napló és Bizalmi mérő — LEDGER (`/ledger`)
+- **Cél:** Egyetlen helyen választ adni a *„Mennyire bízhatok most a modellben?”* kérdésre, összekötve a múltbeli kalibrációt és az élő predikciós naplót.
+- **Képernyőelemek:**
+  - **Bizalmi mérő (`TrustMeter`) — már aktív a közzétett kalibrációból:**
+    - Félköríves mutató (`Gauge`) négy szinttel: `MEGBÍZHATÓ`, `ÓVATOSAN`, `NE HAGYATKOZZ RÁ`, `NINCS ELÉG ADAT`.
+    - Köznyelvi, pontokba szedett magyar nyelvű indoklás (pl. hány horizonton tartotta a 90%-os sáv a vállalt arányt, mekkora a független dátumpár-minta, van-e élő ellenőrzés).
+    - Horizontonkénti lefedettségi sávok (`1 nap`, `5 nap`, `21 nap`) a 90%-os fehér célvonallal, a tényleges találati aránnyal és a 95%-os Wilson-bizonytalansági tartománnyal (haladó módban a kalibrálatlan `nyers` aránnyal együtt).
+  - **Élő napló blokk (`LedgerStatusCards`, `DriftCusumChart`, `LedgerTable`):**
+    - SHA-256 hash-lánc épsége (`intact` / `broken`), élő 85%-os sávlefedettség Wilson-CI-vel, jellemző-drift (PSI) mutató.
+    - CUSUM veszteség-drift grafikon riasztási küszöbbel és riasztási ponttal.
+    - Legutóbbi naplóbejegyzések táblázata (időbélyeg, rövidített hash, előrejelzés). Ha a `/api/v1/ledger/status` még nem aktív, az élő blokk helyén `EndpointState` + `SkeletonPreview` jelenik meg, míg a fenti `TrustMeter` ettől függetlenül működik.
+
+### 4.6 Kockázati eszközök — RISK TOOLS (`/tools`)
+- **Cél:** Azonnali, böngészőben futó kockázatkezelési támogatás konkrét ügyletek megtervezéséhez (élő előrejelző végpont nélkül is teljes értékűen használható).
+- **Képernyőelemek:**
+  - **Közös bemeneti panel (`RiskInputsPanel`):** belépési ár, tartási idő (`1`, `5`, `21` nap) és volatilitás-forrás választó. Ha a `/api/v1/forecasts/NVDA/latest` elérhető, felajánlja a modell 90%-os sávjából visszafejtett napi volatilitást; ellenkező esetben kézi előbeállítás (`nyugodt 1%`, `átlagos 2%`, `mozgalmas 3,5%`) vagy saját szám adható meg.
+  - **Pozícióméret-kalkulátor (`PositionSizer`):** tőke, kockázati keret (0–20%), opcionális stop-loss és rezsim-szorzó alapján kiszámolja a stop-alapú és a CVaR 95%-alapú darabszámot, kiemeli a szigorúbb ajánlást, figyelmeztetéseket jelenít meg (pl. tőkekorlát, túl közeli stop, 0 darab), és **egy kattintással átadja a tervezett ügyletet a `/journal` oldalra**.
+  - **Stop-loss segéd (`StopLossHelper` + `PriceLadder`):** három profilkártya (`szoros 50%`, `kiegyensúlyozott 25%`, `tág 10%` kiütési esély) javasolt stop- és célszinttel, vizuális árlétrával, saját árszint érintési esélyének kiértékelésével, valamint egy kattintásos átvétellel a pozícióméret-kalkulátorba.
+
+### 4.7 Kereskedési napló — JOURNAL (`/journal`)
+- **Cél:** A felhasználó saját ügyleteinek és kockázatkezelési fegyelmének rögzítése és utólagos kiértékelése helyi SQLite tárolással.
+- **Képernyőelemek:**
+  - **Összesítő és tanulságok panel (`JournalStatsPanel`):** összes / nyitott / lezárt ügyletszám, nyerési arány, összesített P/L (USD), átlagos R-szorzó, profit factor, stop-loss használati arány, legnagyobb veszteség, szabályszegések száma és szöveges fegyelmi visszajelzések.
+  - **Új ügylet űrlap (`TradeForm`):** ticker, irány (`long` / `short`), belépési dátum, belépési ár, mennyiség, opcionális stop-loss és célszint, megjegyzés. A `/tools` oldalról érkezve automatikusan előtölti a kalkulált értékeket.
+  - **Ügyletlista (`TradeTable`):** az összes rögzített ügylet legfrissebbel elöl, nyitott ügyleteknél beépített lezárási lehetőséggel (kilépési dátum + ár → `PATCH /api/v1/journal/trades/{id}/close`), realizált P/L, hozam % és R-szorzó kijelzéssel, valamint törlés funkcióval (`DELETE`).
