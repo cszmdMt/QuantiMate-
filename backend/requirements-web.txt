@@ -1,0 +1,6 @@
+# QuantiMate webalkalmazás (backend) — a kutatási mag (requirements.txt) mellé
+# Telepítés:  python -m pip install -r backend/requirements-web.txt
+fastapi==0.115.6
+uvicorn==0.34.0
+pydantic-settings==2.7.1
+httpx==0.29.0
