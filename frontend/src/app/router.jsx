@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import LandingPage from '../features/landing/pages/LandingPage.jsx';
 import DashboardPage from '../features/dashboard/pages/DashboardPage.jsx';
 import BacktestPage from '../features/backtest/pages/BacktestPage.jsx';
+import BriefingPage from '../features/briefing/pages/BriefingPage.jsx';
 import ForecastPage from '../features/forecast/pages/ForecastPage.jsx';
 import JournalPage from '../features/journal/pages/JournalPage.jsx';
 import LedgerPage from '../features/ledger/pages/LedgerPage.jsx';
@@ -21,6 +22,7 @@ export const router = createBrowserRouter(
         {
           element: <AppLayout />,
           children: [
+            { path: ROUTES.briefing, element: <BriefingPage /> },
             { path: ROUTES.dashboard, element: <DashboardPage /> },
             { path: ROUTES.forecast, element: <ForecastPage /> },
             { path: ROUTES.backtest, element: <BacktestPage /> },

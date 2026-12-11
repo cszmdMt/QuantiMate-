@@ -7,6 +7,7 @@ import '../components/PageHeader.css';
 import './AppLayout.css';
 
 const NAV_ITEMS = Object.freeze([
+  { to: ROUTES.briefing, label: 'BRIEFING', accent: '#c084fc' },
   { to: ROUTES.dashboard, label: 'EXPERIMENTS', accent: '#fb7185' },
   { to: ROUTES.forecast, label: 'FORECAST', accent: '#38bdf8' },
   { to: ROUTES.backtest, label: 'BACKTEST', accent: '#fb923c' },

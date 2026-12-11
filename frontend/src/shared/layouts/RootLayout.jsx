@@ -7,6 +7,7 @@ import './RootLayout.css';
 
 /** Útvonalanként a háttér módja és a hozzá tartozó fürt. */
 const ROUTE_CLUSTERS = Object.freeze({
+  [ROUTES.briefing]: 'regimes',
   [ROUTES.dashboard]: 'experiments',
   [ROUTES.forecast]: 'forecast',
   [ROUTES.backtest]: 'backtest',

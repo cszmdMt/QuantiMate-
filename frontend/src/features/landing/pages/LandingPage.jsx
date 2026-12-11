@@ -37,10 +37,10 @@ export default function LandingPage() {
   const start = useCallback(async () => {
     if (activity === 'launching') return;
     setActivity('launching');
-    // A kamera a háttérben átrepül az EXPERIMENTS fürthöz; a dashboard ugyanabban
-    // a térben „érkezik meg”, nincs elsötétülés.
-    if (scene) await scene.launch('experiments');
-    navigate(ROUTES.dashboard);
+    // A kamera a háttérben átrepül a piaci rezsim fürtjéhez; a napi összefoglaló
+    // ugyanabban a térben „érkezik meg”, nincs elsötétülés.
+    if (scene) await scene.launch('regimes');
+    navigate(ROUTES.briefing);
   }, [activity, navigate, scene]);
 
   const runCommand = useCallback(

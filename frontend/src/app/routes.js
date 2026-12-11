@@ -7,4 +7,6 @@ export const ROUTES = Object.freeze({
   ledger: '/ledger',
   tools: '/tools',
   journal: '/journal',
+  briefing: '/briefing',
+  alerts: '/alerts',
 });
