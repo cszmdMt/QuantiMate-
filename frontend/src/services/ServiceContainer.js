@@ -1,5 +1,6 @@
 import { env } from '../core/config/env.js';
 import { HttpClient } from '../core/http/HttpClient.js';
+import { BacktestService } from './BacktestService.js';
 import { ExperimentService } from './ExperimentService.js';
 import { ForecastService } from './ForecastService.js';
 import { HealthService } from './HealthService.js';
@@ -10,6 +11,7 @@ export function createServiceContainer({ httpClient } = {}) {
   return Object.freeze({
     experiments: new ExperimentService(http),
     forecasts: new ForecastService(http),
+    backtests: new BacktestService(http),
     health: new HealthService(http),
   });
 }

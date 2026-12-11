@@ -1,0 +1,90 @@
+.qm-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.qm-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+}
+
+.qm-metric__label {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.qm-metric__value {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-metric[data-severity='ok'] .qm-metric__value {
+  color: #4ade80;
+}
+
+.qm-metric[data-severity='watch'] .qm-metric__value {
+  color: #fbbf24;
+}
+
+.qm-metric[data-severity='alert'] .qm-metric__value {
+  color: #fb7185;
+}
+
+.qm-backtest__chart {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+}
+
+.qm-backtest__chart header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.qm-backtest__chart strong {
+  color: #e2e8f0;
+  font-weight: 500;
+}
+
+.qm-equity {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.qm-equity__baseline {
+  stroke: rgba(148, 163, 184, 0.18);
+  stroke-dasharray: 3 4;
+}
+
+.qm-equity__line {
+  fill: none;
+  stroke-width: 2;
+}
+
+.qm-equity__benchmark {
+  fill: none;
+  stroke: #64748b;
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+
+.qm-equity__label {
+  fill: #64748b;
+  font-size: 10px;
+}
