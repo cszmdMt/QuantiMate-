@@ -35,12 +35,19 @@ export class JournalStats {
   }
 }
 
+/** A felhasználó HELYI mai dátuma `YYYY-MM-DD` formában (a `toISOString` UTC-t adna). */
+function todayLocal() {
+  const now = new Date();
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** Új ügylet űrlapjának kezdőértéke (opcionálisan a kockázati eszközökből átvéve). */
 export function emptyTradeDraft(overrides = {}) {
   return {
     ticker: 'NVDA',
     side: 'long',
-    entryDate: new Date().toISOString().slice(0, 10),
+    entryDate: todayLocal(),
     entryPrice: '',
     quantity: '',
     stopPrice: '',
