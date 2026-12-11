@@ -1,0 +1,415 @@
+.qm-dash {
+  min-height: 100%;
+  padding: 24px clamp(16px, 4vw, 48px) 48px;
+  background: radial-gradient(circle at 50% -10%, #0e1628 0%, var(--qm-bg-deep) 60%);
+  overflow-y: auto;
+  height: 100%;
+  color: var(--qm-text);
+}
+
+.qm-dash__header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.qm-dash__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  letter-spacing: 0.3em;
+}
+
+.qm-dash__brand-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f1f5f9;
+  text-shadow: 0 0 18px rgba(255, 158, 94, 0.35);
+}
+
+.qm-dash__brand-sub {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--qm-text-muted);
+}
+
+.qm-dash__brand:hover .qm-dash__brand-sub {
+  color: #38bdf8;
+}
+
+.qm-dash__heading {
+  text-align: center;
+}
+
+.qm-dash__eyebrow {
+  margin: 0 0 6px;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--qm-text-muted);
+}
+
+.qm-dash__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+}
+
+.qm-dash__runs {
+  display: flex;
+  gap: 8px;
+}
+
+.qm-dash-button {
+  font: inherit;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  color: #cbd5e1;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.qm-dash-button:hover,
+.qm-dash-button:focus-visible {
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.45);
+  outline: none;
+}
+
+.qm-dash-button[aria-pressed='true'] {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.5);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.15);
+}
+
+/* ---------- Összesítő ---------- */
+
+.qm-scoreboard {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 22px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+}
+
+.qm-scoreboard__wins {
+  display: flex;
+  gap: 36px;
+}
+
+.qm-scoreboard__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qm-scoreboard__value {
+  font-size: 28px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-scoreboard__value small {
+  font-size: 13px;
+  color: var(--qm-text-muted);
+}
+
+.qm-scoreboard__label {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--qm-text-muted);
+  text-transform: uppercase;
+}
+
+.qm-scoreboard__meta {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+}
+
+.qm-scoreboard__meta dt {
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--qm-text-muted);
+  text-transform: uppercase;
+}
+
+.qm-scoreboard__meta dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-dash__legend {
+  display: flex;
+  gap: 18px;
+  margin: 0 4px 14px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+}
+
+.qm-dash__legend i {
+  display: inline-block;
+  width: 16px;
+  height: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.qm-dash__legend i.is-dashed {
+  background: repeating-linear-gradient(90deg, #64748b 0 4px, transparent 4px 7px);
+}
+
+/* ---------- Sávkártyák ---------- */
+
+.qm-dash__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 14px;
+  transition: opacity 0.3s ease;
+}
+
+.qm-dash__grid[aria-busy='true'] {
+  opacity: 0.5;
+}
+
+.qm-band {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+}
+
+.qm-band[data-target='price'] {
+  --band-accent: #fb7185;
+}
+
+.qm-band[data-target='volatility'] {
+  --band-accent: #c084fc;
+}
+
+.qm-band__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.qm-band__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--band-accent);
+}
+
+.qm-band__metric {
+  margin: 4px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--qm-text-muted);
+}
+
+.qm-band__verdict {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  white-space: nowrap;
+}
+
+.qm-band__verdict[data-tie='true'] {
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.qm-band__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-band__table th,
+.qm-band__table td {
+  padding: 5px 4px;
+  text-align: right;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.qm-band__table thead th {
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: var(--qm-text-muted);
+  text-transform: uppercase;
+}
+
+.qm-band__table th:first-child {
+  text-align: left;
+}
+
+.qm-band__table tbody th {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.qm-band__table tr[data-best='true'] td:nth-child(2) {
+  color: #4ade80;
+}
+
+.qm-band__reference th,
+.qm-band__reference td {
+  color: #64748b;
+  border-bottom: 0;
+}
+
+.qm-band__reference td:last-child {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.qm-band__delta {
+  margin: 0;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.qm-band__delta strong {
+  color: #e2e8f0;
+  font-weight: 500;
+}
+
+/* ---------- Grafikon ---------- */
+
+.qm-chart {
+  margin: 0;
+}
+
+.qm-chart svg {
+  display: block;
+  width: 100%;
+  height: 110px;
+  cursor: crosshair;
+  border-radius: 8px;
+  background: rgba(2, 4, 10, 0.45);
+}
+
+.qm-chart__line,
+.qm-chart__reference {
+  fill: none;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+.qm-chart__reference {
+  stroke-dasharray: 4 3;
+  stroke-width: 1.2;
+}
+
+.qm-chart__cursor {
+  stroke: rgba(226, 232, 240, 0.25);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.qm-chart__readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-chart__date {
+  color: #94a3b8;
+}
+
+.qm-dash__note {
+  margin: 20px 4px 0;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--qm-text-muted);
+}
+
+/* ---------- Állapotok ---------- */
+
+.qm-dash-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 72px 16px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.qm-dash-state--error strong {
+  color: #fb7185;
+  letter-spacing: 0.24em;
+}
+
+.qm-dash-state p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.qm-dash-state code {
+  color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.1);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.qm-dash-state__spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.2);
+  border-top-color: #38bdf8;
+  animation: qm-dash-spin 0.9s linear infinite;
+}
+
+@keyframes qm-dash-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .qm-dash__header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .qm-dash__heading {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    text-align: left;
+  }
+
+  .qm-scoreboard__wins {
+    gap: 22px;
+  }
+}
