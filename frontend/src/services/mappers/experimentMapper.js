@@ -1,5 +1,6 @@
 import { ValidationError } from '../../core/errors/AppError.js';
 import { BandComparison, ExperimentComparison, ExperimentRun, VersionMetrics } from '../../domain/models/ExperimentRun.js';
+import { BandCalibration, CalibrationReport, Coverage } from '../../domain/models/CalibrationReport.js';
 import { BandSelection, ModelSelection, VersionSelection } from '../../domain/models/ModelSelection.js';
 
 function requireArray(value, field) {
@@ -86,6 +87,42 @@ export function toModelSelection(json) {
                 configs: toCountList(v.configs),
                 combines: toCountList(v.combines),
               }),
+          ),
+        }),
+    ),
+  });
+}
+
+const toCoverage = (json) =>
+  json
+    ? new Coverage({
+        nominal: json.nominal,
+        pairs: json.pairs,
+        rate: json.rate,
+        ciLow: json.ci_low,
+        ciHigh: json.ci_high,
+        honest: json.honest,
+      })
+    : null;
+
+/** `GET /experiments/{id}/calibration` → CalibrationReport. */
+export function toCalibrationReport(json) {
+  return new CalibrationReport({
+    runId: json.id,
+    bands: requireArray(json.bands, 'bands').map(
+      (band) =>
+        new BandCalibration({
+          key: band.key,
+          target: band.target,
+          horizon: band.horizon,
+          versions: requireArray(band.versions, 'versions').map((v) =>
+            Object.freeze({
+              version: v.version,
+              calibrated90: toCoverage(v.calibrated_90),
+              calibrated50: toCoverage(v.calibrated_50),
+              raw90: toCoverage(v.raw_90),
+              raw50: toCoverage(v.raw_50),
+            }),
           ),
         }),
     ),
