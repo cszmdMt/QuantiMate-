@@ -89,7 +89,7 @@ export class CameraDirector {
     const viewAxis = this.camera.position.clone().sub(this.controls.target).normalize();
     const direction = outward.multiplyScalar(0.55).add(viewAxis.multiplyScalar(0.85)).normalize();
     direction.y += 0.12;
-    const target = worldPoint.clone().multiplyScalar(0.9);
+    const target = worldPoint.clone();
     const position = target.clone().add(direction.normalize().multiplyScalar(72));
     return this.#startTween(position, target, duration);
   }

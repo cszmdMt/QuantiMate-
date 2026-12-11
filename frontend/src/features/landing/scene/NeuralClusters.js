@@ -189,7 +189,7 @@ export class NeuralClusters {
       material,
       points,
       anchor: spinePoint(0.8, new THREE.Vector3()),
-      focusPoint: spinePoint(0.5, new THREE.Vector3()),
+      focusPoint: spinePoint(0.62, new THREE.Vector3()),
       localPaths: [],
       tendrilPaths: [],
       boost: 0,
