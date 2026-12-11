@@ -1,5 +1,6 @@
 import { formatNumber, formatRate } from '../../../domain/policies/Formatters.js';
 import { PSI_THRESHOLDS } from '../../../domain/policies/RiskSeverityPolicy.js';
+import Term from '../../../shared/components/Term.jsx';
 
 const SEVERITY_TEXT = { ok: 'STABLE', watch: 'WATCH', alert: 'ALERT', unknown: 'N/A' };
 
@@ -17,7 +18,9 @@ export default function LedgerStatusCards({ ledger }) {
         </span>
       </article>
       <article className="qm-ledger-card" data-severity={ledger.coverageSeverity}>
-        <span className="qm-ledger-card__label">85 % band coverage</span>
+        <span className="qm-ledger-card__label">
+          85 % band <Term id="coverage">coverage</Term>
+        </span>
         <span className="qm-ledger-card__value">{coverage ? formatRate(coverage.rate) : '—'}</span>
         <span className="qm-ledger-card__detail">
           {coverage?.ci
@@ -26,7 +29,9 @@ export default function LedgerStatusCards({ ledger }) {
         </span>
       </article>
       <article className="qm-ledger-card" data-severity={ledger.psiSeverity}>
-        <span className="qm-ledger-card__label">feature drift (PSI)</span>
+        <span className="qm-ledger-card__label">
+          feature <Term id="drift">drift</Term> (PSI)
+        </span>
         <span className="qm-ledger-card__value">
           {formatNumber(drift?.psi, 3)} <small>{SEVERITY_TEXT[ledger.psiSeverity]}</small>
         </span>

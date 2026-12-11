@@ -1,5 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useUserMode } from '../../app/providers/UserModeProvider.jsx';
 import { ROUTES } from '../../app/routes.js';
+import Disclaimer from '../components/Disclaimer.jsx';
 import { useSystemHealth } from '../hooks/useSystemHealth.js';
 import '../components/PageHeader.css';
 import './AppLayout.css';
@@ -16,6 +18,7 @@ const API_LABEL = Object.freeze({ loading: 'LINKING', online: 'API ONLINE', offl
 /** Az alkalmazás belső oldalainak kerete: felső navigáció + tartalom. */
 export default function AppLayout() {
   const { status } = useSystemHealth();
+  const { isExpert, toggle } = useUserMode();
 
   return (
     <div className="qm-app">
@@ -31,6 +34,16 @@ export default function AppLayout() {
             </NavLink>
           ))}
         </nav>
+        <button
+          type="button"
+          className="qm-app__mode"
+          onClick={toggle}
+          aria-pressed={isExpert}
+          title={isExpert ? 'Haladó nézet: minden részlet látszik' : 'Kezdő nézet: magyarázatokkal, kevesebb részlettel'}
+        >
+          <span data-active={!isExpert}>KEZDŐ</span>
+          <span data-active={isExpert}>HALADÓ</span>
+        </button>
         <span className="qm-app__api" data-status={status} role="status">
           <i aria-hidden="true" />
           {API_LABEL[status]}
@@ -38,6 +51,7 @@ export default function AppLayout() {
       </header>
       <main className="qm-app__content">
         <Outlet />
+        <Disclaimer />
       </main>
     </div>
   );

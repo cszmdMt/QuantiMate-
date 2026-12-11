@@ -97,8 +97,33 @@
   box-shadow: 0 0 8px var(--accent);
 }
 
-.qm-app__api {
+.qm-app__mode {
   margin-left: auto;
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  background: rgba(7, 11, 19, 0.6);
+  border: 1px solid var(--qm-border);
+}
+
+.qm-app__mode span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #64748b;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.qm-app__mode span[data-active='true'] {
+  color: #e2e8f0;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.qm-app__api {
   display: flex;
   align-items: center;
   gap: 8px;

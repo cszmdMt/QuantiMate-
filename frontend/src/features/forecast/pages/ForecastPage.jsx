@@ -4,6 +4,7 @@ import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
 import ForecastBandChart from '../../../shared/charts/ForecastBandChart.jsx';
+import Term from '../../../shared/components/Term.jsx';
 import HorizonForecastCard from '../components/HorizonForecastCard.jsx';
 import { useForecast } from '../hooks/useForecast.js';
 import './ForecastPage.css';
@@ -35,8 +36,8 @@ export default function ForecastPage() {
             <ForecastBandChart forecast={data} />
             <div className="qm-forecast__legend" aria-hidden="true">
               <span><i className="is-median" /> median</span>
-              <span><i className="is-band50" /> 50 % band</span>
-              <span><i className="is-band90" /> 90 % band</span>
+              <span><i className="is-band50" /> 50 % <Term id="band">band</Term></span>
+              <span><i className="is-band90" /> 90 % <Term id="band">band</Term></span>
             </div>
           </section>
           <section className="qm-forecast__grid">

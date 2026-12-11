@@ -1,0 +1,24 @@
+.qm-disclaimer {
+  margin: 28px 0 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: #94a3b8;
+  background: rgba(7, 11, 19, 0.55);
+  border: 1px solid rgba(251, 191, 36, 0.18);
+}
+
+.qm-disclaimer strong {
+  color: #fbbf24;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.qm-disclaimer--compact {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 9.5px;
+}
