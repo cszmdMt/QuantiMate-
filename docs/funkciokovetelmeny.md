@@ -129,3 +129,48 @@ A követelmények prioritását a **MoSCoW** besorolás (`Must`, `Should`, `Coul
 - **FK-12.1:** Piaci rezsim-nézet (`HMM` / `Jump` állapotok + cache-elt Gemini hírszentiment).
 - **FK-12.2:** Magyarázhatósági (`XAI`: purged MDA és TreeSHAP) nézet.
 - **FK-12.3:** Háttérfeladat-kezelés (`jobs` + SSE élő állapotkövetés) hosszú futású számításokhoz.
+
+---
+
+## 6. Nem-funkcionális követelmények
+
+| Azonosító | Kategória | Követelmény | Ellenőrzési mód |
+|---|---|---|---|
+| **NFK-01** | **Architekturális elszigeteltség** | A `backend/app/` egyetlen modulja sem importálhatja (sem `import`, sem `from ... import`, sem `importlib.import_module` formában) a `quantimate` csomagot. | Automatikus AST őrszem-teszt (`backend/tests/unit/test_no_quantimate_import.py`). |
+| **NFK-02** | **Clean Architecture és OOP** | A backend szigorúan 4 rétegre (`domain`, `application`, `infrastructure`, `presentation`) tagolódik; a `domain` réteg keretrendszer-független. A frontend `core/` és `domain/` rétegei tiszta JavaScript modulok React-import nélkül. | Kódreview és unit tesztek (mock/fake repository-kkal). |
+| **NFK-03** | **Teljesítmény (API és cache)** | A közzétett kísérletek (`results/`) beolvasása szálbiztos belső cache-sel (`threading.Lock`) történik; az állapotszondák (`IHealthProbe`) nem indíthatnak hálózati hívást, csak lokális fájlrendszert és konfigurációt ellenőriznek. | Integrációs és API válaszidő-ellenőrzés. |
+| **NFK-04** | **3D grafikai teljesítmény és mozgáscsökkentés** | A Three.js `NeuralScene` automatikusan csökkenti a `pixelRatio` értéket (2 → 1,25 → 1), ha az átlagos képkockasebesség tartósan 40 FPS alá esik; tiszteletben tartja a `prefers-reduced-motion` beállítást, és oldalváltáskor / lecsatoláskor felszabadítja a WebGL erőforrásokat (`dispose()`). | Böngészős profilozás és `reducedMotion` teszt. |
+| **NFK-05** | **Hibatűrés (Graceful Degradation)** | Nem elérhető backend vagy hiányzó végpont esetén a kliens nem omlik össze: `ErrorBoundary` védi a fát, az `EndpointState` egységes hiba-/üres állapotot mutat újrapróbálás gombbal, a `/tools` kockázati kalkulátor pedig teljes mértékben offline is használható. | Manuális hálózat-lekapcsolási teszt + `AppError` hibahierarchia. |
+| **NFK-06** | **Egységes hibakezelés és API-szerződés** | A backend minden `DomainError` kivételt egységes `{"error": {"code", "message"}}` JSON szerkezetre és determinisztikus HTTP státuszkódra (`404`, `422`, `503`, `400`) képez le. | `backend/tests/api/test_endpoints.py`. |
+| **NFK-07** | **Biztonság és titokvédelem** | API-kulcsok (`GEMINI_API_KEY`, `SEC_CONTACT_EMAIL`), lokális `.env*` fájlok, letöltött piaci adatok (`/data/`), valamint futásidejű tárhely (`/storage/**`) és adatbázisok (`*.db`, `*.sqlite*`) szigorúan ki vannak zárva a verziókezelésből (`.gitignore`). CORS alapértelmezésben csak a helyi frontend originre (`http://localhost:5173`) engedélyezett. | `.gitignore` audit és `Settings` konfiguráció-ellenőrzés. |
+| **NFK-08** | **Hozzáférhetőség és használhatóság** | A felület billentyűzettel kezelhető (pl. `Escape` a 3D fókuszból kilépéshez, `aria-pressed`, `aria-label`, `role="status"`, `role="note"` attribútumok), magyar nyelvű köznyelvi magyarázatokkal és reszponzív elrendezéssel. | Billentyűzetes navigáció és ARIA-ellenőrzés. |
+
+---
+
+## 7. Elfogadási kritériumok és követelmény–modul mátrix
+
+### 7.1 Általános elfogadási kritériumok
+1. A backend tesztkészlete (`backend/tests/` — unit, integrációs és API tesztek) hiba nélkül lefut, beleértve a `test_no_quantimate_import.py` őrszem-tesztet.
+2. A frontend production buildje (`vite build`) hiba nélkül elkészül.
+3. A helyi fejlesztői szerverek elindítása után a kezdőoldali `SYSTEMS` panel és a belső oldali API-jelző valós `/api/v1/health` választ jelenít meg.
+4. A `/dashboard` oldalon a `test1` és `test2` futások összehasonlítása, a modellválasztási folyamábra és a 3D boosting-erdő betöltődik.
+5. A `/ledger` oldalon a Bizalmi mérő (`TrustMeter`) a `/api/v1/experiments/{id}/calibration` alapján megjeleníti a Wilson-intervallumos lefedettséget és a köznyelvi értékelést.
+6. A `/tools` oldalon a pozícióméret-kalkulátor és a stop-loss segéd helyes matematikai eredményeket ad és átadja a választott stop-szintet.
+7. A kezdő/haladó módváltó működik, megmarad oldalújratöltés után, és minden belső oldalon látható a jogi figyelmeztetés.
+
+### 7.2 Követelmény–modul megfeleltetési mátrix
+
+| Követelmény | Backend modul(ok) | Frontend modul(ok) | Állapot |
+|---|---|---|---|
+| **FK-01** 3D kezdőoldal & HUD | — (health adatot kap) | `features/landing/`, `shared/scene/`, `SceneProvider` | Megvalósított |
+| **FK-02** Rendszerállapot | `health_probes.py`, `check_health.py`, `routers/health.py` | `HealthService`, `useSystemHealth`, `SystemsPanel`, `AppLayout` | Megvalósított |
+| **FK-03** V8 vs V8.5 összevetés | `file_experiment_repo.py`, `list_experiments.py`, `compare_experiments.py`, `routers/experiments.py` | `ExperimentService`, `features/dashboard/`, `features/experiments/` | Megvalósított |
+| **FK-04** Modellválasztás & 3D erdő | `get_model_selection.py`, `SelectionStats` | `ModelSelection`, `SelectionFlow`, `BoostingForestHero`, `BoostingForest.js` | Megvalósított |
+| **FK-05** Bizalmi mérő & Wilson-CI | `get_calibration.py`, `CalibrationStats`, `wilson_interval` | `CalibrationReport`, `TrustPolicy`, `features/trust/` | Megvalósított |
+| **FK-06** Kockázati eszközök | — (opcionálisan `ForecastService`) | `PositionSizing.js`, `PriceLevels.js`, `NormalDistribution.js`, `features/tools/` | Megvalósított |
+| **FK-07** Kezdőbarát réteg & Jog | — | `UserModeProvider`, `Glossary.js`, `Term`, `ExpertOnly`, `Disclaimer` | Megvalósított |
+| **FK-08** Valószínűségi előrejelzés | Tervezett (`/forecasts/{ticker}/latest`) | `ForecastModel`, `ForecastService`, `ForecastBandChart`, `features/forecast/` | Frontend kész |
+| **FK-09** Stratégia-szimuláció | Tervezett (`/backtests/latest`) | `BacktestReport`, `BacktestService`, `EquityCurveChart`, `features/backtest/` | Frontend kész |
+| **FK-10** Élő napló & Drift | Tervezett (`/ledger/status`) | `LedgerChain`, `LedgerService`, `DriftCusumChart`, `features/ledger/` | Frontend kész |
+| **FK-11** Kereskedési napló | `entities/trade.py`, `ITradeRepository`, `manage_journal.py` | Tervezett (SQLite repo + router + UI oldal) | Domain + Use case kész |
+| **FK-12** Regimes / XAI / Jobs | Váz előkészítve (`backend/app/...`) | Váz előkészítve (`frontend/src/features/...`, 3D fürtök) | Tervezett |
