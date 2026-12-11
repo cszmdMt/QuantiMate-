@@ -1,0 +1,102 @@
+.qm-journal__grid {
+  display: grid;
+  gap: 14px;
+}
+
+.qm-trade-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.qm-journal__error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  color: #fb7185;
+  background: rgba(251, 113, 133, 0.08);
+  border: 1px solid rgba(251, 113, 133, 0.3);
+}
+
+.qm-journal__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+  gap: 10px;
+}
+
+.qm-journal__detail {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.qm-journal__empty {
+  margin: 0;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.qm-journal__table-wrap {
+  overflow-x: auto;
+}
+
+.qm-journal__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.qm-journal__table th,
+.qm-journal__table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.qm-journal__table th {
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.qm-journal__table tr[data-outcome='win'] .qm-journal__pnl {
+  color: #4ade80;
+}
+
+.qm-journal__table tr[data-outcome='loss'] .qm-journal__pnl {
+  color: #fb7185;
+}
+
+.qm-journal__table tr[data-outcome='open'] .qm-journal__pnl {
+  color: #94a3b8;
+}
+
+.qm-journal__missing {
+  color: #fbbf24;
+}
+
+.qm-journal__confirm {
+  font-size: 10.5px;
+  color: #fb7185;
+}
+
+.qm-close-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.qm-close-form input {
+  font: inherit;
+  font-size: 11px;
+  color: #f1f5f9;
+  padding: 5px 8px;
+  width: 120px;
+  border-radius: 6px;
+  background: rgba(2, 4, 10, 0.55);
+  border: 1px solid var(--qm-border);
+}

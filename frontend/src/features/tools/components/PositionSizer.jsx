@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '../../../app/routes.js';
 import { formatPrice, formatRate } from '../../../domain/policies/Formatters.js';
 import { sizePosition } from '../../../domain/policies/PositionSizing.js';
 import ExpertOnly from '../../../shared/components/ExpertOnly.jsx';
@@ -13,6 +15,7 @@ const METHOD_TEXT = {
 export default function PositionSizer({ inputs, stopPrice, onClearStop }) {
   const [capital, setCapital] = useState('10000');
   const [riskPercent, setRiskPercent] = useState(1);
+  const navigate = useNavigate();
 
   const result = useMemo(
     () =>
@@ -116,6 +119,27 @@ export default function PositionSizer({ inputs, stopPrice, onClearStop }) {
               </tbody>
             </table>
           </ExpertOnly>
+          {best.shares > 0 && (
+            <button
+              type="button"
+              className="qm-dash-button qm-sizer__journal"
+              onClick={() =>
+                navigate(ROUTES.journal, {
+                  state: {
+                    draft: {
+                      ticker: inputs.ticker,
+                      entryPrice: String(inputs.numericPrice),
+                      quantity: String(best.shares),
+                      stopPrice: stopPrice ? stopPrice.toFixed(2) : '',
+                      notes: `Kockázati keret: ${riskPercent.toFixed(1)} %`,
+                    },
+                  },
+                })
+              }
+            >
+              RÖGZÍTÉS A NAPLÓBAN →
+            </button>
+          )}
           {result.warnings.length > 0 && (
             <ul className="qm-tool__warnings">
               {result.warnings.map((warning) => (

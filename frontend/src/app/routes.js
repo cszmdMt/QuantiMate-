@@ -6,4 +6,5 @@ export const ROUTES = Object.freeze({
   backtest: '/backtest',
   ledger: '/ledger',
   tools: '/tools',
+  journal: '/journal',
 });

@@ -408,3 +408,7 @@
 .qm-ladder__tag--custom {
   fill: #c084fc;
 }
+
+.qm-sizer__journal {
+  margin-top: 14px;
+}

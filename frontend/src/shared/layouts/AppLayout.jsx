@@ -12,6 +12,7 @@ const NAV_ITEMS = Object.freeze([
   { to: ROUTES.backtest, label: 'BACKTEST', accent: '#fb923c' },
   { to: ROUTES.ledger, label: 'LEDGER', accent: '#4ade80' },
   { to: ROUTES.tools, label: 'RISK TOOLS', accent: '#fbbf24' },
+  { to: ROUTES.journal, label: 'JOURNAL', accent: '#facc15' },
 ]);
 
 const API_LABEL = Object.freeze({ loading: 'LINKING', online: 'API ONLINE', offline: 'API OFFLINE' });
