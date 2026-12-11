@@ -1,0 +1,60 @@
+.qm-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(circle at center, var(--qm-bg-center) 0%, var(--qm-bg-deep) 70%);
+}
+
+.qm-stage__canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.4s ease, filter 1.2s ease;
+}
+
+.qm-stage[data-status='ready'] .qm-stage__canvas {
+  opacity: 1;
+}
+
+.qm-stage__vignette,
+.qm-stage__scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.qm-stage__vignette {
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(2, 3, 7, 0.72) 100%);
+}
+
+/* Belső oldalakon a háttér visszahúzódik: tompább, és nem fogad egéreseményt. */
+.qm-stage__scrim {
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(4, 6, 12, 0.35) 0%, rgba(4, 6, 12, 0.62) 55%, rgba(4, 6, 12, 0.8) 100%);
+  transition: opacity 1.2s ease;
+}
+
+.qm-stage[data-mode='ambient'] {
+  pointer-events: none;
+}
+
+.qm-stage[data-mode='ambient'] .qm-stage__canvas {
+  filter: saturate(1.08) brightness(0.92);
+}
+
+.qm-stage[data-mode='ambient'] .qm-stage__scrim {
+  opacity: 1;
+}
+
+.qm-root__page {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qm-stage__canvas,
+  .qm-stage__scrim {
+    transition: none;
+  }
+}

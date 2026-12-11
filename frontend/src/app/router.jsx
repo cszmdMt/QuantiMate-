@@ -5,23 +5,29 @@ import BacktestPage from '../features/backtest/pages/BacktestPage.jsx';
 import ForecastPage from '../features/forecast/pages/ForecastPage.jsx';
 import LedgerPage from '../features/ledger/pages/LedgerPage.jsx';
 import AppLayout from '../shared/layouts/AppLayout.jsx';
+import RootLayout from '../shared/layouts/RootLayout.jsx';
 import { ROUTES } from './routes.js';
 
 export { ROUTES };
 
 export const router = createBrowserRouter(
   [
-    { path: ROUTES.landing, element: <LandingPage /> },
     {
-      element: <AppLayout />,
+      element: <RootLayout />,
       children: [
-        { path: ROUTES.dashboard, element: <DashboardPage /> },
-        { path: ROUTES.forecast, element: <ForecastPage /> },
-        { path: ROUTES.backtest, element: <BacktestPage /> },
-        { path: ROUTES.ledger, element: <LedgerPage /> },
+        { path: ROUTES.landing, element: <LandingPage /> },
+        {
+          element: <AppLayout />,
+          children: [
+            { path: ROUTES.dashboard, element: <DashboardPage /> },
+            { path: ROUTES.forecast, element: <ForecastPage /> },
+            { path: ROUTES.backtest, element: <BacktestPage /> },
+            { path: ROUTES.ledger, element: <LedgerPage /> },
+          ],
+        },
+        { path: '*', element: <LandingPage /> },
       ],
     },
-    { path: '*', element: <LandingPage /> },
   ],
   {
     future: {

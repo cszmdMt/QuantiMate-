@@ -21,6 +21,7 @@ export class CameraDirector {
     this.home = { position: new THREE.Vector3(0, 14, 175), target: new THREE.Vector3(0, 0, 0) };
     this.focused = false;
     this.orbiting = false;
+    this.pendingOrbit = false;
     this.tween = null;
     this.lastInteraction = performance.now();
 
@@ -100,9 +101,17 @@ export class CameraDirector {
     direction.y += lift;
     const target = worldPoint.clone();
     const position = target.clone().add(direction.normalize().multiplyScalar(distance));
+    this.pendingOrbit = orbit;
     return this.#startTween(position, target, duration).then(() => {
-      this.orbiting = orbit && this.focused;
+      this.orbiting = this.pendingOrbit && this.focused;
+      this.pendingOrbit = false;
     });
+  }
+
+  /** Keringés be/ki a jelenlegi fókusz körül (futó átúszásnál a megérkezés után). */
+  setOrbit(on) {
+    if (this.tween) this.pendingOrbit = on;
+    else this.orbiting = on && this.focused;
   }
 
   /** Vissza a teljes galaktikus áttekintésre. */

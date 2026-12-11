@@ -233,6 +233,11 @@ export class NeuralScene {
     const index = this.clusterIndex(id);
     const cluster = this.clusters.clusters[index];
     if (!cluster) return Promise.resolve();
+    // Már oda tartunk (pl. a Kezdés repülése után az útvonalváltás): csak a keringést igazítjuk.
+    if (index === this.focusedIndex && this.director.focused) {
+      this.director.setOrbit(this.mode === 'ambient' && !this.reducedMotion);
+      return Promise.resolve();
+    }
     this.focusedIndex = index;
     this.events.publish('focus', { index });
     this.pulses.burst([index], 0.5);

@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: radial-gradient(circle at 50% -10%, #0e1628 0%, var(--qm-bg-deep) 60%);
 }
 
 .qm-app__bar {

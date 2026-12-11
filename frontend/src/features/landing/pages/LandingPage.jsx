@@ -7,7 +7,7 @@ import HudControls from '../components/HudControls.jsx';
 import StartButton from '../components/StartButton.jsx';
 import StatusPill from '../components/StatusPill.jsx';
 import SystemsPanel from '../components/SystemsPanel.jsx';
-import { useNeuralScene } from '../hooks/useNeuralScene.js';
+import { useScene } from '../../../app/providers/SceneProvider.jsx';
 import { useSceneEvent } from '../hooks/useSceneEvent.js';
 import { CLUSTER_CATALOG, isStartCommand, matchClustersForCommand } from '../../../shared/scene/clusterCatalog.js';
 import './LandingPage.css';
@@ -19,9 +19,8 @@ const PROCESSING_MS = 2200;
  * középen elhelyezett „Kezdés” gomb, amely a dashboardra visz.
  */
 export default function LandingPage() {
-  const stageRef = useRef(null);
   const navigate = useNavigate();
-  const { scene, status } = useNeuralScene(stageRef);
+  const { scene, status } = useScene();
 
   const [hudVisible, setHudVisible] = useState(true);
   const [paused, setPaused] = useState(false);
@@ -38,7 +37,9 @@ export default function LandingPage() {
   const start = useCallback(async () => {
     if (activity === 'launching') return;
     setActivity('launching');
-    if (scene) await scene.launch();
+    // A kamera a háttérben átrepül az EXPERIMENTS fürthöz; a dashboard ugyanabban
+    // a térben „érkezik meg”, nincs elsötétülés.
+    if (scene) await scene.launch('experiments');
     navigate(ROUTES.dashboard);
   }, [activity, navigate, scene]);
 
@@ -80,9 +81,6 @@ export default function LandingPage() {
 
   return (
     <main className={classes.join(' ')} data-status={status}>
-      <div ref={stageRef} className="qm-landing__stage" aria-hidden="true" />
-      <div className="qm-landing__vignette" aria-hidden="true" />
-
       <div className="qm-hud">
         <ClusterLabels scene={scene} />
         <StartButton
@@ -107,8 +105,6 @@ export default function LandingPage() {
         onTogglePause={() => setPaused((value) => !value)}
         onReset={resetView}
       />
-
-      <div className="qm-landing__fade" aria-hidden="true" />
     </main>
   );
 }
