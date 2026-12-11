@@ -83,3 +83,158 @@ A teljes webalkalmazás a **SOLID** elvek és klasszikus **GoF / architekturáli
 | **Observer (Pub-Sub)** | `frontend/src/core/events/EventBus.js` + `useSceneEvent.js` | Laza csatolás a WebGL 3D jelenet eseményei (`frame`, `hover`, `focus`, `mode`) és a React HUD komponensek között. |
 | **Adapter / Mapper** | `backend/.../schemas/mappers.py`, `frontend/src/services/mappers/*.js` | Tiszta elhatárolás a hálózati JSON szerződés és a belső immutábilis domain modellek között. |
 | **Command / DTO** | `NewTradeCommand`, `experiment_dto.py` | Egyértelmű, validált adatátadás a réteghatárokon, üzleti invariánsok védelme `frozen=True, slots=True` dataclassokkal. |
+
+---
+
+## 4. Backend részletes tervezése (`backend/app/`)
+
+A backend 4 koncentrikus rétegre tagolódik; a függőségek iránya szigorúan befelé mutat (`presentation` → `application` → `domain` ← `infrastructure`).
+
+### 4.1 Rétegek és fő modulok
+
+```mermaid
+classDiagram
+    class IExperimentRepository {
+        <<interface>>
+        +list_runs() list~ExperimentRun~
+        +get_run(run_id: str) ExperimentRun
+    }
+    class ITradeRepository {
+        <<interface>>
+        +list() list~Trade~
+        +get(trade_id: int) Trade
+        +add(trade: Trade) Trade
+        +update(trade: Trade) Trade
+        +delete(trade_id: int) None
+    }
+    class IHealthProbe {
+        <<interface>>
+        +check() ComponentHealth
+    }
+
+    class FileExperimentRepository
+    class SqlTradeRepository
+    class SqliteDatabase
+    class HealthProbes["ApiProbe / QuantimateCoreProbe / PublishedResultsProbe / MarketDataCacheProbe / ConfiguredServiceProbe / StorageProbe"]
+
+    class ListExperiments
+    class CompareExperiments
+    class GetModelSelection
+    class GetCalibration
+    class ManageJournal
+    class CheckHealth
+
+    IExperimentRepository <|.. FileExperimentRepository
+    ITradeRepository <|.. SqlTradeRepository
+    SqlTradeRepository --> SqliteDatabase
+    IHealthProbe <|.. HealthProbes
+
+    ListExperiments --> IExperimentRepository
+    CompareExperiments --> IExperimentRepository
+    GetModelSelection --> IExperimentRepository
+    GetCalibration --> IExperimentRepository
+    ManageJournal --> ITradeRepository
+    CheckHealth --> IHealthProbe
+```
+
+1. **Domain réteg (`backend/app/domain/`):**
+   - `entities/experiment.py`: `ExperimentRun`, `BandResult`, `PairOutcome`, `VersionSummary`, `SelectionStats`, `CalibrationStats`, `CoverageSummary`, `wilson_interval()`.
+   - `entities/trade.py`: `Side` (`long` | `short`), `Trade` (immutábilis, `__post_init__` invariáns-ellenőrzéssel, számított `pnl`, `return_pct`, `initial_risk`, `r_multiple`, `close()`), `JournalStats.from_trades()`.
+   - `value_objects/horizon.py`: `Target`, `Horizon`, `Band`.
+   - `ports/repositories.py` & `ports/providers.py`: `IExperimentRepository`, `ITradeRepository`, `IHealthProbe`, `ComponentState`, `ComponentHealth`.
+   - `exceptions.py`: `DomainError`, `NotFoundError`, `ValidationError`, `DataUnavailableError`.
+2. **Application réteg (`backend/app/application/`):**
+   - `use_cases/list_experiments.py`, `compare_experiments.py`, `get_model_selection.py`, `get_calibration.py`, `check_health.py`, `manage_journal.py` (`NewTradeCommand`, `ManageJournal`).
+   - `dto/experiment_dto.py`: `ExperimentSummaryDTO`, `ExperimentComparisonDTO`, `BandComparisonDTO`, `ModelSelectionDTO`, `CalibrationReportDTO`, `CoverageDTO`.
+3. **Infrastructure réteg (`backend/app/infrastructure/`):**
+   - `config/settings.py`: `Settings(BaseSettings)` (`QM_` előtag + gyökér `.env` olvasás `GEMINI_API_KEY`, `SEC_CONTACT_EMAIL`).
+   - `persistence/file_experiment_repo.py`: szálbiztos (`threading.Lock`) cache-elt `results/` olvasó (séma 1 és séma 3 párhuzamos elrendezés, pontosvesszős tizedesvesszős UTF-8 BOM CSV).
+   - `persistence/database.py`: `SqliteDatabase` kontextuskezelő (`sqlite3` + `threading.Lock` sorosítás + automatikus séma-létrehozás + commit/rollback).
+   - `persistence/sql_trade_repo.py`: `SqlTradeRepository` (`ITradeRepository` implementáció).
+   - `health_probes.py`: 6 szondaosztály (7 komponens ellenőrzése hálózati hívás nélkül).
+4. **Presentation réteg (`backend/app/presentation/`):**
+   - `di/container.py` és `di/fastapi_deps.py`: Composition Root és FastAPI `Depends()` hidak.
+   - `api/middleware/error_handler.py`: `DomainError` → HTTP státuszkód (`NotFoundError → 404`, `ValidationError → 422`, `DataUnavailableError → 503`, egyéb → `400`) és `{"error": {"code", "message"}}`.
+   - `api/v1/routers/`: `health.py`, `experiments.py`, `journal.py`.
+   - `api/v1/schemas/mappers.py`: Pydantic v2 válaszsémák és `slots=True` dataclass → séma konverterek.
+
+---
+
+## 5. Adatterv és perzisztencia
+
+### 5.1 Közzétett kísérleti adatok (`results/` — csak olvasható)
+A `FileExperimentRepository` két elrendezést ismer fel automatikusan:
+- **Séma 1 (egy sáv):** `results/<run_id>/experiment.json` + `results.csv` (pl. `results/test1`).
+- **Séma 3 (párhuzamos sávok):** `results/<run_id>/parallel/<band>/experiment.json` + `results.csv` (pl. `results/test2/parallel/price_h01..volatility_h21`).
+- A CSV fájlok pontosvesszővel elválasztottak, magyar tizedesvesszős számformátummal és UTF-8 BOM kódolással. Az összehasonlítás a `complete` státuszú `ensemble_mean` sorokra, a modellválasztás és kalibráció az `individual` sorokra épül.
+
+### 5.2 Relációs SQLite adatbázis (`storage/db/quantimate.sqlite`)
+A helyi adatbázis helye alapértelmezésben `storage/db/quantimate.sqlite` (felülírható a `QM_DATABASE_FILE` környezeti változóval). Az alkalmazás első adatbázis-kapcsolatkor automatikusan létrehozza a táblákat:
+
+```mermaid
+erDiagram
+    trades {
+        INTEGER id PK
+        TEXT ticker
+        TEXT side
+        TEXT entry_date
+        REAL entry_price
+        REAL quantity
+        REAL stop_price
+        REAL target_price
+        TEXT exit_date
+        REAL exit_price
+        TEXT notes
+    }
+    alert_rules {
+        INTEGER id PK
+        TEXT kind
+        TEXT ticker
+        REAL threshold
+        TEXT channel
+        INTEGER enabled
+        TEXT created_at
+    }
+```
+
+### 5.3 Futásidejű tárhely (`storage/`)
+- `storage/db/` — helyi SQLite adatbázis (`quantimate.sqlite`).
+- `storage/models/` — jövőbeli élesített modell-súlyok és scalerek helye.
+- `storage/job_logs/` — jövőbeli háttérfutások naplói.
+Mindhárom mappa `.gitkeep` kivételével kizárva a Git verziókezelésből.
+
+---
+
+## 6. REST API specifikáció (`/api/v1`)
+
+### 6.1 Megvalósított végpontok
+
+| Metódus | Útvonal | Státusz | Leírás |
+|---|---|---|---|
+| `GET` | `/api/v1/health` | `200` | Rendszerállapot (`ok` / `degraded`), API verzió, aktív komponensek száma és a 7 szonda részletes listája. |
+| `GET` | `/api/v1/experiments` | `200` | Közzétett kísérleti futások összefoglaló listája (`id`, `title`, `schema_version`, `versions`, `seeds`, `date_pairs`, `bands`). |
+| `GET` | `/api/v1/experiments/{run_id}/comparison` | `200`, `404` | V8 vs. V8.5 összehasonlítás sávonként, átlagos veszteségekkel és dátumpáronkénti pontsorozattal. |
+| `GET` | `/api/v1/experiments/{run_id}/selection` | `200`, `404` | Modellválasztási statisztika sávonként (`arms`, `trees`, `median_trees`, `tree_free_share`, `configs`, `combines`). |
+| `GET` | `/api/v1/experiments/{run_id}/calibration` | `200`, `404` | Kalibrált és nyers 90%/50%-os sávok találati aránya dátumpár-szinten, 95%-os Wilson-CI-vel és `honest` jelzővel. |
+| `GET` | `/api/v1/journal/trades` | `200` | Összes rögzített ügylet (legújabb belépéssel elöl), számított `pnl`, `return_pct`, `initial_risk`, `r_multiple` mezőkkel. |
+| `POST` | `/api/v1/journal/trades` | `201`, `422` | Új ügylet rögzítése validált `TradeIn` törzzsel. |
+| `PATCH` | `/api/v1/journal/trades/{trade_id}/close` | `200`, `404`, `422` | Nyitott ügylet lezárása kilépési dátummal és árral (`TradeClose`). |
+| `DELETE` | `/api/v1/journal/trades/{trade_id}` | `204`, `404` | Ügylet végleges törlése. |
+| `GET` | `/api/v1/journal/stats` | `200` | Összesített naplóstatisztika (`win_rate`, `total_pnl`, `average_r`, `profit_factor`, `with_stop_share`, `rule_breaks`, `notes`). |
+
+### 6.2 Kliensoldalon már előkészített (tervezett) végpont-szerződések
+A frontend `services/` és `mappers/` rétege már tartalmazza az alábbi végpontok hívását és hibamentes kezelését:
+- `GET /api/v1/forecasts/{ticker}/latest` — legfrissebb 1/5/21 napos kvantilis- és konformális előrejelzés.
+- `GET /api/v1/backtests/latest?sizing={merton|conformal}` — kockázati riport és tőkegörbe.
+- `GET /api/v1/ledger/status` — SHA-256 hash-lánc integritás, élő lefedettség és PSI/CUSUM drift-adatok.
+
+### 6.3 Egységes hibaválasz formátum
+Minden domain/alkalmazási hiba azonos szerkezetű JSON választ ad vissza:
+```json
+{
+  "error": {
+    "code": "not_found",
+    "message": "Nincs ilyen kísérleti futás: 'ismeretlen'"
+  }
+}
+```
