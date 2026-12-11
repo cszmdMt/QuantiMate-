@@ -1,0 +1,81 @@
+"""A SYSTEMS panel mögötti valós állapotszondák (`IHealthProbe` megvalósítások).
+
+Mindegyik gyors és mellékhatásmentes: fájlrendszert és konfigurációt néz,
+hálózati hívást nem indít.
+"""
+
+from __future__ import annotations
+
+import importlib
+import os
+from pathlib import Path
+
+from app.domain.ports.providers import ComponentHealth, ComponentState, IHealthProbe
+from app.domain.ports.repositories import IExperimentRepository
+from app.domain.exceptions import DomainError
+
+PLACEHOLDER_VALUES = {"", "ide_jon_a_kulcsod", "te@example.com"}
+
+
+class ApiProbe(IHealthProbe):
+    def check(self) -> ComponentHealth:
+        return ComponentHealth("api", "api gateway", ComponentState.LIVE, "FastAPI · v1")
+
+
+class QuantimateCoreProbe(IHealthProbe):
+    def check(self) -> ComponentHealth:
+        try:
+            module = importlib.import_module("quantimate")
+        except Exception as error:  # noqa: BLE001 — bármilyen importhiba offline-t jelent
+            return ComponentHealth("core", "quantimate core", ComponentState.OFFLINE, type(error).__name__)
+        version = getattr(module, "__version__", "?")
+        return ComponentHealth("core", "quantimate core", ComponentState.LIVE, f"v{version}")
+
+
+class PublishedResultsProbe(IHealthProbe):
+    def __init__(self, repository: IExperimentRepository) -> None:
+        self._repository = repository
+
+    def check(self) -> ComponentHealth:
+        try:
+            runs = self._repository.list_runs()
+        except DomainError as error:
+            return ComponentHealth("results", "published results", ComponentState.OFFLINE, error.message)
+        state = ComponentState.LIVE if runs else ComponentState.OFFLINE
+        return ComponentHealth("results", "published results", state, f"{len(runs)} runs")
+
+
+class MarketDataCacheProbe(IHealthProbe):
+    def __init__(self, data_dir: Path) -> None:
+        self._data_dir = data_dir
+
+    def check(self) -> ComponentHealth:
+        files = list(self._data_dir.glob("*.parquet")) if self._data_dir.is_dir() else []
+        if not files:
+            return ComponentHealth("market_data", "market data cache", ComponentState.OFFLINE, "no local cache")
+        return ComponentHealth("market_data", "market data cache", ComponentState.LIVE, f"{len(files)} files")
+
+
+class ConfiguredServiceProbe(IHealthProbe):
+    """Külső szolgáltatás, amely csak kulcs/kontakt megléte esetén hívható."""
+
+    def __init__(self, component_id: str, name: str, value: str | None) -> None:
+        self._component_id = component_id
+        self._name = name
+        self._value = value
+
+    def check(self) -> ComponentHealth:
+        configured = (self._value or "").strip() not in PLACEHOLDER_VALUES
+        if configured:
+            return ComponentHealth(self._component_id, self._name, ComponentState.ON_CALL, "configured")
+        return ComponentHealth(self._component_id, self._name, ComponentState.OFFLINE, "not configured")
+
+
+class StorageProbe(IHealthProbe):
+    def __init__(self, storage_dir: Path) -> None:
+        self._storage_dir = storage_dir
+
+    def check(self) -> ComponentHealth:
+        writable = self._storage_dir.is_dir() and os.access(self._storage_dir, os.W_OK)
+        state = ComponentState.LIVE if writable else ComponentState.OFFLINE
+        return ComponentHealth("storage", "runtime storage", state, "writable" if writable else "missing")
