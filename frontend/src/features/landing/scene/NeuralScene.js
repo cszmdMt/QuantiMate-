@@ -1,0 +1,366 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { EventBus } from '../../../core/events/EventBus.js';
+import { CameraDirector } from './CameraDirector.js';
+import { CoreSingularity } from './CoreSingularity.js';
+import { createBackgroundTexture } from './glowTextures.js';
+import { NeuralClusters } from './NeuralClusters.js';
+import { computePointScale } from './pointMaterial.js';
+import { createRng } from './random.js';
+import { Starfield } from './Starfield.js';
+import { SynapticPulses } from './SynapticPulses.js';
+
+const FOV = 55;
+const BLOOM = { strength: 0.85, radius: 0.55, threshold: 0.15 };
+const CLICK_MAX_MOVE_PX = 6;
+const CLICK_MAX_MS = 350;
+
+/** Nyitó kameratávolság a képarány szerint (álló kijelzőn hátrébb). */
+function homeDistanceFor(aspect) {
+  if (aspect >= 1.3) return 172;
+  if (aspect >= 1) return 190;
+  return Math.min(330, 190 / Math.max(aspect, 0.45));
+}
+
+/**
+ * A kezdőoldal 3D jelenetének homlokzata (Facade): összefogja a
+ * renderelőt, az utófeldolgozást, a jelenetelemeket és a kamerát,
+ * és egy kicsi, keretrendszer-független API-t ad a UI rétegnek.
+ *
+ * Események (`on(type, handler)`):
+ *  - `frame`  { labels: [{x, y, scale, opacity, visible}], core: {x, y, visible} }
+ *  - `hover`  { index: number|null }
+ *  - `focus`  { index: number|null }
+ *
+ * Ez a modul szándékosan nem ismeri a Reactet.
+ */
+export class NeuralScene {
+  /**
+   * @param {HTMLElement} container a vászon szülőeleme
+   * @param {{ catalog: object[], reducedMotion?: boolean }} options
+   */
+  constructor(container, { catalog, reducedMotion = false }) {
+    this.container = container;
+    this.catalog = catalog;
+    this.reducedMotion = reducedMotion;
+    this.events = new EventBus();
+    this.paused = false;
+    this.time = 0;
+    this.flare = 0;
+    this.hovered = null;
+    this.focusedIndex = null;
+    this.pointer = new THREE.Vector2();
+    this.pointerInside = false;
+    this.pointerDirty = false;
+    this.parallax = new THREE.Vector2();
+    this.frameStats = { elapsed: 0, frames: 0, downgraded: 0 };
+    this.disposed = false;
+
+    this.#createRenderer();
+    this.#createScene();
+    this.#createPostProcessing();
+    this.#bindEvents();
+    this.#resize();
+
+    this.frameData = {
+      labels: this.clusters.clusters.map(() => ({ x: 0, y: 0, scale: 1, opacity: 0, visible: false })),
+      core: { x: 0, y: 0, visible: true },
+    };
+    this.clock = new THREE.Clock();
+    this.renderer.setAnimationLoop(() => this.#tick());
+  }
+
+  on(type, handler) {
+    return this.events.subscribe(type, handler);
+  }
+
+  #createRenderer() {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.pixelRatioCap = 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.touchAction = 'none';
+    this.container.appendChild(renderer.domElement);
+    this.renderer = renderer;
+  }
+
+  #createScene() {
+    const rng = createRng(20260811);
+    this.scene = new THREE.Scene();
+    this.backgroundTexture = createBackgroundTexture();
+    this.scene.background = this.backgroundTexture;
+
+    this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 2000);
+    this.director = new CameraDirector(this.camera, this.renderer.domElement);
+
+    // A parallaxis a világot forgatja, nem a kamerát, így nem ütközik az
+    // OrbitControls belső állapotával.
+    this.world = new THREE.Group();
+    this.scene.add(this.world);
+
+    this.starfield = new Starfield(rng);
+    this.scene.add(this.starfield.group);
+
+    this.core = new CoreSingularity(rng);
+    this.clusters = new NeuralClusters(this.catalog, rng);
+    this.pulses = new SynapticPulses(this.clusters.clusters, this.clusters.bridgePaths, rng);
+    this.world.add(this.clusters.group, this.pulses.points, this.core.group);
+
+    this.raycaster = new THREE.Raycaster();
+    this.raycaster.params.Points.threshold = 1.8;
+    this.projected = new THREE.Vector3();
+  }
+
+  #createPostProcessing() {
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+  }
+
+  #bindEvents() {
+    const canvas = this.renderer.domElement;
+    this.resizeObserver = new ResizeObserver(() => this.#resize());
+    this.resizeObserver.observe(this.container);
+
+    this.handlePointerMove = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      this.pointer.set(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      this.pointerInside = true;
+      this.pointerDirty = true;
+    };
+    this.handleWindowPointerMove = (event) => {
+      this.parallax.set((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
+    };
+    this.handlePointerLeave = () => {
+      this.pointerInside = false;
+      this.pointerDirty = true;
+    };
+    this.handlePointerDown = (event) => {
+      this.pressStart = { x: event.clientX, y: event.clientY, time: performance.now() };
+    };
+    this.handlePointerUp = (event) => {
+      const start = this.pressStart;
+      this.pressStart = null;
+      if (!start) return;
+      const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+      if (moved > CLICK_MAX_MOVE_PX || performance.now() - start.time > CLICK_MAX_MS) return;
+      this.handlePointerMove(event);
+      const hit = this.#pickCluster();
+      if (hit !== null) this.focusCluster(hit);
+      else if (this.focusedIndex !== null) this.resetView();
+    };
+
+    canvas.addEventListener('pointermove', this.handlePointerMove);
+    canvas.addEventListener('pointerleave', this.handlePointerLeave);
+    canvas.addEventListener('pointerdown', this.handlePointerDown);
+    canvas.addEventListener('pointerup', this.handlePointerUp);
+    window.addEventListener('pointermove', this.handleWindowPointerMove);
+  }
+
+  #resize() {
+    const width = Math.max(1, this.container.clientWidth);
+    const height = Math.max(1, this.container.clientHeight);
+    this.renderer.setSize(width, height, false);
+    this.composer.setSize(width, height);
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.director.setHomeDistance(homeDistanceFor(this.camera.aspect));
+
+    const scale = computePointScale(height * this.renderer.getPixelRatio(), FOV);
+    this.starfield.setPointScale(scale);
+    this.core.setPointScale(scale);
+    this.clusters.setPointScale(scale);
+    this.pulses.setPointScale(scale);
+    this.viewport = { width, height };
+  }
+
+  #pickCluster() {
+    if (!this.pointerInside) return null;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hits = this.raycaster.intersectObjects(this.clusters.pointsObjects, false);
+    return hits.length > 0 ? hits[0].object.userData.clusterIndex : null;
+  }
+
+  #updateHoverFromPointer() {
+    if (!this.pointerDirty) return;
+    this.pointerDirty = false;
+    const hit = this.#pickCluster();
+    this.renderer.domElement.style.cursor = hit !== null ? 'pointer' : 'grab';
+    if (this.canvasHover !== hit) {
+      this.canvasHover = hit;
+      this.setHoveredCluster(hit);
+    }
+  }
+
+  /** Kiemeli a fürtöt (vagy `null`-lal megszünteti a kiemelést). */
+  setHoveredCluster(index) {
+    if (this.hovered === index) return;
+    this.hovered = index;
+    this.clusters.setHovered(index);
+    this.pulses.setHovered(index);
+    this.events.publish('hover', { index });
+  }
+
+  /** Átúszik a fürtre, és impulzuszáport indít a mag felé. */
+  focusCluster(index) {
+    const cluster = this.clusters.clusters[index];
+    if (!cluster) return Promise.resolve();
+    this.focusedIndex = index;
+    this.events.publish('focus', { index });
+    this.pulses.burst([index], 0.8);
+    this.clusters.pulse(index, 1.4);
+    this.flare = Math.max(this.flare, 0.45);
+    const point = this.world.localToWorld(cluster.focusPoint.clone());
+    return this.director.focusOn(point, this.reducedMotion ? 0.01 : 1.6);
+  }
+
+  /** Vissza a teljes áttekintő nézetre. */
+  resetView() {
+    this.focusedIndex = null;
+    this.events.publish('focus', { index: null });
+    return this.director.reset(this.reducedMotion ? 0.01 : 1.8);
+  }
+
+  /**
+   * „Gondolkodás”: a mag felvillan, és impulzuszápor indul a megadott
+   * fürtök felé.
+   */
+  think(indices) {
+    this.flare = Math.max(this.flare, 1.1);
+    this.pulses.burst(indices, indices.length > 3 ? 0.65 : 1.1);
+    for (const index of indices) this.clusters.pulse(index, 1.3);
+  }
+
+  /** A „Kezdés” animáció: teljes impulzuszápor és belerepülés a magba. */
+  launch() {
+    const all = this.clusters.clusters.map((cluster) => cluster.index);
+    this.flare = 1.6;
+    this.pulses.burst(all, 1);
+    for (const index of all) this.clusters.pulse(index, 1.5);
+    this.focusedIndex = null;
+    return this.director.diveIntoCore(this.reducedMotion ? 0.3 : 1.5);
+  }
+
+  /** A mag gyengéd felizzása (pl. a Kezdés gomb fölött). */
+  setCoreAttention(active) {
+    this.coreAttention = active;
+  }
+
+  setPaused(paused) {
+    this.paused = paused;
+  }
+
+  #adaptQuality(dt) {
+    const stats = this.frameStats;
+    stats.elapsed += dt;
+    stats.frames += 1;
+    if (stats.elapsed < 2.5) return;
+    const average = stats.elapsed / stats.frames;
+    stats.elapsed = 0;
+    stats.frames = 0;
+    // Tartósan 40 FPS alatt fokozatosan csökkentjük a felbontást.
+    if (average > 1 / 40 && stats.downgraded < 2) {
+      stats.downgraded += 1;
+      this.pixelRatioCap = stats.downgraded === 1 ? 1.25 : 1;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
+      this.#resize();
+    }
+  }
+
+  #projectLabels() {
+    const { width, height } = this.viewport;
+    const cameraPosition = this.camera.position;
+    const projected = this.projected;
+
+    this.clusters.clusters.forEach((cluster, index) => {
+      const label = this.frameData.labels[index];
+      projected.copy(cluster.anchor);
+      this.world.localToWorld(projected);
+      const distance = projected.distanceTo(cameraPosition);
+      projected.project(this.camera);
+      label.visible = projected.z < 1 && Math.abs(projected.x) < 1.2 && Math.abs(projected.y) < 1.2;
+      label.x = (projected.x * 0.5 + 0.5) * width;
+      label.y = (-projected.y * 0.5 + 0.5) * height;
+      label.scale = THREE.MathUtils.clamp(165 / distance, 0.72, 1.15);
+      // A kamerától távolabbi (a háló túloldalán lévő) címkék halványabbak.
+      const depthFade = THREE.MathUtils.clamp((240 - distance) / 120, 0.35, 1);
+      label.opacity = label.visible ? depthFade : 0;
+    });
+
+    projected.set(0, 0, 0);
+    this.world.localToWorld(projected);
+    projected.project(this.camera);
+    const core = this.frameData.core;
+    core.visible = projected.z < 1;
+    core.x = (projected.x * 0.5 + 0.5) * width;
+    core.y = (-projected.y * 0.5 + 0.5) * height;
+  }
+
+  #tick() {
+    if (this.disposed) return;
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    this.#adaptQuality(dt);
+
+    if (!this.paused) {
+      this.time += dt;
+      const attention = this.coreAttention ? 0.35 : 0;
+      this.flare += (attention - this.flare) * (1 - Math.exp(-dt * (this.flare > attention ? 1.6 : 4)));
+      this.starfield.update(this.time, dt);
+      this.core.update(this.time, this.flare);
+      this.clusters.update(this.time, dt);
+      this.pulses.update(dt);
+    }
+
+    const parallaxStrength = this.reducedMotion ? 0 : 1;
+    this.world.rotation.y += (this.parallax.x * 0.07 * parallaxStrength - this.world.rotation.y) * (1 - Math.exp(-dt * 2.5));
+    this.world.rotation.x += (this.parallax.y * 0.045 * parallaxStrength - this.world.rotation.x) * (1 - Math.exp(-dt * 2.5));
+
+    this.director.update(dt);
+    this.#updateHoverFromPointer();
+    this.bloom.strength = BLOOM.strength + this.flare * 0.32;
+
+    this.composer.render(dt);
+    this.#projectLabels();
+    this.events.publish('frame', this.frameData);
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.renderer.setAnimationLoop(null);
+    this.resizeObserver.disconnect();
+    const canvas = this.renderer.domElement;
+    canvas.removeEventListener('pointermove', this.handlePointerMove);
+    canvas.removeEventListener('pointerleave', this.handlePointerLeave);
+    canvas.removeEventListener('pointerdown', this.handlePointerDown);
+    canvas.removeEventListener('pointerup', this.handlePointerUp);
+    window.removeEventListener('pointermove', this.handleWindowPointerMove);
+    this.director.dispose();
+    this.events.clear();
+
+    this.scene.traverse((object) => {
+      object.geometry?.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material) continue;
+        material.map?.dispose();
+        material.dispose();
+      }
+    });
+    this.backgroundTexture.dispose();
+    this.composer.dispose();
+    this.renderer.dispose();
+    canvas.remove();
+  }
+}
