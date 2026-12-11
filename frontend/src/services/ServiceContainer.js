@@ -4,6 +4,7 @@ import { AlertService } from './AlertService.js';
 import { BacktestService } from './BacktestService.js';
 import { BriefingService } from './BriefingService.js';
 import { ExperimentService } from './ExperimentService.js';
+import { ExplainService } from './ExplainService.js';
 import { ForecastService } from './ForecastService.js';
 import { HealthService } from './HealthService.js';
 import { JournalService } from './JournalService.js';
@@ -20,6 +21,7 @@ export function createServiceContainer({ httpClient } = {}) {
     journal: new JournalService(http),
     alerts: new AlertService(http),
     briefing: new BriefingService(http),
+    explain: new ExplainService(http),
     health: new HealthService(http),
   });
 }
