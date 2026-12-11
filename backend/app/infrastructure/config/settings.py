@@ -27,7 +27,12 @@ class Settings(BaseSettings):
     data_dir: Path = REPO_ROOT / "data"
     storage_dir: Path = REPO_ROOT / "storage"
     quantimate_dir: Path = REPO_ROOT / "quantimate"
+    database_file: Path | None = None  # alapértelmezés: storage_dir / db / quantimate.sqlite
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+
+    @property
+    def database_path(self) -> Path:
+        return self.database_file or self.storage_dir / "db" / "quantimate.sqlite"
 
     # Külső szolgáltatások kulcsai — a kutatási mag is ezeket a neveket használja,
     # ezért előtag nélkül olvassuk be őket.

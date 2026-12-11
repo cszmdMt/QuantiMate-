@@ -7,6 +7,7 @@ from app.application.use_cases.compare_experiments import CompareExperiments
 from app.application.use_cases.get_calibration import GetCalibration
 from app.application.use_cases.get_model_selection import GetModelSelection
 from app.application.use_cases.list_experiments import ListExperiments
+from app.application.use_cases.manage_journal import ManageJournal
 from app.presentation.di.container import Container
 
 
@@ -32,3 +33,7 @@ def get_model_selection(request: Request) -> GetModelSelection:
 
 def get_calibration(request: Request) -> GetCalibration:
     return get_container(request).get_calibration
+
+
+def get_manage_journal(request: Request) -> ManageJournal:
+    return get_container(request).manage_journal

@@ -14,6 +14,7 @@ def client(results_dir, tmp_path):
         data_dir=tmp_path / "data",
         storage_dir=tmp_path,
         quantimate_dir=tmp_path / "pkg",
+        database_file=tmp_path / "test.sqlite",
         gemini_api_key="ide_jon_a_kulcsod",
         sec_contact_email="valaki@example.org",
     )
@@ -72,3 +73,29 @@ def test_calibration_endpoint_averages_seeds_within_pairs(client):
     assert v85["calibrated_90"]["rate"] == pytest.approx(0.75)
     assert v85["raw_90"]["rate"] == pytest.approx(0.25)
     assert all(b["key"] != "volatility_h05" for b in body["bands"])
+
+
+def test_journal_crud_and_stats(client):
+    created = client.post(
+        "/api/v1/journal/trades",
+        json={"ticker": "nvda", "side": "long", "entry_date": "2025-01-02", "entry_price": 100, "quantity": 10, "stop_price": 95},
+    )
+    assert created.status_code == 201
+    trade = created.json()
+    assert trade["ticker"] == "NVDA" and trade["is_open"] is True
+
+    closed = client.patch(f"/api/v1/journal/trades/{trade['id']}/close", json={"exit_date": "2025-01-09", "exit_price": 110})
+    assert closed.json()["r_multiple"] == pytest.approx(2.0)
+
+    stats = client.get("/api/v1/journal/stats").json()
+    assert stats["closed"] == 1 and stats["win_rate"] == 1.0
+
+    invalid = client.post(
+        "/api/v1/journal/trades",
+        json={"ticker": "NVDA", "side": "long", "entry_date": "2025-01-02", "entry_price": 100, "quantity": 1, "stop_price": 120},
+    )
+    assert invalid.status_code == 422
+    assert invalid.json()["error"]["code"] == "validation_error"
+
+    assert client.delete(f"/api/v1/journal/trades/{trade['id']}").status_code == 204
+    assert client.delete(f"/api/v1/journal/trades/{trade['id']}").status_code == 404
