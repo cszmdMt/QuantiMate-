@@ -238,3 +238,80 @@ Minden domain/alkalmazási hiba azonos szerkezetű JSON választ ad vissza:
   }
 }
 ```
+
+---
+
+## 7. Frontend részletes tervezése (`frontend/src/`)
+
+A kliensalkalmazás tiszta rétegezéssel választja szét a hálózati/infrastrukturális réteget, a keretrendszer-független domain logikát, az API-kapcsolatokat, a 3D WebGL motort és a React prezentációs komponenseket.
+
+### 7.1 Rétegek felépítése
+- **`app/`:** alkalmazás-bootstrap (`App.jsx`, `router.jsx`, `routes.js`, `global.css`) és Context providerek:
+  - `ErrorBoundary`: globális React hibahatár;
+  - `ServiceProvider`: a `ServiceContainer` példány biztosítása DI-vel;
+  - `SceneProvider`: egyetlen tartós Three.js `NeuralScene` példány menedzselése (`useScene`, `useClusterSignal`);
+  - `UserModeProvider`: `beginner` / `expert` nézetállapot `localStorage` (`qm.userMode`) mentéssel.
+- **`core/` (tiszta JS, 0 React):**
+  - `http/HttpClient.js`: `GET`, `POST`, `PATCH`, `DELETE` támogatás, `AbortSignal`, időkorlát (`timeoutMs`), JSON válasz-feldolgozás és `AppError` hibanormalizálás;
+  - `errors/AppError.js`: típusos kliensoldali hibahierarchia;
+  - `events/EventBus.js`: Observer minta;
+  - `config/env.js`: `VITE_API_BASE_URL` (alapértelmezés: `/api/v1`) és timeout beállítások.
+- **`domain/` (tiszta JS, 0 React):**
+  - `models/`: `ExperimentRun`, `ModelSelection`, `CalibrationReport`, `ForecastModel`, `BacktestReport`, `LedgerChain`, `SystemHealth`, `Trade` (+ `JournalStats`);
+  - `policies/`: `Formatters`, `Glossary`, `NormalDistribution`, `PositionSizing`, `PriceLevels`, `RiskSeverityPolicy`, `TrustPolicy`.
+- **`services/`:** `BaseApiService` alaposztály, konkretizált kliensek (`HealthService`, `ExperimentService`, `ForecastService`, `BacktestService`, `LedgerService`, `JournalService`), `mappers/*` JSON → Domain átalakítók és a `ServiceContainer` Composition Root.
+- **`features/`:** Feature-sliced modulok (`landing`, `dashboard`, `experiments`, `forecast`, `backtest`, `ledger`, `trust`, `tools`, `journal`), ahol az oldal-komponens (`pages/`), a prezentációs részek (`components/`) és az állapot/adatlekérő logika (`hooks/`) külön fájlokban élnek.
+- **`shared/`:**
+  - `layouts/`: `RootLayout` (állandó WebGL háttérvászon) és `AppLayout` (felső navigáció + `Disclaimer`);
+  - `components/`: `PageHeader`, `EndpointState`, `SkeletonPreview`, `Term`, `ExpertOnly`, `Disclaimer`;
+  - `charts/`: `ChartFactory.js`, `ForecastBandChart`, `EquityCurveChart`, `DriftCusumChart`;
+  - `hooks/`: `useAsync`, `useElementWidth`, `useSceneEvent`, `useSystemHealth`.
+
+### 7.2 A 3D WebGL motor (`frontend/src/shared/scene/`)
+A 3D motor teljesen React-független, egyetlen `NeuralScene` **Facade** osztályon keresztül vezérelhető:
+- **Komponensek:** `Starfield`, `CoreSingularity` (lélegző központi mag), `NeuralClusters` (7 fürt a `clusterCatalog.js` alapján), `SynapticPulses` (impulzuszáporok `SignalPath` pályákon), `BoostingForest` (valós LightGBM medián fa-számból generált 3D fák), `CameraDirector` (orbitális sodródás, fókuszálás, `frameView`), `glowTextures`, `pointMaterial`, determinisztikus `random`.
+- **Utófeldolgozás és teljesítményvédelem:** `EffectComposer` + `RenderPass` + `UnrealBloomPass` + `OutputPass`. Ha az átlagos FPS tartósan 40 alá esik, a `pixelRatioCap` automatikusan csökken (`2 → 1,25 → 1`). `prefers-reduced-motion` esetén az átmenetek azonnaliak, a keringés/ringatózás leáll.
+- **Módok:** `landing` (teljes interaktivitás, raycasting hover/click) és `ambient` (belső oldalak háttere: lassított időskála `0.6×`, csökkentett parallaxis, fókusz az aktuális modul fürtjén, szunnyadó fényerő adat nélküli oldalakon).
+
+---
+
+## 8. Biztonság, konfiguráció és környezeti változók
+
+### 8.1 Környezeti változók
+| Változó | Hely | Alapértelmezés | Szerep |
+|---|---|---|---|
+| `QM_RESULTS_DIR` | Backend env | `<repo>/results` | Közzétett kísérletek mappája |
+| `QM_DATA_DIR` | Backend env | `<repo>/data` | Helyi piaci adat-cache (szonda) |
+| `QM_STORAGE_DIR` | Backend env | `<repo>/storage` | Futásidejű tárhely gyökere |
+| `QM_QUANTIMATE_DIR` | Backend env | `<repo>/quantimate` | Kutatási mag (csak verzió-olvasás) |
+| `QM_DATABASE_FILE` | Backend env | `<storage>/db/quantimate.sqlite` | SQLite adatbázis útvonala |
+| `QM_CORS_ORIGINS` | Backend env | `["http://localhost:5173"]` | Engedélyezett frontend origin-ek |
+| `GEMINI_API_KEY` | Gyökér `.env` | *(opcionális)* | Gemini szentiment API kulcs (állapotszonda) |
+| `SEC_CONTACT_EMAIL` | Gyökér `.env` | *(opcionális)* | SEC EDGAR User-Agent kontakt (állapotszonda) |
+| `VITE_API_PROXY_TARGET` | Frontend dev | `http://127.0.0.1:8000` | Vite `/api` proxy célcíme |
+| `VITE_API_BASE_URL` | Frontend build | `/api/v1` | Kliensoldali API alap-útvonal |
+
+### 8.2 Biztonsági és adatvédelmi intézkedések
+- **Titok- és adatvédelem (`.gitignore`):** `.env`, `.env.*` (kivéve `!.env.example`), `/data/`, `/storage/**` (`.gitkeep` kivételével), `*.db`, `*.sqlite*`, modell-súlyok (`*.h5`, `*.keras`, `*.pkl`, `*.joblib`, `*.pt`, `*.pth`) kizárva a repóból.
+- **SQL injection elleni védelem:** A `SqlTradeRepository` kizárólag paraméterezett SQL lekérdezéseket használ; a bemeneteket kétszintű validáció védi (Pydantic `TradeIn`/`TradeClose` + `Trade.__post_init__`).
+- **CORS korlátozás:** A backend csak a konfigurált origin-ekről fogad `GET`, `POST`, `PATCH`, `DELETE` kéréseket.
+
+---
+
+## 9. Tesztelési terv és üzemeltetési modell
+
+### 9.1 Tesztrétegek
+1. **Backend tesztkészlet (`backend/tests/`, futtatás `backend/` mappából `pytest`-tel):**
+   - `tests/unit/test_no_quantimate_import.py`: AST-alapú őrszem-teszt (tiltja a `quantimate` importját a `backend/app/` alól).
+   - `tests/unit/test_experiment_entities.py`, `test_compare_experiments.py`, `test_trade.py`: domain entitások, Wilson-CI, összehasonlítás, `Trade` és `JournalStats` egységtesztek.
+   - `tests/integration/test_file_experiment_repo.py`, `test_sql_trade_repo.py`: `results/` CSV/JSON beolvasás és SQLite CRUD integrációs tesztek.
+   - `tests/api/test_endpoints.py`: FastAPI végponttesztek (`health`, `experiments`, `comparison`, `selection`, `calibration`, `journal`) `httpx` / `TestClient` segítségével.
+2. **Kutatási mag tesztkészlet (`tests/` a gyökérben):**
+   - 35+ pytest modul (`test_no_leakage.py`, `test_pit.py`, `test_golden.py`, `test_conformal*.py`, `test_ledger.py`, `test_backtest.py`, stb.) a `quantimate` tudományos helyességének és reprodukálhatóságának biztosítására.
+3. **Frontend ellenőrzés (`frontend/`):**
+   - Production build ellenőrzés (`npm run build`), valamint előkészített `frontend/tests/` (`domain/`, `services/`, `components/`) struktúra.
+
+### 9.2 Helyi fejlesztői és futtatási modell
+- **Backend:** Python virtuális környezet (`.venv`), indítás a `backend/` mappából `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000` paranccsal.
+- **Frontend:** Node.js környezet, indítás a `frontend/` mappából `npm run dev` paranccsal (`http://localhost:5173/`). A Vite automatikusan továbbítja a `/api/*` kéréseket a 8000-es portra.
+- **Production előnézet:** A `frontend/` mappában `npm run build` legenerálja a statikus `frontend/dist/` csomagot, amely bármely statikus kiszolgáló vagy reverse proxy (pl. Nginx) mögül szolgálható ki a FastAPI backend mellé.
