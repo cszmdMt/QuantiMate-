@@ -61,3 +61,29 @@ class BandComparisonDTO:
 class ExperimentComparisonDTO:
     experiment: ExperimentSummaryDTO
     bands: list[BandComparisonDTO]
+
+
+@dataclass(frozen=True, slots=True)
+class VersionSelectionDTO:
+    version: str
+    runs: int
+    median_trees: int
+    tree_free_share: float
+    arms: dict[str, int]
+    trees: dict[int, int]
+    configs: dict[str, int]
+    combines: dict[str, int]
+
+
+@dataclass(frozen=True, slots=True)
+class BandSelectionDTO:
+    key: str
+    target: str
+    horizon: int
+    versions: list[VersionSelectionDTO]
+
+
+@dataclass(frozen=True, slots=True)
+class ModelSelectionDTO:
+    run_id: str
+    bands: list[BandSelectionDTO]

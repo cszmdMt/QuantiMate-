@@ -23,6 +23,7 @@ from app.domain.ports.repositories import IExperimentRepository
 from app.domain.value_objects.horizon import Band, Horizon, Target
 
 ENSEMBLE_ROW = "ensemble_mean"
+INDIVIDUAL_ROW = "individual"
 
 
 def _number(value: str | None) -> float | None:
@@ -115,8 +116,13 @@ class FileExperimentRepository(IExperimentRepository):
                 if value and value not in collection:
                     collection.append(value)
             default_horizon = int(protocol.get("horizon", 1))
-            for band, outcome in self._read_outcomes(source.results_csv, default_horizon):
-                bands.setdefault(band.key, BandResult(band=band)).outcomes.append(outcome)
+            for kind, band, payload in self._read_rows(source.results_csv, default_horizon):
+                result = bands.setdefault(band.key, BandResult(band=band))
+                if kind == ENSEMBLE_ROW:
+                    result.outcomes.append(payload)
+                else:
+                    version, arm, trees, config, combine = payload
+                    result.selection_for(version).add(arm, trees, config, combine)
 
         ordered = sorted(bands.values(), key=lambda b: (b.band.target.value, b.band.horizon.sessions))
         return ExperimentRun(
@@ -131,17 +137,32 @@ class FileExperimentRepository(IExperimentRepository):
         )
 
     @staticmethod
-    def _read_outcomes(path: Path, default_horizon: int):
+    def _read_rows(path: Path, default_horizon: int):
+        """(`ensemble_mean`, sáv, PairOutcome) és (`individual`, sáv, választás) sorok."""
         try:
             handle = path.open(encoding="utf-8-sig", newline="")
         except OSError as error:
             raise DataUnavailableError(f"Nem olvasható: {path.name}") from error
         with handle:
             for row in csv.DictReader(handle, delimiter=";"):
-                if row.get("record_type") != ENSEMBLE_ROW or row.get("status") != "complete":
-                    continue
+                record_type = row.get("record_type")
                 target = Target(row.get("target") or "price")
                 horizon = Horizon(int(row.get("horizon") or default_horizon))
+                if record_type == INDIVIDUAL_ROW and row.get("status") == "success":
+                    arm = row.get("selected_arm") or ""
+                    if not arm:
+                        continue
+                    trees = int(_number(row.get("selected_iterations")) or 0)
+                    yield INDIVIDUAL_ROW, Band(target, horizon), (
+                        row["version"],
+                        arm,
+                        trees,
+                        row.get("selected_config") or None,
+                        row.get("selected_combine") or None,
+                    )
+                    continue
+                if record_type != ENSEMBLE_ROW or row.get("status") != "complete":
+                    continue
                 # A séma 1 még a baseline_* oszlopneveket használta.
                 loss = _number(row.get("loss")) if row.get("loss") else _number(row.get("ape_pct"))
                 reference = (
@@ -153,7 +174,7 @@ class FileExperimentRepository(IExperimentRepository):
                 ties = _flag(row.get("ties_reference") or row.get("ties_baseline"))
                 if loss is None or reference is None:
                     continue
-                yield Band(target, horizon), PairOutcome(
+                yield ENSEMBLE_ROW, Band(target, horizon), PairOutcome(
                     pair_id=int(row["pair_id"]),
                     forecast_date=row.get("forecast_date") or "",
                     version=row["version"],

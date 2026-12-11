@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from statistics import fmean
 
@@ -46,11 +47,60 @@ class VersionSummary:
 
 
 @dataclass(slots=True)
+class SelectionStats:
+    """Egy verzió modellválasztásai egy sávban (minden sikeres egyedi futásból).
+
+    `trees`: a választott LightGBM-fák száma → futások száma (0 = naiv/referencia,
+    nincs fa). `arms`: a választott jellemzőcsoport → futások száma.
+    """
+
+    version: str
+    runs: int = 0
+    arms: Counter = field(default_factory=Counter)
+    trees: Counter = field(default_factory=Counter)
+    configs: Counter = field(default_factory=Counter)
+    combines: Counter = field(default_factory=Counter)
+
+    def add(self, arm: str, trees: int, config: str | None, combine: str | None) -> None:
+        self.runs += 1
+        self.arms[arm] += 1
+        self.trees[trees] += 1
+        if config:
+            self.configs[config] += 1
+        if combine:
+            self.combines[combine] += 1
+
+    @property
+    def median_trees(self) -> int:
+        """A futásonkénti fák számának mediánja (alsó medián, egész)."""
+        if self.runs == 0:
+            return 0
+        middle = (self.runs - 1) // 2
+        seen = 0
+        for count in sorted(self.trees):
+            seen += self.trees[count]
+            if seen > middle:
+                return count
+        return 0
+
+    @property
+    def tree_free_share(self) -> float:
+        """A fa nélküli (naiv/referencia) választások aránya."""
+        return self.trees.get(0, 0) / self.runs if self.runs else 0.0
+
+
+@dataclass(slots=True)
 class BandResult:
     """Egy sáv összes verziójának dátumpáronkénti eredménye."""
 
     band: Band
     outcomes: list[PairOutcome] = field(default_factory=list)
+    selections: dict[str, SelectionStats] = field(default_factory=dict)
+
+    def selection_for(self, version: str) -> SelectionStats:
+        if version not in self.selections:
+            self.selections[version] = SelectionStats(version)
+        return self.selections[version]
 
     @property
     def versions(self) -> list[str]:
