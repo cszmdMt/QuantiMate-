@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { EventBus } from '../../core/events/EventBus.js';
+import { BoostingForest } from './BoostingForest.js';
 import { CameraDirector } from './CameraDirector.js';
 import { CoreSingularity } from './CoreSingularity.js';
 import { createBackgroundTexture } from './glowTextures.js';
@@ -35,7 +36,8 @@ function homeDistanceFor(aspect) {
  * oldal fürtje körül kering).
  *
  * Események (`on(type, handler)`):
- *  - `frame`  { labels: [{x, y, scale, opacity, visible}], core: {x, y, visible} }
+ *  - `frame`  { labels: [{x, y, scale, opacity, visible}], core: {x, y, visible},
+ *               forest: [{key, label, x, y, visible}] }
  *  - `hover`  { index: number|null }
  *  - `focus`  { index: number|null }
  *
@@ -61,6 +63,9 @@ export class NeuralScene {
     this.pointerInside = false;
     this.pointerDirty = false;
     this.parallax = new THREE.Vector2();
+    this.forest = null;
+    this.viewShift = 0;
+    this.viewShiftTarget = 0;
     this.frameStats = { elapsed: 0, frames: 0, downgraded: 0 };
     this.disposed = false;
 
@@ -73,6 +78,7 @@ export class NeuralScene {
     this.frameData = {
       labels: this.clusters.clusters.map(() => ({ x: 0, y: 0, scale: 1, opacity: 0, visible: false })),
       core: { x: 0, y: 0, visible: true },
+      forest: [],
     };
     this.clock = new THREE.Clock();
     this.renderer.setAnimationLoop(() => this.#tick());
@@ -184,6 +190,8 @@ export class NeuralScene {
     this.director.setHomeDistance(homeDistanceFor(this.camera.aspect));
 
     const scale = computePointScale(height * this.renderer.getPixelRatio(), FOV);
+    this.pointScale = scale;
+    this.forest?.setPointScale(scale);
     this.starfield.setPointScale(scale);
     this.core.setPointScale(scale);
     this.clusters.setPointScale(scale);
@@ -248,6 +256,40 @@ export class NeuralScene {
       orbit: this.mode === 'ambient' && !this.reducedMotion,
       lift: 0.18,
     });
+  }
+
+  /**
+   * Boosting-erdő a megadott fürt előtt (vagy `null`-lal eltávolítja).
+   * @param {{ clusterId: string, groves: { key, label, version, trees }[] } | null} spec
+   */
+  setForest(spec) {
+    if (this.forest) {
+      this.world.remove(this.forest.group);
+      this.forest.dispose();
+      this.forest = null;
+      this.frameData.forest = [];
+    }
+    if (!spec || spec.groves.length === 0) return;
+    const cluster = this.clusters.clusters[this.clusterIndex(spec.clusterId)];
+    if (!cluster) return;
+    const up = cluster.direction.clone().normalize();
+    const side = new THREE.Vector3().crossVectors(up, new THREE.Vector3(0, 0, 1));
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+    side.normalize();
+    const forward = new THREE.Vector3().crossVectors(side, up).normalize();
+    const origin = cluster.focusPoint.clone().addScaledVector(up, -5);
+    this.forest = new BoostingForest({ groves: spec.groves, origin, up, side, forward });
+    this.forest.setPointScale(this.pointScale);
+    this.world.add(this.forest.group);
+    this.frameData.forest = this.forest.anchors.map((anchor) => ({ key: anchor.key, label: anchor.label, x: 0, y: 0, visible: false }));
+  }
+
+  /**
+   * A nézet függőleges eltolása a képernyőmagasság arányában: pozitív érték
+   * a fókuszpontot feljebb viszi (hogy a tartalom alatta elférjen).
+   */
+  setViewShift(fraction) {
+    this.viewShiftTarget = fraction;
   }
 
   /** Fürt aktivitása 0..1 azonosító alapján (adat nélkül: szunnyadó). */
@@ -354,6 +396,18 @@ export class NeuralScene {
       label.opacity = label.visible ? depthFade : 0;
     });
 
+    if (this.forest) {
+      this.forest.anchors.forEach((anchor, index) => {
+        const label = this.frameData.forest[index];
+        projected.copy(anchor.position);
+        this.world.localToWorld(projected);
+        projected.project(this.camera);
+        label.visible = projected.z < 1 && Math.abs(projected.x) < 1.1 && Math.abs(projected.y) < 1.1;
+        label.x = (projected.x * 0.5 + 0.5) * width;
+        label.y = (-projected.y * 0.5 + 0.5) * height;
+      });
+    }
+
     projected.set(0, 0, 0);
     this.world.localToWorld(projected);
     projected.project(this.camera);
@@ -361,6 +415,20 @@ export class NeuralScene {
     core.visible = projected.z < 1;
     core.x = (projected.x * 0.5 + 0.5) * width;
     core.y = (-projected.y * 0.5 + 0.5) * height;
+  }
+
+  #applyViewShift(dt) {
+    const previous = this.viewShift;
+    this.viewShift += (this.viewShiftTarget - this.viewShift) * (1 - Math.exp(-dt * 3));
+    if (Math.abs(this.viewShift) < 1e-4 && this.viewShiftTarget === 0) {
+      if (previous !== 0) {
+        this.viewShift = 0;
+        this.camera.clearViewOffset();
+      }
+      return;
+    }
+    const { width, height } = this.viewport;
+    this.camera.setViewOffset(width, height, 0, this.viewShift * height, width, height);
   }
 
   #tick() {
@@ -378,12 +446,14 @@ export class NeuralScene {
       this.core.update(this.time, this.flare);
       this.clusters.update(this.time, dt);
       this.pulses.update(dt * timeScale);
+      this.forest?.update(this.time, dt, this.reducedMotion);
     }
 
     const parallaxStrength = this.reducedMotion ? 0 : this.mode === 'ambient' ? 0.35 : 1;
     this.world.rotation.y += (this.parallax.x * 0.07 * parallaxStrength - this.world.rotation.y) * (1 - Math.exp(-dt * 2.5));
     this.world.rotation.x += (this.parallax.y * 0.045 * parallaxStrength - this.world.rotation.x) * (1 - Math.exp(-dt * 2.5));
 
+    this.#applyViewShift(dt);
     this.director.update(dt);
     if (this.mode === 'landing') this.#updateHoverFromPointer();
     this.bloom.strength = BLOOM.strength + this.flare * 0.32;
@@ -405,6 +475,7 @@ export class NeuralScene {
     window.removeEventListener('pointermove', this.handleWindowPointerMove);
     this.director.dispose();
     this.events.clear();
+    this.forest?.dispose();
 
     this.scene.traverse((object) => {
       object.geometry?.dispose();
