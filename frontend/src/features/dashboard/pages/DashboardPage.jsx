@@ -2,6 +2,7 @@ import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import BandComparisonCard from '../../experiments/components/BandComparisonCard.jsx';
 import ExperimentScoreboard from '../../experiments/components/ExperimentScoreboard.jsx';
+import SelectionFlow from '../../experiments/components/SelectionFlow.jsx';
 import { SERIES_COLORS } from '../../experiments/components/PairLossChart.jsx';
 import DashboardState from '../components/DashboardState.jsx';
 import { useDashboard } from '../hooks/useDashboard.js';
@@ -9,7 +10,7 @@ import './DashboardPage.css';
 
 /** Az első valódi dashboard nézet: a közzétett V8 vs. V8.5 kísérletek összevetése. */
 export default function DashboardPage() {
-  const { runs, comparison, selectedRunId, selectRun } = useDashboard();
+  const { runs, comparison, selection, selectedRunId, selectRun } = useDashboard();
   const data = comparison.data;
   useClusterSignal('experiments', comparison.status);
   const pending = runs.status !== 'success' ? runs : comparison.status !== 'success' && !data ? comparison : null;
@@ -42,6 +43,7 @@ export default function DashboardPage() {
       ) : (
         <>
           <ExperimentScoreboard comparison={data} />
+          {selection.status === 'success' && <SelectionFlow key={selection.data.runId} selection={selection.data} />}
           <div className="qm-dash__legend" aria-hidden="true">
             {data.run.versions.map((version) => (
               <span key={version}>
