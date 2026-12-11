@@ -125,3 +125,67 @@ flowchart LR
   - **Összesítő és tanulságok panel (`JournalStatsPanel`):** összes / nyitott / lezárt ügyletszám, nyerési arány, összesített P/L (USD), átlagos R-szorzó, profit factor, stop-loss használati arány, legnagyobb veszteség, szabályszegések száma és szöveges fegyelmi visszajelzések.
   - **Új ügylet űrlap (`TradeForm`):** ticker, irány (`long` / `short`), belépési dátum, belépési ár, mennyiség, opcionális stop-loss és célszint, megjegyzés. A `/tools` oldalról érkezve automatikusan előtölti a kalkulált értékeket.
   - **Ügyletlista (`TradeTable`):** az összes rögzített ügylet legfrissebbel elöl, nyitott ügyleteknél beépített lezárási lehetőséggel (kilépési dátum + ár → `PATCH /api/v1/journal/trades/{id}/close`), realizált P/L, hozam % és R-szorzó kijelzéssel, valamint törlés funkcióval (`DELETE`).
+
+---
+
+## 5. Kulcs felhasználói forgatókönyvek (Use Case folyamatok)
+
+### UC-01: Rendszer indítása és állapotellenőrzés
+1. A felhasználó megnyitja a `/` kezdőoldalt.
+2. A kliens betölti a 3D neurális hálót (`NeuralScene`) és meghívja a `GET /api/v1/health` végpontot.
+3. A `SYSTEMS` panelen megjelenik a 7 komponens valós állapota (`live` / `on_call` / `offline`).
+4. A felhasználó megnyomja a **Kezdés** gombot (vagy beírja a parancssávba: `kezdés` / `start`).
+5. A kamera végigrepül a 3D térben az `EXPERIMENTS` fürthöz, és a felület átvált a `/dashboard` oldalra.
+
+### UC-02: V8 vs. V8.5 kísérletek és modellválasztás vizsgálata
+1. A felhasználó a `/dashboard` oldalon kiválasztja a `test2` kísérleti futást.
+2. A rendszer párhuzamosan lekéri a `/comparison` és `/selection` végpontokat.
+3. Megjelenik a 3D Boosting-erdő, az összesítő tábla, a jellemzőcsoport → sáv → LightGBM-fa folyamábra és a 6 sáv (`price` / `volatility` × `1` / `5` / `21` nap) részletes kártyája.
+4. A felhasználó összehasonlítja a verziók átlagos veszteségét és dátumpáronkénti görbéjét a szaggatott naiv referenciával.
+
+### UC-03: Modell megbízhatóságának ellenőrzése (Bizalmi mérő)
+1. A felhasználó a `LEDGER` (`/ledger`) menüpontra kattint.
+2. A `useTrust` hook lekéri a legfrissebb kísérlet kalibrációs riportját (`GET /api/v1/experiments/{id}/calibration`) és az élő napló állapotát (`GET /api/v1/ledger/status`).
+3. A `TrustPolicy.assessTrust()` kiértékeli a 90%-os sávok Wilson-intervallumait és (ha elérhető) az élő hash-láncot, lefedettséget és PSI/CUSUM driftet.
+4. A `TrustMeter` félköríves mutatón megjeleníti az ítéletet és a köznyelvi indoklást.
+
+### UC-04: Ügylet kockázatának megtervezése és rögzítése a naplóba
+1. A felhasználó a `RISK TOOLS` (`/tools`) oldalon megadja a belépési árat (pl. `130`), kiválasztja az `5` napos tartási időt és a napi volatilitást (modell-alapú vagy kézi előbeállítás).
+2. A **Stop-loss segédben** kiválasztja a *kiegyensúlyozott (25%)* profilt, megnézi az árlétrát és a kiütési esélyt, majd egy kattintással átveszi a stop-szintet a kalkulátorba.
+3. A **Pozícióméret-kalkulátor** megadja a stop- és CVaR-alapú darabszámok közül a szigorúbbat és az esetleges figyelmeztetéseket.
+4. A felhasználó a kalkulátor **Naplóba rögzítés** gombjával átlép a `/journal` oldalra, ahol az űrlap előtöltve várja; mentéskor `POST /api/v1/journal/trades` rögzíti az ügyletet SQLite-ba.
+
+### UC-05: Nyitott ügylet lezárása és kereskedési fegyelem kiértékelése
+1. A felhasználó a `/journal` oldalon a nyitott ügylet sorában megadja a kilépési dátumot és árat.
+2. A kliens meghívja a `PATCH /api/v1/journal/trades/{id}/close` végpontot.
+3. A backend kiszámítja a realizált P/L-t, százalékos hozamot és R-szorzót, frissíti a SQLite adatbázist, majd a felület újratölti a statisztikákat (`GET /api/v1/journal/stats`), beleértve az esetleges szabályszegési figyelmeztetéseket.
+
+### UC-06: Szakkifejezés megértése kezdő módban
+1. Kezdő módban (`KEZDŐ` aktív) a felhasználó egy kiemelt szakkifejezésre (`Term`, pl. *CVaR*, *Konformális kalibráció*, *Drift*) mutat vagy kattint.
+2. Megjelenik a `Glossary.js`-ből vett rövid és részletes köznyelvi magyarázat. Haladó részletekhez a felső sávban átválthat `HALADÓ` módra.
+
+---
+
+## 6. Üzleti és matematikai szabályok összefoglalása
+
+| Modul | Szabály / Képlet | Részletezés |
+|---|---|---|
+| **Wilson 95%-os CI** (`experiment.py`) | $\text{CI}_{95\%}(k, n),\; z = 1{,}959964$ | Dátumpáronkénti átlagolt találatokon (független megfigyelések); `honest = ci_low <= nominal <= ci_high`. |
+| **Bizalmi ítélet** (`TrustPolicy.js`) | `high` / `medium` / `low` / `unknown` | Minden horizont `honest` → `high`; eltérés esetén `medium`; élő napló hiányában max. `medium`; sérült hash-lánc, eltérő élő lefedettség, `PSI > 0,25` vagy CUSUM-riasztás → `low`. |
+| **Pozícióméretezés** (`PositionSizing.js`) | $\min(\text{Stop-alapú},\; \text{CVaR}_{95\%}\text{-alapú})$ | $\text{CVaR}_{95\%} = \sigma\sqrt{h}\cdot \varphi(z_{0,95})/0{,}05 \approx 2{,}063\,\sigma\sqrt{h}$; tőkeáttétel tiltva ($\text{pozíció} \le \text{tőke}$); `riskFraction` $\in (0, 20\%]$. |
+| **Érintési esély** (`PriceLevels.js`) | $P(\text{érintés}) = \min(1,\, 2 \cdot P(\text{záró a szinten túl}))$ | Driftmentes log-normális modell tükrözési elvvel; profilok: `szoros` (50%), `kiegyensúlyozott` (25%), `tág` (10%). |
+| **Kockázati súlyosság** (`RiskSeverityPolicy.js`) | `ok` / `watch` / `alert` | PSI: `<0,10` ok, `0,10–0,25` watch, `>0,25` alert. MaxDD: `≤-20%` watch, `≤-35%` alert. Sharpe: `<0` alert, `<0,5` watch. |
+| **Kereskedési napló** (`trade.py`) | $R = \frac{\text{P/L}}{|\text{belépő} - \text{stop}| \cdot Q}$ | Validáció: `entry_price > 0`, `quantity > 0`, stop vételnél belépő alatt / shortnál fölötte, `exit_date >= entry_date`. Szabályszegés: $R < -1{,}2$. |
+
+---
+
+## 7. Hibakezelés, üres állapotok és fogalomtár
+
+### 7.1 Hibakezelési elvek
+- **Backend validációs és domain hibák:** egységes `{"error": {"code", "message"}}` JSON válasz (`404` hiányzó erőforrás, `422` hibás bemenet/invariáns, `503` nem elérhető adatforrás).
+- **Kliensoldali hibahierarchia:** `HttpClient` → `AppError` (`ApiError`, `NetworkError`, `TimeoutError`), UI szinten `ErrorBoundary` és komponens-szintű `EndpointState` újrapróbálási gombbal.
+- **Hiányzó vagy még fejlesztés alatt álló végpontok:** a `/forecast`, `/backtest` és a `/ledger` élő blokkja átlátható magyar nyelvű tájékoztatót és elrendezés-előnézetet (`SkeletonPreview`) mutat, miközben a többi oldal (pl. `/dashboard`, `/tools`, `/journal`, `TrustMeter`) zavartalanul működik.
+
+### 7.2 Beépített fogalomtár (`Glossary.js`)
+A rendszer 15 alapfogalomhoz biztosít azonnali köznyelvi magyarázatot a `Term` komponensen keresztül:
+*Volatilitás, Előrejelzési sáv, Kvantilis, Konformális kalibráció, CVaR (95%), VaR (95%), Maximális visszaesés, Sharpe-ráta, Piaci rezsim, Drift, Stop-loss, Pozícióméret, Lefedettség, Gyorsjelentés, Naiv referencia.*
