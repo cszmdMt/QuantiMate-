@@ -1,0 +1,141 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const IDLE_DELAY_MS = 3500;
+const AUTO_ROTATE_SPEED = 0.32;
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+/**
+ * Filmszerű kameravezérlés: OrbitControls csillapítással, tétlenség után
+ * lassú orbitális sodródás, valamint sima átúszás egy fürtre és vissza
+ * az áttekintő nézetre. A felhasználói mozdulat bármikor átveszi az
+ * irányítást, a sodródás pedig magától visszatér.
+ */
+export class CameraDirector {
+  constructor(camera, domElement) {
+    this.camera = camera;
+    this.home = { position: new THREE.Vector3(0, 14, 175), target: new THREE.Vector3(0, 0, 0) };
+    this.focused = false;
+    this.tween = null;
+    this.lastInteraction = performance.now();
+
+    const controls = new OrbitControls(camera, domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enablePan = false;
+    controls.minDistance = 28;
+    controls.maxDistance = 340;
+    controls.rotateSpeed = 0.55;
+    controls.zoomSpeed = 0.8;
+    controls.autoRotateSpeed = AUTO_ROTATE_SPEED;
+    controls.target.copy(this.home.target);
+    this.controls = controls;
+
+    camera.position.copy(this.home.position);
+    camera.lookAt(this.home.target);
+
+    this.onStart = () => {
+      this.lastInteraction = performance.now();
+      this.controls.autoRotate = false;
+      this.tween = null;
+    };
+    this.onEnd = () => {
+      this.lastInteraction = performance.now();
+    };
+    controls.addEventListener('start', this.onStart);
+    controls.addEventListener('end', this.onEnd);
+  }
+
+  /** A képarányhoz igazított nyitó távolság: álló kijelzőn hátrébb lép. */
+  setHomeDistance(distance) {
+    const wasHome = !this.focused && !this.tween;
+    const offset = this.home.position.clone().sub(this.home.target).setLength(distance);
+    this.home.position.copy(this.home.target).add(offset);
+    if (wasHome) {
+      const current = this.camera.position.clone().sub(this.controls.target);
+      this.camera.position.copy(this.controls.target).add(current.setLength(distance));
+    }
+  }
+
+  get distanceToTarget() {
+    return this.camera.position.distanceTo(this.controls.target);
+  }
+
+  #startTween(position, target, duration) {
+    this.controls.autoRotate = false;
+    this.tween = {
+      fromPosition: this.camera.position.clone(),
+      fromTarget: this.controls.target.clone(),
+      toPosition: position.clone(),
+      toTarget: target.clone(),
+      elapsed: 0,
+      duration,
+    };
+    return new Promise((resolve) => {
+      this.tween.resolve = resolve;
+    });
+  }
+
+  /**
+   * Átúszás egy fürtre: a kamera a fürt irányából, kissé fölülről
+   * keretezi a szektort.
+   */
+  focusOn(worldPoint, duration = 1.6) {
+    this.focused = true;
+    const outward = worldPoint.clone().normalize();
+    const viewAxis = this.camera.position.clone().sub(this.controls.target).normalize();
+    const direction = outward.multiplyScalar(0.55).add(viewAxis.multiplyScalar(0.85)).normalize();
+    direction.y += 0.12;
+    const target = worldPoint.clone().multiplyScalar(0.9);
+    const position = target.clone().add(direction.normalize().multiplyScalar(72));
+    return this.#startTween(position, target, duration);
+  }
+
+  /** Vissza a teljes galaktikus áttekintésre. */
+  reset(duration = 1.8) {
+    this.focused = false;
+    this.lastInteraction = performance.now() - IDLE_DELAY_MS + 900;
+    const viewAxis = this.camera.position.clone().sub(this.controls.target).setY(0);
+    if (viewAxis.lengthSq() < 1e-6) viewAxis.set(0, 0, 1);
+    const homeOffset = this.home.position.clone().sub(this.home.target);
+    // A jelenlegi forgási szöget megtartva tér vissza, így nincs hirtelen fordulás.
+    const horizontal = Math.hypot(homeOffset.x, homeOffset.z);
+    viewAxis.setLength(horizontal);
+    const position = this.home.target.clone().add(new THREE.Vector3(viewAxis.x, homeOffset.y, viewAxis.z));
+    return this.#startTween(position, this.home.target, duration);
+  }
+
+  /** Belerepülés a magba (a „Kezdés” animációhoz). */
+  diveIntoCore(duration = 1.5) {
+    this.focused = true;
+    const direction = this.camera.position.clone().sub(this.controls.target).normalize();
+    const target = new THREE.Vector3(0, 0, 0);
+    return this.#startTween(direction.multiplyScalar(9), target, duration);
+  }
+
+  update(dt) {
+    if (this.tween) {
+      const tween = this.tween;
+      tween.elapsed += dt;
+      const t = easeInOutCubic(Math.min(1, tween.elapsed / tween.duration));
+      this.camera.position.lerpVectors(tween.fromPosition, tween.toPosition, t);
+      this.controls.target.lerpVectors(tween.fromTarget, tween.toTarget, t);
+      if (tween.elapsed >= tween.duration) {
+        this.tween = null;
+        tween.resolve?.();
+      }
+    } else if (!this.focused && performance.now() - this.lastInteraction > IDLE_DELAY_MS) {
+      this.controls.autoRotate = true;
+    }
+    this.controls.update(dt);
+  }
+
+  dispose() {
+    this.controls.removeEventListener('start', this.onStart);
+    this.controls.removeEventListener('end', this.onEnd);
+    this.controls.dispose();
+  }
+}
