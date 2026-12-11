@@ -1,0 +1,48 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.infrastructure.config.settings import Settings
+from app.main import create_app
+
+
+@pytest.fixture()
+def client(results_dir, tmp_path):
+    settings = Settings(
+        results_dir=results_dir,
+        data_dir=tmp_path / "data",
+        storage_dir=tmp_path,
+        gemini_api_key="ide_jon_a_kulcsod",
+        sec_contact_email="valaki@example.org",
+    )
+    with TestClient(create_app(settings)) as test_client:
+        yield test_client
+
+
+def test_health_reports_components(client):
+    body = client.get("/api/v1/health").json()
+    states = {c["id"]: c["state"] for c in body["components"]}
+    assert states["api"] == "live"
+    assert states["results"] == "live"
+    assert states["market_data"] == "offline"
+    assert states["gemini"] == "offline"  # a .env.example helyőrzője nem számít beállításnak
+    assert states["sec"] == "on_call"
+    assert body["status"] == "degraded"
+    assert body["linked"] == sum(1 for s in states.values() if s != "offline")
+
+
+def test_list_and_compare_experiments(client):
+    listing = client.get("/api/v1/experiments").json()
+    assert [e["id"] for e in listing] == ["runA"]
+    assert listing[0]["schema_version"] == 3
+
+    comparison = client.get("/api/v1/experiments/runA/comparison").json()
+    price = comparison["bands"][0]
+    assert price["loss_metric"] == "MAPE %"
+    assert price["lower_loss_version"] == "V8.5"
+    assert price["pairs"][1]["losses"] == {"V8": 4.0, "V8.5": 3.0}
+
+
+def test_unknown_experiment_returns_structured_404(client):
+    response = client.get("/api/v1/experiments/nope/comparison")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "not_found"
