@@ -1,3 +1,4 @@
+import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import { LedgerService } from '../../../services/LedgerService.js';
 import DriftCusumChart from '../../../shared/charts/DriftCusumChart.jsx';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
@@ -18,6 +19,7 @@ const PREVIEW = [
 export default function LedgerPage() {
   const ledger = useLedger();
   const data = ledger.data;
+  useClusterSignal('ledger', ledger.status);
 
   return (
     <div className="qm-ledger">

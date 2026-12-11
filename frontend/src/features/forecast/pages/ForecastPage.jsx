@@ -1,3 +1,4 @@
+import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import { ForecastService } from '../../../services/ForecastService.js';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
@@ -18,6 +19,7 @@ const PREVIEW = [
 export default function ForecastPage() {
   const forecast = useForecast(TICKER);
   const data = forecast.data;
+  useClusterSignal('forecast', forecast.status);
 
   return (
     <div className="qm-forecast">

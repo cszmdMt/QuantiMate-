@@ -1,3 +1,4 @@
+import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import { SIZING_STRATEGIES } from '../../../domain/models/BacktestReport.js';
 import { formatReturn } from '../../../domain/policies/Formatters.js';
 import { BacktestService } from '../../../services/BacktestService.js';
@@ -25,6 +26,7 @@ const PREVIEW = [
 export default function BacktestPage() {
   const { report, sizing, setSizing } = useBacktest();
   const data = report.data;
+  useClusterSignal('backtest', report.status);
 
   return (
     <div className="qm-backtest">

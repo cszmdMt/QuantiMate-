@@ -1,3 +1,4 @@
+import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import BandComparisonCard from '../../experiments/components/BandComparisonCard.jsx';
 import ExperimentScoreboard from '../../experiments/components/ExperimentScoreboard.jsx';
@@ -10,6 +11,7 @@ import './DashboardPage.css';
 export default function DashboardPage() {
   const { runs, comparison, selectedRunId, selectRun } = useDashboard();
   const data = comparison.data;
+  useClusterSignal('experiments', comparison.status);
   const pending = runs.status !== 'success' ? runs : comparison.status !== 'success' && !data ? comparison : null;
 
   return (
