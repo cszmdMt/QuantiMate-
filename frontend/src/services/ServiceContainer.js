@@ -4,6 +4,7 @@ import { BacktestService } from './BacktestService.js';
 import { ExperimentService } from './ExperimentService.js';
 import { ForecastService } from './ForecastService.js';
 import { HealthService } from './HealthService.js';
+import { JournalService } from './JournalService.js';
 import { LedgerService } from './LedgerService.js';
 
 /** Frontend Composition Root: itt jönnek létre a konkrét szolgáltatások. */
@@ -14,6 +15,7 @@ export function createServiceContainer({ httpClient } = {}) {
     forecasts: new ForecastService(http),
     backtests: new BacktestService(http),
     ledger: new LedgerService(http),
+    journal: new JournalService(http),
     health: new HealthService(http),
   });
 }
