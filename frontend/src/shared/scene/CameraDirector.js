@@ -46,7 +46,7 @@ export class CameraDirector {
       this.controls.autoRotate = false;
       this.orbiting = false;
       this.sway = null;
-      this.tween = null;
+      this.#cancelTween();
     };
     this.onEnd = () => {
       this.lastInteraction = performance.now();
@@ -70,14 +70,22 @@ export class CameraDirector {
     return this.camera.position.distanceTo(this.controls.target);
   }
 
+  /** Megszakított átúszás: az ígéretét is teljesítjük, hogy a várakozó kód ne akadjon el. */
+  #cancelTween() {
+    const pending = this.tween;
+    this.tween = null;
+    pending?.resolve?.();
+  }
+
   #startTween(position, target, duration) {
     this.controls.autoRotate = false;
+    this.#cancelTween();
     this.tween = {
       fromPosition: this.camera.position.clone(),
       fromTarget: this.controls.target.clone(),
       toPosition: position.clone(),
       toTarget: target.clone(),
-      elapsed: 0,
+      startedAt: performance.now(),
       duration,
     };
     return new Promise((resolve) => {
@@ -158,11 +166,13 @@ export class CameraDirector {
   update(dt) {
     if (this.tween) {
       const tween = this.tween;
-      tween.elapsed += dt;
-      const t = easeInOutCubic(Math.min(1, tween.elapsed / tween.duration));
+      // Falióra szerint: lassú gépen vagy visszafogott képkockasebességnél is
+      // ugyanannyi ideig tart az átúszás (a képkockánkénti dt fel van ülve).
+      const elapsed = (performance.now() - tween.startedAt) / 1000;
+      const t = easeInOutCubic(Math.min(1, elapsed / tween.duration));
       this.camera.position.lerpVectors(tween.fromPosition, tween.toPosition, t);
       this.controls.target.lerpVectors(tween.fromTarget, tween.toTarget, t);
-      if (tween.elapsed >= tween.duration) {
+      if (elapsed >= tween.duration) {
         this.tween = null;
         tween.resolve?.();
       }

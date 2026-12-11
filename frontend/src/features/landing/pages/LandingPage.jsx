@@ -39,7 +39,8 @@ export default function LandingPage() {
     setActivity('launching');
     // A kamera a háttérben átrepül a piaci rezsim fürtjéhez; a napi összefoglaló
     // ugyanabban a térben „érkezik meg”, nincs elsötétülés.
-    if (scene) await scene.launch('regimes');
+    // Biztosíték: ha a repülés bármiért nem fejeződik be, legfeljebb 2.5 s múlva továbblépünk.
+    if (scene) await Promise.race([scene.launch('regimes'), new Promise((resolve) => setTimeout(resolve, 2500))]);
     navigate(ROUTES.briefing);
   }, [activity, navigate, scene]);
 
