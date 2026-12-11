@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { formatNumber, formatPrice, formatReturn } from '../../../domain/policies/Formatters.js';
+import { todayLocalIso } from '../../../shared/localDate.js';
 
 function CloseForm({ trade, busy, onClose, onCancel }) {
-  const [exitDate, setExitDate] = useState(new Date().toISOString().slice(0, 10));
+  const [exitDate, setExitDate] = useState(todayLocalIso());
   const [exitPrice, setExitPrice] = useState('');
   return (
     <form
