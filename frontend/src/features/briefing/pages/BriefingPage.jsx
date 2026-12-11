@@ -3,6 +3,7 @@ import { BriefingService } from '../../../services/BriefingService.js';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
+import WhyPanel from '../../explain/components/WhyPanel.jsx';
 import TrustMeter from '../../trust/components/TrustMeter.jsx';
 import BriefingHeadline from '../components/BriefingHeadline.jsx';
 import QuickActions from '../components/QuickActions.jsx';
@@ -47,7 +48,10 @@ export default function BriefingPage() {
         </EndpointState>
       )}
       <QuickActions />
-      <TrustMeter />
+      <div className="qm-briefing__insights">
+        <TrustMeter />
+        <WhyPanel ticker={TICKER} />
+      </div>
     </div>
   );
 }

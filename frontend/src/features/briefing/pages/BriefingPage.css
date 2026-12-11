@@ -184,3 +184,12 @@
   font-style: normal;
   color: var(--accent);
 }
+
+.qm-briefing__insights {
+  display: grid;
+  gap: 14px;
+}
+
+.qm-briefing__insights .qm-trust {
+  margin-bottom: 0;
+}

@@ -1,0 +1,55 @@
+import { narrateDrivers, narrateSelection } from '../../../domain/policies/ExplanationNarrative.js';
+import { useWhy } from '../hooks/useWhy.js';
+import './WhyPanel.css';
+
+const VERSION = 'V8.5';
+
+/**
+ * „Miért?” — mi mozgatja a becslést. Élő magyarázat esetén a legerősebb
+ * tényezők; addig a közzétett modellválasztásokból levont valós tanulságok.
+ */
+export default function WhyPanel({ ticker = 'NVDA' }) {
+  const { live, published } = useWhy(ticker);
+  const drivers = live.data ? narrateDrivers(live.data) : null;
+  const lessons =
+    published.status === 'success'
+      ? published.data.bands.map((band) => narrateSelection(band, VERSION)).filter(Boolean)
+      : [];
+
+  return (
+    <section className="qm-why" aria-label="Miért?">
+      <header className="qm-why__header">
+        <h2>Miért?</h2>
+        <p>{drivers ? `Mi mozgatja most a becslést (${live.data.asOf})` : 'Mit tanult a modell a közzétett tesztekből'}</p>
+      </header>
+      {drivers ? (
+        <ol className="qm-why__drivers">
+          {drivers.map((driver) => (
+            <li key={driver.group}>
+              <span className="qm-why__share" style={{ '--share': `${driver.share}%` }}>
+                {driver.share} %
+              </span>
+              <span>{driver.text}</span>
+            </li>
+          ))}
+        </ol>
+      ) : lessons.length > 0 ? (
+        <>
+          <ul className="qm-why__lessons">
+            {lessons.map((lesson) => (
+              <li key={lesson.text} data-reference={['naive', 'ewma', 'har'].includes(lesson.group)}>
+                {lesson.text}
+              </li>
+            ))}
+          </ul>
+          <p className="qm-why__note">
+            Forrás: a közzétett {VERSION} futások modellválasztásai (30 dátumpár × 50 seed sávonként). Az aktuális napi
+            magyarázat a magyarázó végpont elkészülte után jelenik meg itt.
+          </p>
+        </>
+      ) : (
+        <p className="qm-why__note">Betöltés…</p>
+      )}
+    </section>
+  );
+}

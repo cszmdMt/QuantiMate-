@@ -8,6 +8,7 @@ import { useAsync } from '../../../shared/hooks/useAsync.js';
 import { useBrowserNotifications } from '../hooks/useBrowserNotifications.js';
 import { useMarketSignals } from '../hooks/useMarketSignals.js';
 import '../../tools/pages/RiskToolsPage.css';
+import '../../journal/pages/JournalPage.css';
 import './AlertsPage.css';
 
 const STATUS_TEXT = { triggered: 'JELEZ', quiet: 'CSENDES', no_data: 'NINCS ADAT', disabled: 'KI' };

@@ -1,0 +1,91 @@
+.qm-why {
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--qm-glass);
+  border: 1px solid rgba(255, 77, 109, 0.22);
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+}
+
+.qm-why__header h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #ff758f;
+}
+
+.qm-why__header p {
+  margin: 5px 0 12px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.qm-why__lessons,
+.qm-why__drivers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.qm-why__lessons li {
+  padding-left: 14px;
+  position: relative;
+}
+
+.qm-why__lessons li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff758f;
+  box-shadow: 0 0 6px #ff4d6d;
+}
+
+.qm-why__lessons li[data-reference='true'] {
+  color: #94a3b8;
+}
+
+.qm-why__lessons li[data-reference='true']::before {
+  background: #64748b;
+  box-shadow: none;
+}
+
+.qm-why__drivers li {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.qm-why__share {
+  position: relative;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #ff758f;
+}
+
+.qm-why__share::after {
+  content: '';
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  width: var(--share);
+  border-radius: 999px;
+  background: #ff4d6d;
+}
+
+.qm-why__note {
+  margin: 12px 0 0;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: #64748b;
+}
