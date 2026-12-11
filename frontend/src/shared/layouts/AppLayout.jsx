@@ -1,0 +1,44 @@
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { ROUTES } from '../../app/routes.js';
+import { useSystemHealth } from '../hooks/useSystemHealth.js';
+import '../components/PageHeader.css';
+import './AppLayout.css';
+
+const NAV_ITEMS = Object.freeze([
+  { to: ROUTES.dashboard, label: 'EXPERIMENTS', accent: '#fb7185' },
+  { to: ROUTES.forecast, label: 'FORECAST', accent: '#38bdf8' },
+  { to: ROUTES.backtest, label: 'BACKTEST', accent: '#fb923c' },
+  { to: ROUTES.ledger, label: 'LEDGER', accent: '#4ade80' },
+]);
+
+const API_LABEL = Object.freeze({ loading: 'LINKING', online: 'API ONLINE', offline: 'API OFFLINE' });
+
+/** Az alkalmazás belső oldalainak kerete: felső navigáció + tartalom. */
+export default function AppLayout() {
+  const { status } = useSystemHealth();
+
+  return (
+    <div className="qm-app">
+      <header className="qm-app__bar">
+        <Link to={ROUTES.landing} className="qm-app__brand" aria-label="Vissza a kezdőoldalra">
+          <span className="qm-app__brand-mark" aria-hidden="true" />
+          QUANTIMATE
+        </Link>
+        <nav className="qm-app__nav" aria-label="Fő navigáció">
+          {NAV_ITEMS.map((item) => (
+            <NavLink key={item.to} to={item.to} className="qm-app__link" style={{ '--accent': item.accent }}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <span className="qm-app__api" data-status={status} role="status">
+          <i aria-hidden="true" />
+          {API_LABEL[status]}
+        </span>
+      </header>
+      <main className="qm-app__content">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

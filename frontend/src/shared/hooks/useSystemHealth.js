@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useServices } from '../../../app/providers/ServiceProvider.jsx';
-import { env } from '../../../core/config/env.js';
+import { useServices } from '../../app/providers/ServiceProvider.jsx';
+import { env } from '../../core/config/env.js';
 
 /**
  * A backend health végpontjának időszakos lekérdezése.
- * @returns {{ health: import('../../../domain/models/SystemHealth.js').SystemHealth|null, status: 'loading'|'online'|'offline' }}
+ * @returns {{ health: import('../../domain/models/SystemHealth.js').SystemHealth|null, status: 'loading'|'online'|'offline' }}
  */
 export function useSystemHealth() {
   const { health: healthService } = useServices();

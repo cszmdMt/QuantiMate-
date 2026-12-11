@@ -1,0 +1,137 @@
+.qm-endpoint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 16px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.qm-endpoint--empty {
+  align-items: stretch;
+  text-align: left;
+  gap: 14px;
+  padding: 22px 24px 24px;
+  border-radius: 14px;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+}
+
+.qm-endpoint__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.qm-endpoint__badge {
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+}
+
+.qm-endpoint--empty[data-kind='pending'] .qm-endpoint__badge {
+  color: #fbbf24;
+}
+
+.qm-endpoint--empty[data-kind='offline'] .qm-endpoint__badge,
+.qm-endpoint--empty[data-kind='error'] .qm-endpoint__badge {
+  color: #fb7185;
+}
+
+.qm-endpoint__route {
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.qm-endpoint__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: #e2e8f0;
+}
+
+.qm-endpoint__text {
+  margin: 0;
+  max-width: 72ch;
+  line-height: 1.7;
+}
+
+.qm-endpoint__preview {
+  margin-top: 8px;
+}
+
+.qm-endpoint__spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.2);
+  border-top-color: #38bdf8;
+  animation: qm-endpoint-spin 0.9s linear infinite;
+}
+
+@keyframes qm-endpoint-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Drótváz-előnézet: a jövőbeli tartalom szerkezete, számok nélkül. */
+.qm-skeleton {
+  display: grid;
+  gap: 12px;
+}
+
+.qm-skeleton__row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.qm-skeleton__block {
+  position: relative;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px dashed rgba(148, 163, 184, 0.2);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: #475569;
+  text-transform: uppercase;
+  overflow: hidden;
+}
+
+.qm-skeleton__block--tall {
+  min-height: 180px;
+}
+
+.qm-skeleton__block::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(148, 163, 184, 0.05) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: qm-skeleton-shimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes qm-skeleton-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qm-skeleton__block::after,
+  .qm-endpoint__spinner {
+    animation: none;
+  }
+}

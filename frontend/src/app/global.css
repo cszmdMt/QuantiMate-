@@ -29,3 +29,31 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
+
+/* ---------- Közös gomb ---------- */
+
+.qm-dash-button {
+  font: inherit;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  color: #cbd5e1;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.qm-dash-button:hover,
+.qm-dash-button:focus-visible {
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.45);
+  outline: none;
+}
+
+.qm-dash-button[aria-pressed='true'] {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.5);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.15);
+}

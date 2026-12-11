@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { COMPONENT_STATE } from '../../../domain/models/SystemHealth.js';
-import { useSystemHealth } from '../hooks/useSystemHealth.js';
+import { useSystemHealth } from '../../../shared/hooks/useSystemHealth.js';
 
 const STATE_ATTR = Object.freeze({
   [COMPONENT_STATE.live]: 'live',

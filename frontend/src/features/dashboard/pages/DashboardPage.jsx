@@ -1,5 +1,4 @@
-import { Link } from 'react-router-dom';
-import { ROUTES } from '../../../app/routes.js';
+import PageHeader from '../../../shared/components/PageHeader.jsx';
 import BandComparisonCard from '../../experiments/components/BandComparisonCard.jsx';
 import ExperimentScoreboard from '../../experiments/components/ExperimentScoreboard.jsx';
 import { SERIES_COLORS } from '../../experiments/components/PairLossChart.jsx';
@@ -14,33 +13,27 @@ export default function DashboardPage() {
   const pending = runs.status !== 'success' ? runs : comparison.status !== 'success' && !data ? comparison : null;
 
   return (
-    <main className="qm-dash">
-      <header className="qm-dash__header">
-        <Link to={ROUTES.landing} className="qm-dash__brand" aria-label="Vissza a kezdőoldalra">
-          <span className="qm-dash__brand-name">QUANTIMATE</span>
-          <span className="qm-dash__brand-sub">← network</span>
-        </Link>
-        <div className="qm-dash__heading">
-          <p className="qm-dash__eyebrow">EXPERIMENTS · REPEATED WALK-FORWARD</p>
-          <h1 className="qm-dash__title">V8 vs V8.5</h1>
-        </div>
-        {runs.data && (
-          <nav className="qm-dash__runs" aria-label="Kísérleti futások">
-            {runs.data.map((run) => (
-              <button
-                key={run.id}
-                type="button"
-                className="qm-dash-button"
-                aria-pressed={run.id === selectedRunId}
-                onClick={() => selectRun(run.id)}
-                title={run.title}
-              >
-                {run.label}
-              </button>
-            ))}
-          </nav>
-        )}
-      </header>
+    <div className="qm-dash">
+      <PageHeader
+        eyebrow="EXPERIMENTS · REPEATED WALK-FORWARD"
+        title="V8 vs V8.5"
+        description="A közzétett, ismételt walk-forward kísérletek összevetése sávonként (célváltozó × horizont)."
+        actions={
+          runs.data &&
+          runs.data.map((run) => (
+            <button
+              key={run.id}
+              type="button"
+              className="qm-dash-button"
+              aria-pressed={run.id === selectedRunId}
+              onClick={() => selectRun(run.id)}
+              title={run.title}
+            >
+              {run.label}
+            </button>
+          ))
+        }
+      />
 
       {pending ? (
         <DashboardState status={pending.status} error={pending.error} onRetry={pending.retry} />
@@ -68,6 +61,6 @@ export default function DashboardPage() {
           </p>
         </>
       )}
-    </main>
+    </div>
   );
 }
