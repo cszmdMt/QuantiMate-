@@ -51,8 +51,8 @@ export default function DashboardPage() {
               fallback={
                 <p className="qm-dash__plain">
                   Röviden: az árnál a modell szinte mindig a „holnap is annyi lesz” becslést választotta, mert nem talált
-                  jobbat; az ingadozás (volatilitás) becslésében viszont a fák rendszeresen jobbnak bizonyultak. A
-                  részletes folyamábrát haladó módban látod.
+                  jobbat; az ingadozás (volatilitás) becslésében viszont a fák átlagosan kicsivel (kb. 1–2 %-kal)
+                  pontosabbak voltak a referenciánál. A részletes folyamábrát haladó módban látod.
                 </p>
               }
             >
