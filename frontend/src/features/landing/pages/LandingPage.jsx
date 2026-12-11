@@ -9,7 +9,7 @@ import StatusPill from '../components/StatusPill.jsx';
 import SystemsPanel from '../components/SystemsPanel.jsx';
 import { useNeuralScene } from '../hooks/useNeuralScene.js';
 import { useSceneEvent } from '../hooks/useSceneEvent.js';
-import { CLUSTER_CATALOG, isStartCommand, matchClustersForCommand } from '../scene/clusterCatalog.js';
+import { CLUSTER_CATALOG, isStartCommand, matchClustersForCommand } from '../../../shared/scene/clusterCatalog.js';
 import './LandingPage.css';
 
 const PROCESSING_MS = 2200;

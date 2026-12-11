@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CLUSTER_CATALOG } from '../scene/clusterCatalog.js';
+import { CLUSTER_CATALOG } from '../../../shared/scene/clusterCatalog.js';
 import { useSceneEvent } from '../hooks/useSceneEvent.js';
 
 /**

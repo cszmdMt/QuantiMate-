@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { NeuralScene } from '../scene/NeuralScene.js';
-import { CLUSTER_CATALOG } from '../scene/clusterCatalog.js';
+import { NeuralScene } from '../../../shared/scene/NeuralScene.js';
+import { CLUSTER_CATALOG } from '../../../shared/scene/clusterCatalog.js';
 
 function supportsWebGL() {
   try {
