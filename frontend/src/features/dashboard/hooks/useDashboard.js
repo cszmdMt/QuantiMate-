@@ -21,5 +21,10 @@ export function useDashboard() {
     [experiments, selectedRunId],
   );
 
-  return { runs, comparison, selectedRunId, selectRun: setSelectedRunId };
+  const selection = useAsync(
+    (signal) => (selectedRunId ? experiments.getSelection(selectedRunId, { signal }) : new Promise(() => {})),
+    [experiments, selectedRunId],
+  );
+
+  return { runs, comparison, selection, selectedRunId, selectRun: setSelectedRunId };
 }

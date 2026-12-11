@@ -1,5 +1,6 @@
 import { ValidationError } from '../../core/errors/AppError.js';
 import { BandComparison, ExperimentComparison, ExperimentRun, VersionMetrics } from '../../domain/models/ExperimentRun.js';
+import { BandSelection, ModelSelection, VersionSelection } from '../../domain/models/ModelSelection.js';
 
 function requireArray(value, field) {
   if (!Array.isArray(value)) throw new ValidationError(`Hiányzó vagy hibás mező: ${field}`);
@@ -57,5 +58,36 @@ export function toExperimentComparison(json) {
   return new ExperimentComparison({
     run: toExperimentRun(json.experiment),
     bands: requireArray(json.bands, 'bands').map(toBandComparison),
+  });
+}
+
+const toCountList = (object, key = 'name') =>
+  Object.entries(object ?? {}).map(([name, runs]) => ({ [key]: key === 'count' ? Number(name) : name, runs }));
+
+/** `GET /experiments/{id}/selection` → ModelSelection. */
+export function toModelSelection(json) {
+  return new ModelSelection({
+    runId: json.id,
+    bands: requireArray(json.bands, 'bands').map(
+      (band) =>
+        new BandSelection({
+          key: band.key,
+          target: band.target,
+          horizon: band.horizon,
+          versions: requireArray(band.versions, 'versions').map(
+            (v) =>
+              new VersionSelection({
+                version: v.version,
+                runs: v.runs,
+                medianTrees: v.median_trees,
+                treeFreeShare: v.tree_free_share,
+                arms: toCountList(v.arms).sort((a, b) => b.runs - a.runs),
+                trees: toCountList(v.trees, 'count').sort((a, b) => a.count - b.count),
+                configs: toCountList(v.configs),
+                combines: toCountList(v.combines),
+              }),
+          ),
+        }),
+    ),
   });
 }

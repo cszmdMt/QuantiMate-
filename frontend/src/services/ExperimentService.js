@@ -1,5 +1,5 @@
 import { BaseApiService } from './BaseApiService.js';
-import { toExperimentComparison, toExperimentRun } from './mappers/experimentMapper.js';
+import { toExperimentComparison, toExperimentRun, toModelSelection } from './mappers/experimentMapper.js';
 
 export class ExperimentService extends BaseApiService {
   listRuns(options) {
@@ -8,5 +8,9 @@ export class ExperimentService extends BaseApiService {
 
   getComparison(runId, options) {
     return this.fetchMapped(`/experiments/${encodeURIComponent(runId)}/comparison`, toExperimentComparison, options);
+  }
+
+  getSelection(runId, options) {
+    return this.fetchMapped(`/experiments/${encodeURIComponent(runId)}/selection`, toModelSelection, options);
   }
 }
