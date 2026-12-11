@@ -53,18 +53,18 @@ export class HttpClient {
       signal?.removeEventListener('abort', abortFromCaller);
     }
 
-    const body = await this.#parseBody(response);
+    const payload = await this.#parseBody(response);
     if (!response.ok) {
       // A Vite proxy 5xx-et ad, ha a backend nem fut: ezt hálózati hibaként kezeljük.
-      if (response.status >= 502 && response.status <= 504 && !body?.error) {
+      if (response.status >= 502 && response.status <= 504 && !payload?.error) {
         throw new NetworkError('A backend nem érhető el.');
       }
-      throw new ApiError(body?.error?.message ?? `HTTP ${response.status}`, {
+      throw new ApiError(payload?.error?.message ?? `HTTP ${response.status}`, {
         status: response.status,
-        code: body?.error?.code,
+        code: payload?.error?.code,
       });
     }
-    return body;
+    return payload;
   }
 
   async #parseBody(response) {
