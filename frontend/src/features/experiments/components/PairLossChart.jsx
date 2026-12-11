@@ -59,8 +59,16 @@ export default function PairLossChart({ band, versions }) {
         onMouseLeave={() => setHoverIndex(null)}
       >
         <polyline className="qm-chart__reference" points={geometry.reference} stroke={SERIES_COLORS.reference} />
-        {geometry.lines.map(({ version, points }) => (
-          <polyline key={version} className="qm-chart__line" points={points} stroke={seriesColor(version)} />
+        {/* A korábbi verzió vastagabban, alul fut, hogy az átfedő vonalak mindkettője látsszon. */}
+        {geometry.lines.map(({ version, points }, index) => (
+          <polyline
+            key={version}
+            className="qm-chart__line"
+            points={points}
+            stroke={seriesColor(version)}
+            strokeWidth={index === 0 && geometry.lines.length > 1 ? 3.2 : 1.4}
+            strokeOpacity={index === 0 && geometry.lines.length > 1 ? 0.55 : 1}
+          />
         ))}
         {activePair && (
           <line className="qm-chart__cursor" x1={geometry.x(active)} x2={geometry.x(active)} y1={0} y2={HEIGHT} />

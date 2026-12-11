@@ -316,7 +316,6 @@
 .qm-chart__line,
 .qm-chart__reference {
   fill: none;
-  stroke-width: 1.6;
   vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
 }

@@ -27,7 +27,7 @@ export default function BandComparisonCard({ band, versions }) {
           <tr>
             <th scope="col">version</th>
             <th scope="col">mean loss</th>
-            <th scope="col">vs ref</th>
+            <th scope="col" title="Relatív javulás a referenciához képest (pozitív = jobb)">gain vs ref</th>
             <th scope="col">beats ref</th>
           </tr>
         </thead>
