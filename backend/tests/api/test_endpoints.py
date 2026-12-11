@@ -61,3 +61,14 @@ def test_model_selection_endpoint(client):
     assert v85["median_trees"] == 400
     assert list(v85["arms"]) == ["earnings", "naive"]
     assert client.get("/api/v1/experiments/nope/selection").status_code == 404
+
+
+def test_calibration_endpoint_averages_seeds_within_pairs(client):
+    body = client.get("/api/v1/experiments/runA/calibration").json()
+    price = next(b for b in body["bands"] if b["key"] == "price_h01")
+    v85 = next(v for v in price["versions"] if v["version"] == "V8.5")
+    # 1. pár: 1 találat; 2. pár: (0 + 1) / 2 → arány (1 + 0.5) / 2 = 0.75; a sikertelen futás kimarad
+    assert v85["calibrated_90"]["pairs"] == 2
+    assert v85["calibrated_90"]["rate"] == pytest.approx(0.75)
+    assert v85["raw_90"]["rate"] == pytest.approx(0.25)
+    assert all(b["key"] != "volatility_h05" for b in body["bands"])

@@ -3,18 +3,22 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from app.application.use_cases.compare_experiments import CompareExperiments
+from app.application.use_cases.get_calibration import GetCalibration
 from app.application.use_cases.get_model_selection import GetModelSelection
 from app.application.use_cases.list_experiments import ListExperiments
 from app.presentation.api.v1.schemas.mappers import (
+    CalibrationReportSchema,
     ErrorSchema,
     ExperimentComparisonSchema,
     ExperimentSummarySchema,
     ModelSelectionSchema,
+    calibration_to_schema,
     comparison_to_schema,
     selection_to_schema,
     summary_to_schema,
 )
 from app.presentation.di.fastapi_deps import (
+    get_calibration,
     get_compare_experiments,
     get_list_experiments,
     get_model_selection,
@@ -54,3 +58,16 @@ def model_selection(
     use_case: Annotated[GetModelSelection, Depends(get_model_selection)],
 ) -> ModelSelectionSchema:
     return selection_to_schema(use_case.execute(run_id))
+
+
+@router.get(
+    "/{run_id}/calibration",
+    response_model=CalibrationReportSchema,
+    responses={404: {"model": ErrorSchema}},
+    summary="Az előrejelzési sávok tényleges találati aránya (Wilson-intervallummal)",
+)
+def calibration(
+    run_id: str,
+    use_case: Annotated[GetCalibration, Depends(get_calibration)],
+) -> CalibrationReportSchema:
+    return calibration_to_schema(use_case.execute(run_id))

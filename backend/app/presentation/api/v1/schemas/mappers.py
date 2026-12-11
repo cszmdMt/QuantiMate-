@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field
 from app.application.dto.experiment_dto import (
     BandComparisonDTO,
     ExperimentComparisonDTO,
+    CalibrationReportDTO,
+    CoverageDTO,
     ExperimentSummaryDTO,
     ModelSelectionDTO,
 )
@@ -102,6 +104,35 @@ class ModelSelectionSchema(BaseModel):
     bands: list[BandSelectionSchema]
 
 
+class CoverageSchema(BaseModel):
+    nominal: float
+    pairs: int = Field(description="független megfigyelések (dátumpárok) száma")
+    rate: float
+    ci_low: float
+    ci_high: float
+    honest: bool = Field(description="a névleges szint a Wilson-intervallumon belül van-e")
+
+
+class VersionCalibrationSchema(BaseModel):
+    version: str
+    calibrated_90: CoverageSchema | None
+    calibrated_50: CoverageSchema | None
+    raw_90: CoverageSchema | None
+    raw_50: CoverageSchema | None
+
+
+class BandCalibrationSchema(BaseModel):
+    key: str
+    target: str
+    horizon: int
+    versions: list[VersionCalibrationSchema]
+
+
+class CalibrationReportSchema(BaseModel):
+    id: str
+    bands: list[BandCalibrationSchema]
+
+
 class ErrorSchema(BaseModel):
     code: str
     message: str
@@ -171,6 +202,34 @@ def selection_to_schema(dto: ModelSelectionDTO) -> ModelSelectionSchema:
                         trees={str(k): n for k, n in v.trees.items()},
                         configs=v.configs,
                         combines=v.combines,
+                    )
+                    for v in band.versions
+                ],
+            )
+            for band in dto.bands
+        ],
+    )
+
+
+def _coverage(dto: CoverageDTO | None) -> CoverageSchema | None:
+    return CoverageSchema(**vars_slots(dto)) if dto else None
+
+
+def calibration_to_schema(dto: CalibrationReportDTO) -> CalibrationReportSchema:
+    return CalibrationReportSchema(
+        id=dto.run_id,
+        bands=[
+            BandCalibrationSchema(
+                key=band.key,
+                target=band.target,
+                horizon=band.horizon,
+                versions=[
+                    VersionCalibrationSchema(
+                        version=v.version,
+                        calibrated_90=_coverage(v.calibrated_90),
+                        calibrated_50=_coverage(v.calibrated_50),
+                        raw_90=_coverage(v.raw_90),
+                        raw_50=_coverage(v.raw_50),
                     )
                     for v in band.versions
                 ],

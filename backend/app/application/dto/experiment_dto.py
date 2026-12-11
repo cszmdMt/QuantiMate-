@@ -87,3 +87,36 @@ class BandSelectionDTO:
 class ModelSelectionDTO:
     run_id: str
     bands: list[BandSelectionDTO]
+
+
+@dataclass(frozen=True, slots=True)
+class CoverageDTO:
+    nominal: float
+    pairs: int
+    rate: float
+    ci_low: float
+    ci_high: float
+    honest: bool
+
+
+@dataclass(frozen=True, slots=True)
+class VersionCalibrationDTO:
+    version: str
+    calibrated_90: CoverageDTO | None
+    calibrated_50: CoverageDTO | None
+    raw_90: CoverageDTO | None
+    raw_50: CoverageDTO | None
+
+
+@dataclass(frozen=True, slots=True)
+class BandCalibrationDTO:
+    key: str
+    target: str
+    horizon: int
+    versions: list[VersionCalibrationDTO]
+
+
+@dataclass(frozen=True, slots=True)
+class CalibrationReportDTO:
+    run_id: str
+    bands: list[BandCalibrationDTO]

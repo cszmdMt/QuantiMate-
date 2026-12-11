@@ -4,6 +4,7 @@ from fastapi import Request
 
 from app.application.use_cases.check_health import CheckHealth
 from app.application.use_cases.compare_experiments import CompareExperiments
+from app.application.use_cases.get_calibration import GetCalibration
 from app.application.use_cases.get_model_selection import GetModelSelection
 from app.application.use_cases.list_experiments import ListExperiments
 from app.presentation.di.container import Container
@@ -27,3 +28,7 @@ def get_compare_experiments(request: Request) -> CompareExperiments:
 
 def get_model_selection(request: Request) -> GetModelSelection:
     return get_container(request).get_model_selection
+
+
+def get_calibration(request: Request) -> GetCalibration:
+    return get_container(request).get_calibration

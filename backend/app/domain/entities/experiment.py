@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections import Counter
+import math
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from statistics import fmean
 
@@ -89,6 +90,58 @@ class SelectionStats:
         return self.trees.get(0, 0) / self.runs if self.runs else 0.0
 
 
+def wilson_interval(successes: float, n: int, z: float = 1.959964) -> tuple[float, float]:
+    """Wilson-féle 95 %-os konfidencia-intervallum egy arányra (kis mintán is jól viselkedik)."""
+    if n <= 0:
+        return (0.0, 1.0)
+    p = successes / n
+    denominator = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denominator
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denominator
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+@dataclass(frozen=True, slots=True)
+class CoverageSummary:
+    """Egy névleges sáv (pl. 90 %) tényleges találati aránya dátumpárokon."""
+
+    nominal: float
+    pairs: int
+    rate: float
+    ci_low: float
+    ci_high: float
+
+    @property
+    def honest(self) -> bool:
+        """A névleges szint a konfidencia-intervallumon belül van-e."""
+        return self.ci_low <= self.nominal <= self.ci_high
+
+
+@dataclass(slots=True)
+class CalibrationStats:
+    """Sávtalálatok egy verzióra: dátumpáronként a seedek átlaga.
+
+    A seedek ugyanarra a dátumpárra gyakran azonos sávot adnak, ezért a
+    független megfigyelés a dátumpár — erre számolunk arányt és intervallumot.
+    """
+
+    version: str
+    inside: dict[str, dict[int, list[float]]] = field(
+        default_factory=lambda: defaultdict(lambda: defaultdict(list))
+    )
+
+    def add(self, kind: str, pair_id: int, value: float) -> None:
+        self.inside[kind][pair_id].append(value)
+
+    def summary(self, kind: str, nominal: float) -> CoverageSummary | None:
+        per_pair = [fmean(values) for values in self.inside.get(kind, {}).values() if values]
+        if not per_pair:
+            return None
+        hits = sum(per_pair)
+        low, high = wilson_interval(hits, len(per_pair))
+        return CoverageSummary(nominal, len(per_pair), hits / len(per_pair), low, high)
+
+
 @dataclass(slots=True)
 class BandResult:
     """Egy sáv összes verziójának dátumpáronkénti eredménye."""
@@ -96,6 +149,12 @@ class BandResult:
     band: Band
     outcomes: list[PairOutcome] = field(default_factory=list)
     selections: dict[str, SelectionStats] = field(default_factory=dict)
+    calibrations: dict[str, CalibrationStats] = field(default_factory=dict)
+
+    def calibration_for(self, version: str) -> CalibrationStats:
+        if version not in self.calibrations:
+            self.calibrations[version] = CalibrationStats(version)
+        return self.calibrations[version]
 
     def selection_for(self, version: str) -> SelectionStats:
         if version not in self.selections:

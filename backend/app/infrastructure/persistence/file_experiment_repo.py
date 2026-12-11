@@ -24,6 +24,7 @@ from app.domain.value_objects.horizon import Band, Horizon, Target
 
 ENSEMBLE_ROW = "ensemble_mean"
 INDIVIDUAL_ROW = "individual"
+COVERAGE_COLUMNS = ("inside_90", "inside_50", "raw_inside_90", "raw_inside_50")
 
 
 def _number(value: str | None) -> float | None:
@@ -121,8 +122,11 @@ class FileExperimentRepository(IExperimentRepository):
                 if kind == ENSEMBLE_ROW:
                     result.outcomes.append(payload)
                 else:
-                    version, arm, trees, config, combine = payload
+                    version, arm, trees, config, combine, pair_id, coverage = payload
                     result.selection_for(version).add(arm, trees, config, combine)
+                    calibration = result.calibration_for(version)
+                    for column, value in coverage.items():
+                        calibration.add(column, pair_id, value)
 
         ordered = sorted(bands.values(), key=lambda b: (b.band.target.value, b.band.horizon.sessions))
         return ExperimentRun(
@@ -153,12 +157,19 @@ class FileExperimentRepository(IExperimentRepository):
                     if not arm:
                         continue
                     trees = int(_number(row.get("selected_iterations")) or 0)
+                    coverage = {
+                        column: value
+                        for column in COVERAGE_COLUMNS
+                        if (value := _number(row.get(column))) is not None
+                    }
                     yield INDIVIDUAL_ROW, Band(target, horizon), (
                         row["version"],
                         arm,
                         trees,
                         row.get("selected_config") or None,
                         row.get("selected_combine") or None,
+                        int(row["pair_id"]),
+                        coverage,
                     )
                     continue
                 if record_type != ENSEMBLE_ROW or row.get("status") != "complete":
