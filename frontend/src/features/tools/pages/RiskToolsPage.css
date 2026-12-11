@@ -264,3 +264,146 @@
 .qm-sizer__table tr[data-best='true'] td {
   color: #38bdf8;
 }
+
+.qm-tool__empty,
+.qm-tool__method {
+  margin: 14px 0 0;
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: #64748b;
+}
+
+.qm-stops {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: 18px;
+}
+
+@media (max-width: 860px) {
+  .qm-stops {
+    grid-template-columns: 1fr;
+  }
+}
+
+.qm-stops__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+
+.qm-stop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(2, 4, 10, 0.4);
+  border: 1px solid color-mix(in srgb, var(--profile) 28%, transparent);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.qm-stop-card[data-selected='true'] {
+  border-color: var(--profile);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--profile) 25%, transparent);
+}
+
+.qm-stop-card header h3 {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--profile);
+}
+
+.qm-stop-card header span {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.qm-stop-card dl {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.qm-stop-card dl div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.qm-stop-card dt {
+  color: #64748b;
+  letter-spacing: 0.1em;
+}
+
+.qm-stop-card dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-stop-card dd small {
+  color: #64748b;
+  margin-left: 4px;
+}
+
+.qm-stop-card p {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+.qm-stops__side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qm-stops__custom {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #94a3b8;
+}
+
+.qm-stops__custom strong {
+  color: #e2e8f0;
+}
+
+.qm-ladder {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: rgba(2, 4, 10, 0.4);
+}
+
+.qm-ladder__axis {
+  stroke: rgba(148, 163, 184, 0.2);
+}
+
+.qm-ladder__price {
+  stroke: #e2e8f0;
+  stroke-width: 1.5;
+}
+
+.qm-ladder__custom {
+  stroke: #c084fc;
+  stroke-dasharray: 4 3;
+}
+
+.qm-ladder__label {
+  font-size: 10px;
+  fill: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-ladder__tag {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  fill: #94a3b8;
+}
+
+.qm-ladder__tag--custom {
+  fill: #c084fc;
+}

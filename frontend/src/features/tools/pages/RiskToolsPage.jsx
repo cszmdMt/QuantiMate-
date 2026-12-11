@@ -2,6 +2,7 @@ import { useState } from 'react';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import PositionSizer from '../components/PositionSizer.jsx';
 import RiskInputsPanel from '../components/RiskInputsPanel.jsx';
+import StopLossHelper from '../components/StopLossHelper.jsx';
 import { useRiskInputs } from '../hooks/useRiskInputs.js';
 import './RiskToolsPage.css';
 
@@ -20,6 +21,7 @@ export default function RiskToolsPage() {
       <div className="qm-tools__grid">
         <RiskInputsPanel inputs={inputs} />
         <PositionSizer inputs={inputs} stopPrice={stopPrice} onClearStop={() => setStopPrice(null)} />
+        <StopLossHelper inputs={inputs} selectedStop={stopPrice} onSelectStop={setStopPrice} />
       </div>
     </div>
   );
