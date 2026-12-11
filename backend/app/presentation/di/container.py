@@ -35,7 +35,7 @@ def build_container(settings: Settings) -> Container:
     experiments = FileExperimentRepository(settings.results_dir)
     probes = [
         ApiProbe(),
-        QuantimateCoreProbe(),
+        QuantimateCoreProbe(settings.quantimate_dir),
         PublishedResultsProbe(experiments),
         MarketDataCacheProbe(settings.data_dir),
         ConfiguredServiceProbe("gemini", "gemini sentiment", settings.gemini_api_key),

@@ -6,8 +6,8 @@ hálózati hívást nem indít.
 
 from __future__ import annotations
 
-import importlib
 import os
+import re
 from pathlib import Path
 
 from app.domain.ports.providers import ComponentHealth, ComponentState, IHealthProbe
@@ -22,13 +22,26 @@ class ApiProbe(IHealthProbe):
         return ComponentHealth("api", "api gateway", ComponentState.LIVE, "FastAPI · v1")
 
 
+VERSION_PATTERN = re.compile(r"""^__version__\s*=\s*["']([^"']+)["']""", re.MULTILINE)
+
+
 class QuantimateCoreProbe(IHealthProbe):
+    """A kutatási mag jelenléte és verziója — szándékosan import NÉLKÜL.
+
+    A `quantimate` csomag a webalkalmazásból nem futhat, ezért a verziót a
+    `quantimate/__init__.py` szövegéből olvassuk ki, kódfuttatás nélkül.
+    """
+
+    def __init__(self, package_dir: Path) -> None:
+        self._init_file = package_dir / "__init__.py"
+
     def check(self) -> ComponentHealth:
         try:
-            module = importlib.import_module("quantimate")
-        except Exception as error:  # noqa: BLE001 — bármilyen importhiba offline-t jelent
-            return ComponentHealth("core", "quantimate core", ComponentState.OFFLINE, type(error).__name__)
-        version = getattr(module, "__version__", "?")
+            source = self._init_file.read_text(encoding="utf-8")
+        except OSError:
+            return ComponentHealth("core", "quantimate core", ComponentState.OFFLINE, "package not found")
+        match = VERSION_PATTERN.search(source)
+        version = match.group(1) if match else "?"
         return ComponentHealth("core", "quantimate core", ComponentState.LIVE, f"v{version}")
 
 

@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     results_dir: Path = REPO_ROOT / "results"
     data_dir: Path = REPO_ROOT / "data"
     storage_dir: Path = REPO_ROOT / "storage"
+    quantimate_dir: Path = REPO_ROOT / "quantimate"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
     # Külső szolgáltatások kulcsai — a kutatási mag is ezeket a neveket használja,

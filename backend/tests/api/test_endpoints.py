@@ -7,10 +7,13 @@ from app.main import create_app
 
 @pytest.fixture()
 def client(results_dir, tmp_path):
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "__init__.py").write_text('__version__ = "9.9.9"\n', encoding="utf-8")
     settings = Settings(
         results_dir=results_dir,
         data_dir=tmp_path / "data",
         storage_dir=tmp_path,
+        quantimate_dir=tmp_path / "pkg",
         gemini_api_key="ide_jon_a_kulcsod",
         sec_contact_email="valaki@example.org",
     )
@@ -22,6 +25,8 @@ def test_health_reports_components(client):
     body = client.get("/api/v1/health").json()
     states = {c["id"]: c["state"] for c in body["components"]}
     assert states["api"] == "live"
+    core = next(c for c in body["components"] if c["id"] == "core")
+    assert core["detail"] == "v9.9.9"
     assert states["results"] == "live"
     assert states["market_data"] == "offline"
     assert states["gemini"] == "offline"  # a .env.example helyőrzője nem számít beállításnak
