@@ -1,0 +1,24 @@
+"""FastAPI `Depends()` függőségek: a use case-eket a konténerből adják."""
+
+from fastapi import Request
+
+from app.application.use_cases.check_health import CheckHealth
+from app.application.use_cases.compare_experiments import CompareExperiments
+from app.application.use_cases.list_experiments import ListExperiments
+from app.presentation.di.container import Container
+
+
+def get_container(request: Request) -> Container:
+    return request.app.state.container
+
+
+def get_check_health(request: Request) -> CheckHealth:
+    return get_container(request).check_health
+
+
+def get_list_experiments(request: Request) -> ListExperiments:
+    return get_container(request).list_experiments
+
+
+def get_compare_experiments(request: Request) -> CompareExperiments:
+    return get_container(request).compare_experiments

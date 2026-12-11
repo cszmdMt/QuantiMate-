@@ -1,0 +1,51 @@
+"""Composition Root: az egyetlen hely, ahol konkrét osztályok összekapcsolódnak."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from app.application.use_cases.check_health import CheckHealth
+from app.application.use_cases.compare_experiments import CompareExperiments
+from app.application.use_cases.list_experiments import ListExperiments
+from app.domain.ports.repositories import IExperimentRepository
+from app.infrastructure.config.settings import Settings
+from app.infrastructure.health_probes import (
+    ApiProbe,
+    ConfiguredServiceProbe,
+    MarketDataCacheProbe,
+    PublishedResultsProbe,
+    QuantimateCoreProbe,
+    StorageProbe,
+)
+from app.infrastructure.persistence.file_experiment_repo import FileExperimentRepository
+
+API_VERSION = "0.1.0"
+
+
+@dataclass(slots=True)
+class Container:
+    settings: Settings
+    experiment_repository: IExperimentRepository
+    list_experiments: ListExperiments
+    compare_experiments: CompareExperiments
+    check_health: CheckHealth
+
+
+def build_container(settings: Settings) -> Container:
+    experiments = FileExperimentRepository(settings.results_dir)
+    probes = [
+        ApiProbe(),
+        QuantimateCoreProbe(),
+        PublishedResultsProbe(experiments),
+        MarketDataCacheProbe(settings.data_dir),
+        ConfiguredServiceProbe("gemini", "gemini sentiment", settings.gemini_api_key),
+        ConfiguredServiceProbe("sec", "sec edgar", settings.sec_contact_email),
+        StorageProbe(settings.storage_dir),
+    ]
+    return Container(
+        settings=settings,
+        experiment_repository=experiments,
+        list_experiments=ListExperiments(experiments),
+        compare_experiments=CompareExperiments(experiments),
+        check_health=CheckHealth(probes, API_VERSION),
+    )
