@@ -9,6 +9,7 @@ from app.application.use_cases.compare_experiments import CompareExperiments
 from app.application.use_cases.get_calibration import GetCalibration
 from app.application.use_cases.get_model_selection import GetModelSelection
 from app.application.use_cases.list_experiments import ListExperiments
+from app.application.use_cases.manage_alerts import ManageAlerts
 from app.application.use_cases.manage_journal import ManageJournal
 from app.domain.ports.repositories import IExperimentRepository
 from app.infrastructure.config.settings import Settings
@@ -22,6 +23,7 @@ from app.infrastructure.health_probes import (
 )
 from app.infrastructure.persistence.database import SqliteDatabase
 from app.infrastructure.persistence.file_experiment_repo import FileExperimentRepository
+from app.infrastructure.persistence.sql_alert_repo import SqlAlertRuleRepository
 from app.infrastructure.persistence.sql_trade_repo import SqlTradeRepository
 
 API_VERSION = "0.1.0"
@@ -38,6 +40,7 @@ class Container:
     check_health: CheckHealth
     database: SqliteDatabase
     manage_journal: ManageJournal
+    manage_alerts: ManageAlerts
 
 
 def build_container(settings: Settings) -> Container:
@@ -56,6 +59,7 @@ def build_container(settings: Settings) -> Container:
         settings=settings,
         database=database,
         manage_journal=ManageJournal(SqlTradeRepository(database)),
+        manage_alerts=ManageAlerts(SqlAlertRuleRepository(database)),
         experiment_repository=experiments,
         list_experiments=ListExperiments(experiments),
         compare_experiments=CompareExperiments(experiments),

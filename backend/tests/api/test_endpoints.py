@@ -99,3 +99,21 @@ def test_journal_crud_and_stats(client):
 
     assert client.delete(f"/api/v1/journal/trades/{trade['id']}").status_code == 204
     assert client.delete(f"/api/v1/journal/trades/{trade['id']}").status_code == 404
+
+
+def test_alert_rules_crud(client):
+    created = client.post("/api/v1/alerts/rules", json={"kind": "volatility_above", "ticker": "nvda", "threshold": 0.03})
+    assert created.status_code == 201
+    rule = created.json()
+    assert rule["ticker"] == "NVDA" and rule["enabled"] is True
+
+    duplicate = client.post("/api/v1/alerts/rules", json={"kind": "volatility_above", "ticker": "NVDA", "threshold": 0.03})
+    assert duplicate.status_code == 422
+
+    toggled = client.patch(f"/api/v1/alerts/rules/{rule['id']}", json={"enabled": False})
+    assert toggled.json()["enabled"] is False
+    assert [r["id"] for r in client.get("/api/v1/alerts/rules").json()] == [rule["id"]]
+
+    assert client.post("/api/v1/alerts/rules", json={"kind": "earnings_soon"}).status_code == 422
+    assert client.delete(f"/api/v1/alerts/rules/{rule['id']}").status_code == 204
+    assert client.get("/api/v1/alerts/rules").json() == []
