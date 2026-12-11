@@ -119,10 +119,10 @@ A követelmények prioritását a **MoSCoW** besorolás (`Must`, `Should`, `Coul
 - **FK-10.1:** Megjeleníti a SHA-256 hash-láncolt élő predikciós napló integritási állapotát (ép / sérült), a realizált sáv-lefedettséget Wilson-intervallummal, a jellemző-driftet (PSI küszöbök: `0.10` figyelendő, `0.25` riasztás), a CUSUM veszteség-drift görbét riasztási küszöbbel és a legutóbbi bejegyzések táblázatát.
 
 ### 5.11 Saját kereskedési napló — Trade Journal (`FK-11`)
-- **Prioritás:** Should | **Állapot:** Folyamatban (backend domain `Trade`, `JournalStats`, `ITradeRepository` és `ManageJournal` use case elkészült; perzisztencia, API végpont és UI bekötés következő lépés)
-- **FK-11.1:** A felhasználó rögzíthet vételi (`long`) és eladási (`short`) ügyleteket belépési dátummal, árral, mennyiséggel, opcionális stop-loss és célszinttel, valamint megjegyzéssel; az entitás érvényesíti a bemeneti invariánsokat (pozitív ár/mennyiség, stop helyes oldalon, kilépési dátum ≥ belépési dátum).
-- **FK-11.2:** Az ügyletek lezárhatók, módosíthatók és törölhetők; a rendszer automatikusan számolja a realizált eredményt (USD P/L), százalékos hozamot, induló kockázatot és **R-szorzót** ($\text{P/L} / \text{induló kockázat}$).
-- **FK-11.3:** A napló összesítő statisztikát (`JournalStats`) készít: nyerési arány, össz-P/L, átlagos R-szorzó, profit factor, stop-loss használati arány, legnagyobb veszteség, valamint **fegyelem-ellenőrzés** (szabályszegés jelzése, ha $R < -1{,}2$, illetve figyelmeztetés, ha az ügyletek több mint felénél hiányzik a stop-loss).
+- **Prioritás:** Should | **Állapot:** Megvalósított (`entities/trade.py`, `sql_trade_repo.py`, `routers/journal.py`, `JournalService`, `features/journal/`, `PositionSizer` átvétel)
+- **FK-11.1:** A felhasználó a `/journal` oldalon rögzíthet vételi (`long`) és eladási (`short`) ügyleteket belépési dátummal, árral, mennyiséggel, opcionális stop-loss és célszinttel, valamint megjegyzéssel; az entitás érvényesíti a bemeneti invariánsokat (pozitív ár/mennyiség, stop helyes oldalon, kilépési dátum ≥ belépési dátum). A Kockázati eszközök (`/tools`) pozícióméret-kalkulátorából egy kattintással átemelhetők a paraméterek az új ügylet űrlapjára.
+- **FK-11.2:** Az ügyletek helyi SQLite adatbázisban (`storage/db/quantimate.sqlite`) tárolódnak, lezárhatók (`PATCH /api/v1/journal/trades/{id}/close`) és törölhetők (`DELETE /api/v1/journal/trades/{id}`); a rendszer automatikusan számolja a realizált eredményt (USD P/L), százalékos hozamot, induló kockázatot és **R-szorzót** ($\text{P/L} / \text{induló kockázat}$).
+- **FK-11.3:** A napló összesítő statisztikát (`GET /api/v1/journal/stats`, `JournalStatsPanel`) készít: nyerési arány, össz-P/L, átlagos R-szorzó, profit factor, stop-loss használati arány, legnagyobb veszteség, valamint **fegyelem-ellenőrzés** (szabályszegés jelzése, ha $R < -1{,}2$, illetve figyelmeztetés, ha az ügyletek több mint felénél hiányzik a stop-loss).
 
 ### 5.12 Jövőbeni bővíthetőség (`FK-12`)
 - **Prioritás:** Could | **Állapot:** Tervezett (a 3D katalógusban és a mappastruktúrában előkészítve)
@@ -172,5 +172,5 @@ A követelmények prioritását a **MoSCoW** besorolás (`Must`, `Should`, `Coul
 | **FK-08** Valószínűségi előrejelzés | Tervezett (`/forecasts/{ticker}/latest`) | `ForecastModel`, `ForecastService`, `ForecastBandChart`, `features/forecast/` | Frontend kész |
 | **FK-09** Stratégia-szimuláció | Tervezett (`/backtests/latest`) | `BacktestReport`, `BacktestService`, `EquityCurveChart`, `features/backtest/` | Frontend kész |
 | **FK-10** Élő napló & Drift | Tervezett (`/ledger/status`) | `LedgerChain`, `LedgerService`, `DriftCusumChart`, `features/ledger/` | Frontend kész |
-| **FK-11** Kereskedési napló | `entities/trade.py`, `ITradeRepository`, `manage_journal.py` | Tervezett (SQLite repo + router + UI oldal) | Domain + Use case kész |
+| **FK-11** Kereskedési napló | `entities/trade.py`, `database.py`, `sql_trade_repo.py`, `manage_journal.py`, `routers/journal.py` | `Trade.js`, `JournalService`, `journalMapper.js`, `features/journal/` | Megvalósított |
 | **FK-12** Regimes / XAI / Jobs | Váz előkészítve (`backend/app/...`) | Váz előkészítve (`frontend/src/features/...`, 3D fürtök) | Tervezett |
