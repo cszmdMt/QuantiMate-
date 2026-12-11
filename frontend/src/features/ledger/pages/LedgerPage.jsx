@@ -4,6 +4,7 @@ import DriftCusumChart from '../../../shared/charts/DriftCusumChart.jsx';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
+import TrustMeter from '../../trust/components/TrustMeter.jsx';
 import LedgerStatusCards from '../components/LedgerStatusCards.jsx';
 import LedgerTable from '../components/LedgerTable.jsx';
 import { useLedger } from '../hooks/useLedger.js';
@@ -28,6 +29,7 @@ export default function LedgerPage() {
         title="Live prediction ledger"
         description="Minden napi előrejelzés hash-láncolt naplóba kerül: a lánc sértetlensége, a realizált értékek sáv-lefedettsége és a jellemzők eloszlásának eltolódása (PSI, CUSUM) egy helyen."
       />
+      <TrustMeter />
       {ledger.status === 'success' ? (
         <>
           <LedgerStatusCards ledger={data} />
