@@ -419,6 +419,17 @@ export class NeuralScene {
     this.events.publish('hover', { index });
   }
 
+  /**
+   * Előnézet (pl. a parancspalettából): a fürt kiemelve és felvillan, de a kamera
+   * nem mozdul. `null` megszünteti az előnézetet.
+   * @param {string|null} id
+   */
+  previewCluster(id) {
+    const index = id ? this.clusterIndex(id) : -1;
+    this.setHoveredCluster(index >= 0 ? index : null);
+    if (index >= 0) this.clusters.pulse(index, 0.9);
+  }
+
   /** Átúszik a fürtre, és impulzuszáport indít a mag felé. */
   focusCluster(index) {
     const cluster = this.clusters.clusters[index];
