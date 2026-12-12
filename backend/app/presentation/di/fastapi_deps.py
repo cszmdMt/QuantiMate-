@@ -45,5 +45,13 @@ def get_manage_alerts(request: Request) -> ManageAlerts:
     return get_container(request).manage_alerts
 
 
+def get_evaluate_alerts(request: Request):
+    return get_container(request).evaluate_alerts
+
+
+def get_alert_events(request: Request):
+    return get_container(request).alert_events
+
+
 def get_daily_queries(request: Request) -> DailyForecastQueries:
     return get_container(request).daily_queries

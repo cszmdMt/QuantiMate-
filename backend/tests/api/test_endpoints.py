@@ -168,3 +168,10 @@ def test_daily_endpoints_serve_the_ledger(client, tmp_path):
 
     health = {c["id"]: c["state"] for c in client.get("/api/v1/health").json()["components"]}
     assert "daily_forecast" in health
+
+
+def test_alert_evaluation_is_honest_without_ledger(client):
+    created = client.post("/api/v1/alerts/rules", json={"kind": "drift_alarm"}).json()
+    evaluation = client.get("/api/v1/alerts/evaluation").json()
+    assert [(e["rule"]["id"], e["status"]) for e in evaluation] == [(created["id"], "no_data")]
+    assert client.get("/api/v1/alerts/events").json() == []

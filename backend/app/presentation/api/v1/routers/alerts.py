@@ -1,13 +1,13 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, Field
 
 from app.application.use_cases.manage_alerts import ManageAlerts
 from app.domain.entities.alert import AlertRule
 from app.presentation.api.v1.schemas.mappers import ErrorSchema
-from app.presentation.di.fastapi_deps import get_manage_alerts
+from app.presentation.di.fastapi_deps import get_alert_events, get_evaluate_alerts, get_manage_alerts
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 
@@ -70,3 +70,34 @@ def toggle_rule(rule_id: int, payload: RuleToggle, alerts: Alerts) -> RuleOut:
 def delete_rule(rule_id: int, alerts: Alerts) -> Response:
     alerts.delete(rule_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class EvaluationOut(BaseModel):
+    rule: RuleOut
+    status: Literal["triggered", "quiet", "no_data", "disabled"]
+    message: str
+    as_of: str | None
+
+
+class EventOut(BaseModel):
+    id: int
+    rule_id: int
+    ticker: str
+    kind: str
+    message: str
+    as_of: str
+    created_at: str
+    channel: str | None
+
+
+@router.get("/evaluation", response_model=list[EvaluationOut], summary="Szabályok élő kiértékelése a napi naplóból")
+def evaluate(evaluator=Depends(get_evaluate_alerts)) -> list[EvaluationOut]:
+    return [
+        EvaluationOut(rule=_out(r.rule), status=r.status, message=r.message, as_of=r.as_of)
+        for r in evaluator.execute()
+    ]
+
+
+@router.get("/events", response_model=list[EventOut], summary="A napi futás által rögzített riasztások")
+def events(limit: int = Query(default=20, ge=1, le=200), repo=Depends(get_alert_events)) -> list[EventOut]:
+    return [EventOut(**row) for row in repo.recent(limit)]

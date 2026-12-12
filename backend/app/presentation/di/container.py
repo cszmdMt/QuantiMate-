@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.application.use_cases.check_health import CheckHealth
+from app.application.use_cases.evaluate_alerts import EvaluateAlerts
 from app.application.use_cases.compare_experiments import CompareExperiments
 from app.application.use_cases.get_calibration import GetCalibration
 from app.application.use_cases.get_model_selection import GetModelSelection
@@ -29,6 +30,7 @@ from app.infrastructure.health_probes import (
 from app.infrastructure.persistence.database import SqliteDatabase
 from app.infrastructure.persistence.file_experiment_repo import FileExperimentRepository
 from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLedger
+from app.infrastructure.persistence.sql_alert_event_repo import SqlAlertEventRepository
 from app.infrastructure.persistence.sql_alert_repo import SqlAlertRuleRepository
 from app.infrastructure.persistence.sql_trade_repo import SqlTradeRepository
 
@@ -48,6 +50,8 @@ class Container:
     manage_journal: ManageJournal
     manage_alerts: ManageAlerts
     daily_queries: DailyForecastQueries
+    evaluate_alerts: EvaluateAlerts
+    alert_events: SqlAlertEventRepository
 
 
 def _read_json(path: Path) -> dict | None:
@@ -72,16 +76,20 @@ def build_container(settings: Settings) -> Container:
         SchedulerHeartbeatProbe(settings.storage_dir / "job_logs" / "daily_last_run.json"),
     ]
     database = SqliteDatabase(settings.database_path)
+    alert_rules = SqlAlertRuleRepository(database)
+    daily_queries = DailyForecastQueries(
+        lambda ticker: JsonlForecastLedger(settings.ledger_path / f"{ticker}.jsonl"),
+        settings.tickers,
+        model_meta_for=lambda ticker: _read_json(settings.storage_dir / "models" / f"{ticker}_vol_lgbm.json"),
+    )
     return Container(
         settings=settings,
         database=database,
         manage_journal=ManageJournal(SqlTradeRepository(database)),
-        manage_alerts=ManageAlerts(SqlAlertRuleRepository(database)),
-        daily_queries=DailyForecastQueries(
-            lambda ticker: JsonlForecastLedger(settings.ledger_path / f"{ticker}.jsonl"),
-            settings.tickers,
-            model_meta_for=lambda ticker: _read_json(settings.storage_dir / "models" / f"{ticker}_vol_lgbm.json"),
-        ),
+        manage_alerts=ManageAlerts(alert_rules),
+        daily_queries=daily_queries,
+        evaluate_alerts=EvaluateAlerts(daily_queries, alert_rules),
+        alert_events=SqlAlertEventRepository(database),
         experiment_repository=experiments,
         list_experiments=ListExperiments(experiments),
         compare_experiments=CompareExperiments(experiments),
