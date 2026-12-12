@@ -4,6 +4,7 @@ import { useServices } from '../../../app/providers/ServiceProvider.jsx';
 import { ROUTES } from '../../../app/routes.js';
 import { useAsync } from '../../../shared/hooks/useAsync.js';
 import { clusterForPath } from '../../../shared/scene/routeClusters.js';
+import { playSound } from '../../../shared/sound/soundEngine.js';
 import { useBrowserNotifications } from '../hooks/useBrowserNotifications.js';
 import './AlertMonitor.css';
 
@@ -60,6 +61,7 @@ export default function AlertMonitor() {
     writeSeen(seen);
     // Valós, friss riasztásra a háttérben lökéshullám indul a riasztások fürtjéből.
     if (ALERT_CLUSTER) scene?.shockwave(ALERT_CLUSTER);
+    playSound('alert');
     setToasts((current) => [...current, ...fresh.map((r) => ({ id: `${r.rule.id}-${Date.now()}`, title: r.rule.definition.label, text: r.message }))]);
   }, [triggered, notify, scene]);
 

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { playSound } from '../../../shared/sound/soundEngine.js';
 import { firstRunTour } from '../tourSteps.js';
 import './FirstRunTour.css';
 
@@ -74,6 +75,7 @@ export default function FirstRunTour() {
 
   useEffect(() => {
     if (!step) return undefined;
+    playSound('tick');
     cardRef.current?.focus({ preventScroll: true });
     const onKey = (event) => {
       if (event.key === 'Escape') tour.finish();

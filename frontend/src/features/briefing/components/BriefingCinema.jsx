@@ -4,6 +4,7 @@ import { useScene } from '../../../app/providers/SceneProvider.jsx';
 import { FrameLoop } from '../../../core/motion/FrameLoop.js';
 import DecodeText from '../../../shared/components/DecodeText.jsx';
 import { CameraScript } from '../../../shared/scene/CameraScript.js';
+import { playSound } from '../../../shared/sound/soundEngine.js';
 import { briefingShots } from '../cinema/briefingShots.js';
 import './BriefingCinema.css';
 
@@ -39,7 +40,10 @@ export default function BriefingCinema({ briefing }) {
     const total = script.shots.length;
     const timeline = script.compile({
       travelTo: (id) => scene.travelTo(id, { duration: TRAVEL_SECONDS }),
-      caption: (shot, index) => setCaption({ ...shot, index, total }),
+      caption: (shot, index) => {
+        playSound('tick');
+        setCaption({ ...shot, index, total });
+      },
       end: () => window.setTimeout(stop, 0),
     });
     const unsubscribe = FrameLoop.shared.add((dt) => {

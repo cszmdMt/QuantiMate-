@@ -6,6 +6,7 @@ import GlassFilters from '../effects/GlassFilters.jsx';
 import '../effects/GlassSurfaces.css';
 import { CLUSTER_CATALOG } from '../scene/clusterCatalog.js';
 import { clusterForPath } from '../scene/routeClusters.js';
+import { playSound } from '../sound/soundEngine.js';
 import './RootLayout.css';
 
 function SceneDirector() {
@@ -34,7 +35,10 @@ function SceneDirector() {
 
   // Oldalváltáskor a kamera warp-ugrással berepül az oldal fürtjébe.
   useEffect(() => {
-    if (scene && clusterId) scene.travelTo(clusterId);
+    if (scene && clusterId) {
+      scene.travelTo(clusterId);
+      playSound('warp');
+    }
   }, [scene, clusterId]);
 
   return null;

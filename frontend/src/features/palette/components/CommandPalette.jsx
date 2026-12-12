@@ -5,6 +5,7 @@ import { useScene } from '../../../app/providers/SceneProvider.jsx';
 import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import { useUserMode } from '../../../app/providers/UserModeProvider.jsx';
 import { CommandRegistry } from '../../../core/commands/CommandRegistry.js';
+import { playSound } from '../../../shared/sound/soundEngine.js';
 import { firstRunTour } from '../../tour/tourSteps.js';
 import { navigationCommands, settingsCommands, tickerCommands } from '../commands/paletteCommands.js';
 import './CommandPalette.css';
@@ -73,7 +74,10 @@ export default function CommandPalette() {
       if (!isOpenShortcut(event)) return;
       event.preventDefault();
       setOpen((current) => {
-        if (!current) restoreFocus.current = document.activeElement;
+        if (!current) {
+          restoreFocus.current = document.activeElement;
+          playSound('tick');
+        }
         return !current;
       });
     };
@@ -92,6 +96,7 @@ export default function CommandPalette() {
   }, [open, scene, selected]);
 
   const run = (command) => {
+    playSound('confirm');
     close();
     command.execute();
   };
