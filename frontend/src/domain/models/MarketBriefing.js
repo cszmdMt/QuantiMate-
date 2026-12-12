@@ -1,8 +1,14 @@
 /** A napi összefoglaló domain modellje (tiszta JS). */
 
+/**
+ * A HMM-rezsimek (a mag saját címkéi szerint). A „tendencia” állapot statisztikai
+ * klaszter a múltbeli hozam- és ingadozásmintából — NEM irányjóslat.
+ */
 export const REGIME_STATES = Object.freeze({
   calm: { label: 'NYUGODT', tone: 'ok', sizing: 1 },
   normal: { label: 'ÁTLAGOS', tone: 'none', sizing: 1 },
+  trend_up: { label: 'EMELKEDŐ SZAKASZ', tone: 'none', sizing: 1 },
+  trend_down: { label: 'CSÖKKENŐ SZAKASZ', tone: 'watch', sizing: 1 },
   turbulent: { label: 'TURBULENS', tone: 'alert', sizing: 0.5 },
 });
 

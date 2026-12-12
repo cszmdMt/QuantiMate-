@@ -39,22 +39,41 @@ export function narrateBriefing(briefing) {
   const regime = briefing.regimeInfo;
   if (regime) {
     const sure = briefing.regime.probability ? ` (${pct(briefing.regime.probability)} valószínűséggel)` : '';
+    const name = briefing.regime.label ? `„${briefing.regime.label}”` : regime.label.toLowerCase();
     sentences.push({
       tone: regime.tone,
       text:
         briefing.regime.state === 'turbulent'
           ? `A piac turbulens szakaszban van${sure} — érdemes a szokásosnál kisebb pozícióval kereskedni.`
-          : `A piaci rezsim ${regime.label.toLowerCase()}${sure}.`,
+          : `A piaci rezsim most ${name}${sure} — ez a hozamok és az ingadozás múltbeli mintájából képzett statisztikai csoport, nem irányjóslat.`,
     });
   }
   const earnings = briefing.nextEarnings;
   if (earnings) {
+    const estimated = earnings.source === 'estimate';
+    const when = estimated ? `becslés szerint ${earnings.date} körül` : earnings.date;
     sentences.push({
       tone: earnings.daysUntil <= 7 ? 'watch' : 'none',
       text:
         earnings.daysUntil <= 7
-          ? `${earnings.daysUntil} nap múlva gyorsjelentés jön (${earnings.date}) — körülötte a kilengés a szokásosnál jóval nagyobb lehet.`
-          : `A következő gyorsjelentés ${earnings.date}-én lesz.`,
+          ? `Kb. ${earnings.daysUntil} nap múlva gyorsjelentés jön (${when}) — körülötte a kilengés a szokásosnál jóval nagyobb lehet.`
+          : `A következő gyorsjelentés ${when} várható${estimated ? ' (a korábbi negyedéves ütemből; a pontos dátum még nincs kiírva)' : ''}.`,
+    });
+  }
+  const model = briefing.volatility?.model;
+  if (model && Number.isFinite(model.sigma)) {
+    const ewma = briefing.volatility.daily;
+    let validation = '';
+    if (model.validation?.model && model.validation?.ewma) {
+      const gain = 1 - model.validation.model / model.validation.ewma;
+      validation =
+        gain > 0
+          ? ` A tanítás utáni validációs szakaszon a vesztesége kb. ${Math.round(gain * 100)} %-kal kisebb volt az egyszerű EWMA-énál — élő bizonyíték még nincs.`
+          : ' A validációs szakaszon nem volt jobb az egyszerű EWMA-nál.';
+    }
+    sentences.push({
+      tone: 'none',
+      text: `A LightGBM-modell holnapra kb. ${(model.sigma * 100).toFixed(1)} % napi ingadozást vár (az EWMA-becslés: ${(ewma * 100).toFixed(1)} %).${validation}`,
     });
   }
   sentences.push({
