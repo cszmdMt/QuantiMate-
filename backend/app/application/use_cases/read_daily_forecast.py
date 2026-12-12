@@ -17,6 +17,7 @@ from app.domain.ports.repositories import IForecastLedger
 TICKER_PATTERN = re.compile(r"^[A-Z0-9.\-]{1,10}$")
 CUSUM_K = 0.5
 CUSUM_THRESHOLD = 5.0
+CUSUM_RECENT = 20  # ennyi legutóbbi visszamérésen belüli riasztás számít „frissnek”
 ENTRY_LIMIT = 60
 
 
@@ -116,16 +117,21 @@ class DailyForecastQueries:
             low, high = wilson_interval(hits, len(rows))
             return {"nominal": 0.9, "realized": len(rows), "coverage": hits / len(rows), "ci": [low, high]}
 
-        cusum, value, alarm_at = [], 0.0, None
-        for index, r in enumerate(one_day):
+        # Egyoldalú CUSUM a normált abszolút hibán; riasztás után nullázódik
+        # (a szokásos eljárás), így egy régi riasztás nem ragad be örökre.
+        cusum, value, alarms = [], 0.0, []
+        for r in one_day:
             reference = by_hash.get(r["prediction_hash"], {}).get("z_reference") or {}
             sd = reference.get("sd_abs") or 1.0
             if r.get("z") is None:
                 continue
             value = max(0.0, value + (abs(r["z"]) - reference.get("mean_abs", 0.8)) / sd - CUSUM_K)
             cusum.append(value)
-            if alarm_at is None and value > CUSUM_THRESHOLD:
-                alarm_at = len(cusum) - 1
+            if value > CUSUM_THRESHOLD:
+                alarms.append(len(cusum) - 1)
+                value = 0.0
+        alarm_at = alarms[-1] if alarms else None
+        alarm_recent = alarm_at is not None and alarm_at >= len(cusum) - CUSUM_RECENT
 
         realized_by_hash = {r["prediction_hash"]: r for r in one_day}
         entries = []
@@ -154,6 +160,13 @@ class DailyForecastQueries:
             "chain": {"valid": chain["valid"], "records": chain["n"], "broken_at": chain["broken_at"], "reason": chain["reason"]},
             "coverage": coverage([r for r in one_day if r.get("mode") == "live"]),
             "coverage_retro": coverage([r for r in one_day if r.get("mode") != "live"]),
-            "drift": {"psi": latest_psi, "cusum": cusum, "alarm_at": alarm_at, "threshold": CUSUM_THRESHOLD},
+            "drift": {
+                "psi": latest_psi,
+                "cusum": cusum,
+                "alarm_at": alarm_at,
+                "alarm_count": len(alarms),
+                "alarm_recent": alarm_recent,
+                "threshold": CUSUM_THRESHOLD,
+            },
             "entries": entries,
         }
