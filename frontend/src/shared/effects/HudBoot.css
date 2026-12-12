@@ -1,0 +1,148 @@
+/*
+ * HUD-indulás (lásd HudBootController.js). Sorrend panelenként:
+ *   1. keretvonal: vízszintes és függőleges fényvonal rajzolódik ki (0–520 ms)
+ *   2. üveg: a panel háttere és elmosása feltöltődik, a keret izzása elhalványul
+ *   3. tartalom: a gyerekelemek élesedve beúsznak
+ * A `--qm-boot-delay` a lépcsőzés; a 100 %-os kulcskockák szándékosan hiányoznak,
+ * így minden a panel saját stílusába érkezik meg.
+ */
+
+.qm-hud-frame {
+  position: absolute;
+  /* A sarokkonzolok a lekerekített sarkon kívül, a befoglaló téglalap csúcsain ülnek. */
+  inset: -5px;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  --qm-corner: rgba(125, 211, 252, 0.6);
+  /* Állandó HUD-sarkok: négy L alakú konzol. */
+  background:
+    linear-gradient(var(--qm-corner), var(--qm-corner)) top left / 14px 1px,
+    linear-gradient(var(--qm-corner), var(--qm-corner)) top left / 1px 14px,
+    linear-gradient(var(--qm-corner), var(--qm-corner)) top right / 14px 1px,
+    linear-gradient(var(--qm-corner), var(--qm-corner)) top right / 1px 14px,
+    linear-gradient(var(--qm-corner), var(--qm-corner)) bottom left / 14px 1px,
+    linear-gradient(var(--qm-corner), var(--qm-corner)) bottom left / 1px 14px,
+    linear-gradient(var(--qm-corner), var(--qm-corner)) bottom right / 14px 1px,
+    linear-gradient(var(--qm-corner), var(--qm-corner)) bottom right / 1px 14px;
+  background-repeat: no-repeat;
+  opacity: 0.5;
+  transition: opacity 0.35s ease;
+}
+
+:is([data-boot='on'], [data-boot='done']):hover > .qm-hud-frame {
+  opacity: 1;
+}
+
+.qm-hud-frame::before,
+.qm-hud-frame::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: inherit;
+  opacity: 0;
+  border: 0 solid var(--qm-hud-line);
+}
+
+.qm-hud-frame::before {
+  border-top-width: 1px;
+  border-bottom-width: 1px;
+}
+
+.qm-hud-frame::after {
+  border-left-width: 1px;
+  border-right-width: 1px;
+}
+
+[data-boot='on'] > .qm-hud-frame {
+  animation: qm-boot-corners 700ms var(--qm-ease-out) var(--qm-boot-delay, 0ms) backwards;
+}
+
+[data-boot='on'] > .qm-hud-frame::before {
+  animation: qm-boot-hline 620ms var(--qm-ease-out) var(--qm-boot-delay, 0ms) both;
+}
+
+[data-boot='on'] > .qm-hud-frame::after {
+  animation: qm-boot-vline 620ms var(--qm-ease-out) calc(var(--qm-boot-delay, 0ms) + 90ms) both;
+}
+
+[data-boot='on'] {
+  animation: qm-boot-glass 760ms var(--qm-ease-out) calc(var(--qm-boot-delay, 0ms) + 160ms) backwards;
+}
+
+[data-boot='on'] > :not(.qm-hud-frame) {
+  animation: qm-boot-content 520ms var(--qm-ease-out) calc(var(--qm-boot-delay, 0ms) + 300ms) backwards;
+}
+
+@keyframes qm-boot-corners {
+  from {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(125, 211, 252, 0.9));
+  }
+}
+
+@keyframes qm-boot-hline {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  65% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes qm-boot-vline {
+  0% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  65% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes qm-boot-glass {
+  from {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: 0 0 0 rgba(56, 189, 248, 0);
+    backdrop-filter: blur(0) saturate(1);
+    -webkit-backdrop-filter: blur(0) saturate(1);
+  }
+  40% {
+    box-shadow: 0 0 34px rgba(56, 189, 248, 0.18);
+  }
+}
+
+@keyframes qm-boot-content {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(4px);
+  }
+}
+
+/* Takarékos szinten csak a tartalom úszik be (a szűrők elmaradnak). */
+:root[data-quality='eco'] [data-boot='on'] {
+  animation: none;
+}
+
+:root[data-quality='eco'] [data-boot='on'] > :not(.qm-hud-frame) {
+  animation-name: qm-boot-content-lite;
+}
+
+@keyframes qm-boot-content-lite {
+  from {
+    opacity: 0;
+  }
+}

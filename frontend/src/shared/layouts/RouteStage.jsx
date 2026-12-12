@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useScene } from '../../app/providers/SceneProvider.jsx';
+import { HudBootController } from '../effects/HudBootController.js';
 import { clusterForPath } from '../scene/routeClusters.js';
+import '../effects/HudBoot.css';
 import './RouteStage.css';
 
 /**
@@ -35,6 +37,12 @@ function RouteEmergence({ pathname, children }) {
     element.dataset.emerge = 'on';
     // A scene szándékosan nem függőség: csak a csatolás pillanatának helyzete számít.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A lap paneljei lépcsőzetesen „bootolnak” — a később (adattal) megjelenők is.
+  useEffect(() => {
+    const controller = new HudBootController(ref.current).start();
+    return () => controller.stop();
   }, []);
 
   return (
