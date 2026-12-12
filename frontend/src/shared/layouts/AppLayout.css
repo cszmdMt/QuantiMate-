@@ -122,15 +122,14 @@
   color: var(--accent);
 }
 
-.qm-app__link.active::after {
-  content: '';
+.qm-app__indicator {
   position: absolute;
   left: 12px;
   right: 12px;
   bottom: 2px;
   height: 1px;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
+  box-shadow: 0 0 8px var(--accent), 0 0 2px var(--accent);
 }
 
 .qm-app__mode {

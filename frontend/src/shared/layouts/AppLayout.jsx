@@ -6,6 +6,7 @@ import Disclaimer from '../components/Disclaimer.jsx';
 import VisualSettingsMenu from '../components/VisualSettingsMenu.jsx';
 import { useSystemHealth } from '../hooks/useSystemHealth.js';
 import '../components/PageHeader.css';
+import { VIEW_TRANSITION, transitionStyle } from '../transitions/viewTransitionNames.js';
 import RouteStage from './RouteStage.jsx';
 import './AppLayout.css';
 
@@ -44,7 +45,7 @@ export default function AppLayout({ overlay = null }) {
   return (
     <div className="qm-app">
       <header className="qm-app__bar">
-        <Link to={ROUTES.landing} className="qm-app__brand" aria-label="Vissza a kezdőoldalra">
+        <Link to={ROUTES.landing} viewTransition className="qm-app__brand" aria-label="Vissza a kezdőoldalra">
           <span className="qm-app__brand-mark" aria-hidden="true" />
           QUANTIMATE
         </Link>
@@ -53,8 +54,14 @@ export default function AppLayout({ overlay = null }) {
             <div key={group.id} className="qm-app__group" data-group={group.id}>
               {group.label && <span className="qm-app__group-label">{group.label}</span>}
               {group.items.map((item) => (
-                <NavLink key={item.to} to={item.to} className="qm-app__link" style={{ '--accent': item.accent }}>
-                  {item.label}
+                <NavLink key={item.to} to={item.to} viewTransition className="qm-app__link" style={{ '--accent': item.accent }}>
+                  {({ isActive }) => (
+                    <>
+                      {item.label}
+                      {/* Egyetlen jelző: oldalváltáskor átcsúszik az új menüpont alá. */}
+                      {isActive && <i className="qm-app__indicator" style={transitionStyle(VIEW_TRANSITION.navIndicator)} aria-hidden="true" />}
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>
