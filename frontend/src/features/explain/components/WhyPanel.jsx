@@ -9,10 +9,10 @@ const VERSION = 'V8.5';
  * tényezők; addig a közzétett modellválasztásokból levont valós tanulságok.
  */
 export default function WhyPanel({ ticker = 'NVDA' }) {
-  const { live, published } = useWhy(ticker);
+  const { live, published, applies } = useWhy(ticker);
   const drivers = live.data ? narrateDrivers(live.data) : null;
   const lessons =
-    published.status === 'success'
+    applies && published.status === 'success' && published.data
       ? published.data.bands.map((band) => narrateSelection(band, VERSION)).filter(Boolean)
       : [];
 
@@ -47,6 +47,13 @@ export default function WhyPanel({ ticker = 'NVDA' }) {
             magyarázat a magyarázó végpont elkészülte után jelenik meg itt.
           </p>
         </>
+      ) : !applies ? (
+        <p className="qm-why__note">
+          {ticker}-ra nem készült közzétett teszt, ezért itt nem mutatunk tanulságokat — az NVDA-ra kapott eredmények
+          más részvényre nem vihetők át. Tickerre szabott magyarázat a magyarázó végpont elkészülte után jelenik meg.
+        </p>
+      ) : published.status === 'error' ? (
+        <p className="qm-why__note">A közzétett modellválasztások most nem érhetők el.</p>
       ) : (
         <p className="qm-why__note">Betöltés…</p>
       )}
