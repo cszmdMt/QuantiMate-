@@ -5,6 +5,7 @@ import { useScene } from '../../../app/providers/SceneProvider.jsx';
 import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import { useUserMode } from '../../../app/providers/UserModeProvider.jsx';
 import { CommandRegistry } from '../../../core/commands/CommandRegistry.js';
+import { firstRunTour } from '../../tour/tourSteps.js';
 import { navigationCommands, settingsCommands, tickerCommands } from '../commands/paletteCommands.js';
 import './CommandPalette.css';
 
@@ -43,11 +44,12 @@ export default function CommandPalette() {
   const listId = useId();
 
   const go = useCallback((path) => navigate(path, { viewTransition: true }), [navigate]);
+  const restartTour = useCallback(() => window.setTimeout(() => firstRunTour.start(), 120), []);
   useEffect(() => registry.register('navigation', navigationCommands({ navigate: go, pathname })), [registry, go, pathname]);
   useEffect(() => registry.register('ticker', tickerCommands({ tickers, current: ticker, select })), [registry, tickers, ticker, select]);
   useEffect(
-    () => registry.register('settings', settingsCommands({ preference, setPreference, isExpert, toggleMode: toggle })),
-    [registry, preference, setPreference, isExpert, toggle],
+    () => registry.register('settings', settingsCommands({ preference, setPreference, isExpert, toggleMode: toggle, restartTour })),
+    [registry, preference, setPreference, isExpert, toggle, restartTour],
   );
 
   const version = useSyncExternalStore(

@@ -36,4 +36,12 @@ describe('paletta-parancsok', () => {
     commands[0].execute();
     expect(toggleMode).toHaveBeenCalledOnce();
   });
+
+  it('a bemutató újraindítása csak akkor parancs, ha a hívó megadja', () => {
+    const base = { preference: 'auto', setPreference: vi.fn(), isExpert: true, toggleMode: vi.fn() };
+    expect(settingsCommands(base).some((c) => c.id === 'tour:restart')).toBe(false);
+    const restartTour = vi.fn();
+    settingsCommands({ ...base, restartTour }).find((c) => c.id === 'tour:restart').execute();
+    expect(restartTour).toHaveBeenCalledOnce();
+  });
 });

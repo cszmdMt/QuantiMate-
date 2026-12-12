@@ -60,9 +60,10 @@ export function tickerCommands({ tickers, current, select }) {
 }
 
 /**
- * @param {{ preference: string, setPreference: (p: string) => void, isExpert: boolean, toggleMode: () => void }} deps
+ * @param {{ preference: string, setPreference: (p: string) => void, isExpert: boolean, toggleMode: () => void,
+ *           restartTour?: () => void }} deps
  */
-export function settingsCommands({ preference, setPreference, isExpert, toggleMode }) {
+export function settingsCommands({ preference, setPreference, isExpert, toggleMode, restartTour = null }) {
   const quality = ['auto', ...QUALITY_ORDER].map(
     (value) =>
       new Command({
@@ -81,5 +82,16 @@ export function settingsCommands({ preference, setPreference, isExpert, toggleMo
     keywords: ['mód', 'kezdő', 'haladó', 'expert', 'beginner'],
     run: toggleMode,
   });
-  return [mode, ...quality];
+  const tour = restartTour
+    ? [
+        new Command({
+          id: 'tour:restart',
+          title: 'Bemutató újraindítása',
+          section: PALETTE_SECTIONS.settings,
+          keywords: ['tour', 'súgó', 'segítség', 'körút', 'help'],
+          run: restartTour,
+        }),
+      ]
+    : [];
+  return [mode, ...tour, ...quality];
 }
