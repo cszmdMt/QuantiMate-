@@ -91,6 +91,18 @@ powercfg /setactive SCHEME_CURRENT
 
 Ébresztés nélkül sincs adatvesztés: a kihagyott futást a feladat bekapcsoláskor pótolja.
 
+## Telepítés
+
+| Mit futtatsz | Parancs |
+|---|---|
+| csak a webes API | `python -m pip install -r backend/requirements-web.txt` |
+| a napi feladatot is (ütemező) | `python -m pip install -r backend/requirements-daily.txt` |
+
+A napi feladat a kutatási magot (adatletöltés, HMM, LightGBM) és a `python-dotenv`-et is
+használja, ezért a „csak web” telepítés mellett elbukna. Az őrteszt
+(`tests/unit/test_requirements_coverage.py`) elbukik, ha új import kerül a kódba függőség nélkül,
+vagy ha a webes rétegbe nehéz csomag szivárog.
+
 ## 1. szint: kiegészítések a legfrissebb előrejelzéshez
 
 Minden futás végén a legfrissebb előrejelzés egy külön, láncba fűzött `enrichment`

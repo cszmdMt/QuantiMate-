@@ -1,5 +1,8 @@
 # QuantiMate webalkalmazás (backend) — a kutatási mag (requirements.txt) mellé
 # Telepítés:  python -m pip install -r backend/requirements-web.txt
+# Ez a webes API-hoz elég. A napi előrejelző feladathoz a teljes készlet kell:
+#   python -m pip install -r backend/requirements-daily.txt
+# (tests/unit/test_requirements_coverage.py őrzi, hogy ez így is maradjon)
 fastapi==0.115.6
 uvicorn==0.34.0
 pydantic-settings==2.7.1
