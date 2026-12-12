@@ -3,6 +3,7 @@ import { useTicker } from '../../app/providers/TickerProvider.jsx';
 import { useUserMode } from '../../app/providers/UserModeProvider.jsx';
 import { ROUTES } from '../../app/routes.js';
 import Disclaimer from '../components/Disclaimer.jsx';
+import SoundToggle from '../components/SoundToggle.jsx';
 import VisualSettingsMenu from '../components/VisualSettingsMenu.jsx';
 import { usePointerEffects } from '../hooks/usePointerEffects.js';
 import { useSystemHealth } from '../hooks/useSystemHealth.js';
@@ -92,7 +93,9 @@ export default function AppLayout({ overlay = null }) {
           <span data-active={!isExpert}>KEZDŐ</span>
           <span data-active={isExpert}>HALADÓ</span>
         </button>
-        <VisualSettingsMenu />
+        <VisualSettingsMenu>
+          <SoundToggle />
+        </VisualSettingsMenu>
         <span className="qm-app__api" data-status={status} role="status">
           <i aria-hidden="true" />
           {API_LABEL[status]}
