@@ -18,7 +18,10 @@ def test_finished_session_is_kept():
 
 
 def test_task_definition_catches_up_and_wakes(tmp_path):
-    xml = task_xml(tmp_path / "python.exe", tmp_path, "23:00")
+    xml = task_xml(tmp_path / "python.exe", tmp_path, "23:00", user="GEP\\teszt")
+    # saját felhasználó, korlátozott jog → rendszergazda nélkül regisztrálható
+    assert xml.count("<UserId>GEP\\teszt</UserId>") == 2
+    assert "<RunLevel>LeastPrivilege</RunLevel>" in xml
     assert "<StartWhenAvailable>true</StartWhenAvailable>" in xml
     assert "<WakeToRun>true</WakeToRun>" in xml
     assert "app.infrastructure.workers.daily_job" in xml
