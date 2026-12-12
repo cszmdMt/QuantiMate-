@@ -28,7 +28,13 @@ class Settings(BaseSettings):
     storage_dir: Path = REPO_ROOT / "storage"
     quantimate_dir: Path = REPO_ROOT / "quantimate"
     database_file: Path | None = None  # alapértelmezés: storage_dir / db / quantimate.sqlite
+    ledger_dir: Path | None = None  # alapértelmezés: storage_dir / ledger
+    tickers: list[str] = Field(default_factory=lambda: ["NVDA"])
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+
+    @property
+    def ledger_path(self) -> Path:
+        return self.ledger_dir or self.storage_dir / "ledger"
 
     @property
     def database_path(self) -> Path:

@@ -1,0 +1,100 @@
+"""Napi előrejelző feladat (parancssor) — a Feladatütemező ezt hívja.
+
+Használat a `backend/` mappából:
+    ..\\.venv\\Scripts\\python -m app.infrastructure.workers.daily_job            # napi futás
+    ..\\.venv\\Scripts\\python -m app.infrastructure.workers.daily_job --backfill-days 250
+    ..\\.venv\\Scripts\\python -m app.infrastructure.workers.daily_job --dry-run  # semmit nem ír
+
+Minden futás önjavító: a kimaradt napokat pótolja, a lezárt célnapokat
+visszaméri. Egyszerre csak egy példány futhat (zárolófájl).
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import shutil
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app.application.services.daily_workflow import DailyWorkflow
+from app.domain.exceptions import DomainError
+from app.infrastructure.config.settings import get_settings
+from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLedger
+from app.infrastructure.quantimate.market_data_adapter import QuantimateDailyBars
+
+LOCK_STALE_SECONDS = 2 * 60 * 60
+
+logger = logging.getLogger("quantimate.daily")
+
+
+@contextmanager
+def single_instance(lock_file: Path):
+    lock_file.parent.mkdir(parents=True, exist_ok=True)
+    if lock_file.exists() and time.time() - lock_file.stat().st_mtime > LOCK_STALE_SECONDS:
+        lock_file.unlink()  # beragadt zár egy megszakadt futásból
+    try:
+        descriptor = os.open(lock_file, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        raise SystemExit("Egy másik napi futás már folyamatban van — kilépés.") from None
+    try:
+        os.write(descriptor, str(os.getpid()).encode())
+        yield
+    finally:
+        os.close(descriptor)
+        lock_file.unlink(missing_ok=True)
+
+
+def configure_logging(log_dir: Path) -> None:
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_file = log_dir / f"daily_{datetime.now():%Y-%m}.log"
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        handlers=[logging.FileHandler(log_file, encoding="utf-8"), logging.StreamHandler(sys.stdout)],
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    settings = get_settings()
+    parser = argparse.ArgumentParser(description="QuantiMate napi (0. szintű) előrejelzés.")
+    parser.add_argument("--ticker", action="append", help="ticker (többször is megadható); alapból a beállításokból")
+    parser.add_argument("--backfill-days", type=int, default=0, help="üres naplónál ennyi napot tölt fel visszamenőleg")
+    parser.add_argument("--dry-run", action="store_true", help="ideiglenes másolaton fut, a valódi naplót nem módosítja")
+    args = parser.parse_args(argv)
+
+    configure_logging(settings.storage_dir / "job_logs")
+    provider = QuantimateDailyBars(settings.data_dir)
+    tickers = args.ticker or settings.tickers
+    exit_code = 0
+
+    with single_instance(settings.storage_dir / "job_logs" / "daily.lock"):
+        for ticker in tickers:
+            ledger_file = settings.ledger_path / f"{ticker.upper()}.jsonl"
+            target = ledger_file
+            scratch = None
+            if args.dry_run:
+                scratch = Path(tempfile.mkdtemp(prefix="qm_dry_"))
+                target = scratch / ledger_file.name
+                if ledger_file.exists():
+                    shutil.copy2(ledger_file, target)
+            try:
+                report = DailyWorkflow(provider, JsonlForecastLedger(target)).run(ticker.upper(), backfill_days=args.backfill_days)
+                logger.info("%s%s", "[DRY-RUN] " if args.dry_run else "", report.summary())
+            except (DomainError, ConnectionError, ValueError) as error:
+                logger.error("%s: a napi futás nem sikerült: %s", ticker, error)
+                exit_code = 1
+            finally:
+                if scratch:
+                    shutil.rmtree(scratch, ignore_errors=True)
+    logger.info("Kész (%s).", datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    return exit_code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
