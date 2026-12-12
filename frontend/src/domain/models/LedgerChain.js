@@ -4,10 +4,20 @@
  */
 import { coverageSeverity, psiSeverity } from '../policies/RiskSeverityPolicy.js';
 
+export const ENTRY_MODES = Object.freeze({
+  live: { label: 'élő', description: 'a következő nyitás előtt rögzítve' },
+  catchup: { label: 'pótolt', description: 'kimaradt nap utólagos pótlása' },
+  backfill: { label: 'visszamenőleges', description: 'kezdeti feltöltés — nem számít élő teljesítménynek' },
+});
+
 export class LedgerEntry {
-  constructor({ timestamp, ticker, targetDate, median, lower, upper, realized, hash, prevHash }) {
-    Object.assign(this, { timestamp, ticker, targetDate, median, lower, upper, realized, hash, prevHash });
+  constructor({ timestamp, ticker, mode, originDate, targetDate, median, lower, upper, nominal, realized, hash, prevHash }) {
+    Object.assign(this, { timestamp, ticker, mode, originDate, targetDate, median, lower, upper, nominal, realized, hash, prevHash });
     Object.freeze(this);
+  }
+
+  get modeLabel() {
+    return ENTRY_MODES[this.mode]?.label ?? this.mode ?? '—';
   }
 
   get isRealized() {
@@ -22,9 +32,20 @@ export class LedgerEntry {
 }
 
 export class LedgerChain {
-  constructor({ integrity, coverage, drift, entries }) {
-    Object.assign(this, { integrity, coverage, drift, entries });
+  constructor({ integrity, coverage, coverageRetro = null, drift, entries }) {
+    Object.assign(this, { integrity, coverage, coverageRetro, drift, entries });
     Object.freeze(this);
+  }
+
+  /** Van-e már élő (előre rögzített) visszamérés — csak ez bizonyít valódi teljesítményt. */
+  get hasLiveCoverage() {
+    return Boolean(this.coverage && this.coverage.realized > 0);
+  }
+
+  /** A legutóbbi visszamért 1 napos előrejelzés kilépett-e a sávból. */
+  get lastBandBreach() {
+    const last = [...this.entries].reverse().find((entry) => entry.isRealized);
+    return last ? !last.insideBand : null;
   }
 
   get isIntact() {

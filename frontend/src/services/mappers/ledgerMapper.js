@@ -5,13 +5,25 @@ import { LedgerChain, LedgerEntry } from '../../domain/models/LedgerChain.js';
  * API-szerződés — `GET /api/v1/ledger/status`:
  * {
  *   "chain": {"valid": true, "records": 0, "broken_at": null, "reason": null},
- *   "coverage": {"nominal": 0.85, "realized": 0, "coverage": 0.0, "ci": [0.0, 0.0]} | null,
+ *   "coverage": {"nominal": 0.9, "realized": 0, "coverage": 0.0, "ci": [0.0, 0.0]} | null,   // csak élő
+ *   "coverage_retro": {…} | null,                                                           // pótolt + visszamenőleges
  *   "drift": {"psi": 0.0, "cusum": [0.0], "alarm_at": null, "threshold": 0.0} | null,
- *   "entries": [{"timestamp": "…", "ticker": "NVDA", "target_date": "…", "median": 0.0,
- *                "lo85": 0.0, "hi85": 0.0, "realized": null, "hash": "…", "prev_hash": "…"}]
+ *   "entries": [{"timestamp": "…", "ticker": "NVDA", "mode": "live|catchup|backfill", "origin_date": "…",
+ *                "target_date": "…", "median": 0.0, "lower": 0.0, "upper": 0.0, "nominal": 0.9,
+ *                "realized": null, "hash": "…", "prev_hash": "…"}]
  * }
- * A mezők a quantimate `live_ledger` (verify_chain, monthly_report, psi, cusum) kimenetét követik.
+ * A lánc a quantimate `live_ledger` algoritmusát követi (kanonikus JSON → SHA-256).
  */
+const toCoverage = (coverage) =>
+  coverage
+    ? Object.freeze({
+        nominal: coverage.nominal ?? 0.9,
+        realized: coverage.realized ?? 0,
+        rate: coverage.coverage ?? null,
+        ci: Array.isArray(coverage.ci) ? coverage.ci : null,
+      })
+    : null;
+
 export function toLedgerChain(json) {
   if (!json?.chain) throw new ValidationError('Hibás ledger válasz.');
   const { chain, coverage, drift } = json;
@@ -22,14 +34,8 @@ export function toLedgerChain(json) {
       brokenAt: chain.broken_at ?? null,
       reason: chain.reason ?? null,
     }),
-    coverage: coverage
-      ? Object.freeze({
-          nominal: coverage.nominal ?? 0.85,
-          realized: coverage.realized ?? 0,
-          rate: coverage.coverage ?? null,
-          ci: Array.isArray(coverage.ci) ? coverage.ci : null,
-        })
-      : null,
+    coverage: toCoverage(coverage),
+    coverageRetro: toCoverage(json.coverage_retro),
     drift: drift
       ? Object.freeze({
           psi: drift.psi,
@@ -43,10 +49,13 @@ export function toLedgerChain(json) {
         new LedgerEntry({
           timestamp: entry.timestamp,
           ticker: entry.ticker,
+          mode: entry.mode ?? null,
+          originDate: entry.origin_date ?? null,
           targetDate: entry.target_date,
           median: entry.median,
-          lower: entry.lo85,
-          upper: entry.hi85,
+          lower: entry.lower ?? entry.lo85,
+          upper: entry.upper ?? entry.hi85,
+          nominal: entry.nominal ?? 0.85,
           realized: entry.realized,
           hash: entry.hash,
           prevHash: entry.prev_hash,

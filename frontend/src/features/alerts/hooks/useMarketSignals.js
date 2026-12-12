@@ -21,7 +21,7 @@ export function useMarketSignals(ticker = 'NVDA', refreshKey = 0) {
         earnings: b?.nextEarnings ?? null,
         volatility: b?.volatility?.daily ?? null,
         driftAlarm: l ? l.psiSeverity === 'alert' || l.hasCusumAlarm : null,
-        bandBreach: null, // napi záróár + előző napi sáv kell hozzá — az élő napló adja majd
+        bandBreach: l ? l.lastBandBreach : null,
       },
       sources: { briefing: Boolean(b), ledger: Boolean(l) },
     };

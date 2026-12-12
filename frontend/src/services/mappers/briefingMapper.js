@@ -18,6 +18,7 @@ export function toMarketBriefing(json) {
     asOf: json.as_of,
     lastClose: json.last_close,
     modelVersion: json.model_version,
+    mode: json.mode ?? null,
     regime: json.regime ? Object.freeze({ state: json.regime.state, probability: json.regime.probability, previous: json.regime.previous }) : null,
     volatility: json.volatility ? Object.freeze({ daily: json.volatility.daily, vsTypical: json.volatility.vs_typical }) : null,
     horizons: json.horizons

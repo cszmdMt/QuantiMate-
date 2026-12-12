@@ -14,8 +14,8 @@ export class BriefingHorizon {
 }
 
 export class MarketBriefing {
-  constructor({ ticker, asOf, lastClose, modelVersion, regime, volatility, horizons, events }) {
-    Object.assign(this, { ticker, asOf, lastClose, modelVersion, regime, volatility, horizons, events });
+  constructor({ ticker, asOf, lastClose, modelVersion, mode = null, regime, volatility, horizons, events }) {
+    Object.assign(this, { ticker, asOf, lastClose, modelVersion, mode, regime, volatility, horizons, events });
     Object.freeze(this);
   }
 

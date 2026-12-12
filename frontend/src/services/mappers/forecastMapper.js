@@ -39,6 +39,7 @@ export function toForecastModel(json) {
     originDate: json.origin_date,
     originPrice: json.origin_price,
     modelVersion: json.model_version,
+    mode: json.mode ?? null,
     horizons: json.horizons
       .map(
         (horizon) =>

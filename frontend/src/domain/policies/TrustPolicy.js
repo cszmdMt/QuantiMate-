@@ -66,7 +66,18 @@ export function assessTrust({ calibration, version = 'V8.5', ledger = null }) {
     return { level: 'low', ...TRUST_LEVELS.low, reasons };
   }
 
-  const coverageTone = ledger.coverageSeverity;
+  if (!ledger.hasLiveCoverage) {
+    if (level === 'high') level = 'medium';
+    const retro = ledger.coverageRetro;
+    reasons.push({
+      tone: 'watch',
+      text: retro
+        ? `Élő visszamérés még nincs. Visszamenőleg a sáv ${pct(retro.rate)}-ban talált (${retro.realized} nap) — ez biztató, de nem élő bizonyíték.`
+        : 'Élő visszamérés még nincs — néhány kereskedési nap után jelenik meg.',
+    });
+  }
+
+  const coverageTone = ledger.hasLiveCoverage ? ledger.coverageSeverity : 'unknown';
   if (coverageTone === 'alert') {
     level = 'low';
     reasons.push({ tone: 'alert', text: `Élesben a sáv lefedettsége eltér a vállalttól (${pct(ledger.coverage.rate)}).` });

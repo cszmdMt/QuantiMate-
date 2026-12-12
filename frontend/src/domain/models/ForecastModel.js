@@ -34,8 +34,8 @@ export class HorizonForecast {
 }
 
 export class ForecastModel {
-  constructor({ ticker, originDate, originPrice, modelVersion, horizons }) {
-    Object.assign(this, { ticker, originDate, originPrice, modelVersion, horizons });
+  constructor({ ticker, originDate, originPrice, modelVersion, mode = null, horizons }) {
+    Object.assign(this, { ticker, originDate, originPrice, modelVersion, mode, horizons });
     Object.freeze(this);
   }
 
