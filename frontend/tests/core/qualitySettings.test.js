@@ -72,3 +72,15 @@ describe('QualitySettings', () => {
     expect(handler).toHaveBeenCalledWith(expect.objectContaining({ reason: 'motion' }));
   });
 });
+
+describe('QualitySettings pillanatkép', () => {
+  it('a profil változásig ugyanaz a példány, a verzió minden változáskor nő', () => {
+    const storage = new SafeStorage(null);
+    const s = new QualitySettings({ storage, detectTier: () => 'ultra', reducedMotion: true });
+    expect(s.profile).toBe(s.profile);
+    const before = s.version;
+    s.setPreference('ultra');
+    expect(s.version).toBe(before + 1);
+    expect(s.profile.warp).toBe(false);
+  });
+});

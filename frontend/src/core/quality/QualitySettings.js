@@ -20,6 +20,8 @@ export class QualitySettings {
   #reducedMotion;
   #preference;
   #autoTier;
+  #profile;
+  #version = 0;
   #events = new EventBus();
 
   /**
@@ -33,6 +35,7 @@ export class QualitySettings {
     const stored = storage.get(STORAGE_KEY, AUTO);
     this.#preference = stored === AUTO || isQualityTier(stored) ? stored : AUTO;
     this.#autoTier = this.#detected;
+    this.#profile = this.#resolveProfile();
   }
 
   /** `auto` vagy a kézzel választott szint. */
@@ -54,8 +57,17 @@ export class QualitySettings {
     return this.#reducedMotion;
   }
 
-  /** Az érvényes profil, a csökkentett mozgás figyelembevételével. */
+  /** Az érvényes profil, a csökkentett mozgás figyelembevételével (változásig ugyanaz a példány). */
   get profile() {
+    return this.#profile;
+  }
+
+  /** Minden változáskor nő — külső tárolók (pl. React) pillanatkép-azonosítója. */
+  get version() {
+    return this.#version;
+  }
+
+  #resolveProfile() {
     const base = qualityProfile(this.tier);
     return this.#reducedMotion ? withReducedMotion(base) : base;
   }
@@ -97,6 +109,8 @@ export class QualitySettings {
   }
 
   #publish(previousTier, reason) {
+    this.#profile = this.#resolveProfile();
+    this.#version += 1;
     this.#events.publish('change', {
       profile: this.profile,
       tier: this.tier,
