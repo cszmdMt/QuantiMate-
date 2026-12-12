@@ -7,6 +7,7 @@ Használat a `backend/` mappából:
 from __future__ import annotations
 
 import argparse
+import json
 
 from app.application.use_cases.read_daily_forecast import DailyForecastQueries
 from app.domain.exceptions import DomainError
@@ -69,7 +70,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="A napi előrejelzési napló állapota.")
     parser.add_argument("--ticker", default=settings.tickers[0])
     args = parser.parse_args(argv)
-    queries = DailyForecastQueries(lambda t: JsonlForecastLedger(settings.ledger_path / f"{t}.jsonl"), settings.tickers)
+    def model_meta(ticker: str) -> dict | None:
+        path = settings.storage_dir / "models" / f"{ticker}_vol_lgbm.json"
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    queries = DailyForecastQueries(
+        lambda t: JsonlForecastLedger(settings.ledger_path / f"{t}.jsonl"), settings.tickers, model_meta_for=model_meta
+    )
     try:
         print(render(queries, args.ticker.upper()))
     except DomainError as error:
