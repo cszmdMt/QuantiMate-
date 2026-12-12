@@ -75,13 +75,27 @@ def record_alerts(settings) -> list[dict]:
     return created
 
 
-def write_heartbeat(path: Path, ok: bool, results: dict[str, str]) -> None:
-    """Életjel: mikor futott utoljára a napi feladat és sikeres volt-e (a health végpont olvassa)."""
+def write_heartbeat(path: Path, ok: bool, results: dict[str, str], failed: set[str] | None = None) -> None:
+    """Életjel a health végpontnak: tickerenként, mikor futott utoljára és sikeres volt-e.
+
+    A korábbi tickerek bejegyzései megmaradnak: egy kézi, egytickeres futás nem írja felül
+    a többi ticker esti eredményét.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "ok": ok, "results": results}
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    failed = {t.upper() for t in (failed or set())}
+    try:
+        previous = json.loads(path.read_text(encoding="utf-8")).get("tickers", {})
+    except (OSError, ValueError, AttributeError):
+        previous = {}
+    tickers = dict(previous)
+    for ticker, summary in results.items():
+        tickers[ticker.upper()] = {"finished_at": now, "ok": ticker.upper() not in failed, "summary": summary}
+    payload = {"finished_at": now, "ok": ok, "results": results, "tickers": tickers}
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     temp.replace(path)
+
 
 logger = logging.getLogger("quantimate.daily")
 
@@ -136,6 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     exit_code = 0
 
     results: dict[str, str] = {}
+    failed: set[str] = set()
     with single_instance(settings.storage_dir / "job_logs" / "daily.lock"):
         for ticker in tickers:
             ledger_file = settings.ledger_path / f"{ticker.upper()}.jsonl"
@@ -154,13 +169,16 @@ def main(argv: list[str] | None = None) -> int:
             except (DomainError, ConnectionError, ValueError) as error:
                 logger.error("%s: a napi futás nem sikerült: %s", ticker, error)
                 results[ticker.upper()] = f"HIBA: {error}"
+                failed.add(ticker.upper())
                 exit_code = 1
             finally:
                 if scratch:
                     shutil.rmtree(scratch, ignore_errors=True)
     if not args.dry_run:
         record_alerts(settings)
-        write_heartbeat(settings.storage_dir / "job_logs" / HEARTBEAT_FILE, ok=exit_code == 0, results=results)
+        write_heartbeat(
+            settings.storage_dir / "job_logs" / HEARTBEAT_FILE, ok=exit_code == 0, results=results, failed=failed
+        )
     logger.info("Kész (%s).", datetime.now(timezone.utc).isoformat(timespec="seconds"))
     return exit_code
 
