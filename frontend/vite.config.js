@@ -13,6 +13,9 @@ export default defineConfig({
     proxy: {
       '/api': { target: API_TARGET, changeOrigin: true },
     },
+    // A fájlokat csak a teljes kiírás után dolgozza fel — különben a félig megírt
+    // (üres) modul kerülhet a gyorsítótárba, és fehér oldalt ad, amíg újra nem indul.
+    watch: { awaitWriteFinish: { stabilityThreshold: 250, pollInterval: 50 } },
   },
   build: {
     target: 'es2020',
