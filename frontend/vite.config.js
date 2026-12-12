@@ -17,6 +17,11 @@ export default defineConfig({
     // (üres) modul kerülhet a gyorsítótárba, és fehér oldalt ad, amíg újra nem indul.
     watch: { awaitWriteFinish: { stabilityThreshold: 250, pollInterval: 50 } },
   },
+  // Tiszta JS rétegek (domain, services) tesztjei — böngésző nélkül, Node-ban.
+  test: {
+    environment: 'node',
+    include: ['tests/**/*.test.js'],
+  },
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1200,
