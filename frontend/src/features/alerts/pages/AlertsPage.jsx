@@ -1,24 +1,32 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useServices } from '../../../app/providers/ServiceProvider.jsx';
 import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
-import { ALERT_KINDS, evaluateAlerts } from '../../../domain/models/AlertRule.js';
+import { ALERT_KINDS } from '../../../domain/models/AlertRule.js';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import { useAsync } from '../../../shared/hooks/useAsync.js';
 import { useBrowserNotifications } from '../hooks/useBrowserNotifications.js';
-import { useMarketSignals } from '../hooks/useMarketSignals.js';
 import '../../tools/pages/RiskToolsPage.css';
 import '../../journal/pages/JournalPage.css';
 import './AlertsPage.css';
 
 const STATUS_TEXT = { triggered: 'JELEZ', quiet: 'CSENDES', no_data: 'NINCS ADAT', disabled: 'KI' };
 
+/** Ajánlott kiinduló szabályok — mind a napi napló valós jeleiből dolgozik. */
+const PRESETS = [
+  { kind: 'regime_change', threshold: '', channel: 'browser', why: 'kisebb pozíció turbulens piacon' },
+  { kind: 'earnings_soon', threshold: '7', channel: 'browser', why: 'a jelentés körüli nagy kilengés előtt' },
+  { kind: 'drift_alarm', threshold: '', channel: 'in_app', why: 'amikor a modell kevésbé megbízható' },
+  { kind: 'band_breach', threshold: '', channel: 'in_app', why: 'szokatlan napi mozgás után' },
+];
+
 /** Figyelőlista és értesítések: a felhasználó dönti el, mire figyeljen a rendszer. */
 export default function AlertsPage() {
   const { alerts } = useServices();
   const [version, setVersion] = useState(0);
   const rules = useAsync((signal) => alerts.listRules({ signal }), [alerts, version]);
-  const { signals, sources } = useMarketSignals('NVDA', version);
+  const evaluation = useAsync((signal) => alerts.evaluate({ signal }).catch(() => null), [alerts, version]);
+  const events = useAsync((signal) => alerts.events(15, { signal }).catch(() => []), [alerts, version]);
   const browser = useBrowserNotifications();
   const [draft, setDraft] = useState({ kind: 'regime_change', ticker: 'NVDA', threshold: '', channel: 'in_app' });
   const [error, setError] = useState(null);
@@ -38,7 +46,18 @@ export default function AlertsPage() {
     }
   }, []);
 
-  const evaluated = useMemo(() => (rules.data ? evaluateAlerts(rules.data, signals) : []), [rules.data, signals]);
+  // A szerver kiértékelése az igazság; ha (még) nem érhető el, a szabályok „nincs adat” állapotban látszanak.
+  const evaluated = useMemo(() => {
+    if (!rules.data) return [];
+    const byId = new Map((evaluation.data ?? []).map((item) => [item.rule.id, item]));
+    return rules.data.map(
+      (rule) => byId.get(rule.id) ?? { rule, status: rule.enabled ? 'no_data' : 'disabled', message: 'A kiértékelés most nem érhető el.' },
+    );
+  }, [rules.data, evaluation.data]);
+  const asOf = evaluation.data?.find((item) => item.asOf)?.asOf ?? null;
+  const missingPresets = PRESETS.filter(
+    (preset) => !(rules.data ?? []).some((rule) => rule.kind === preset.kind && rule.ticker === 'NVDA'),
+  );
   const spec = ALERT_KINDS[draft.kind].threshold;
 
   return (
@@ -48,6 +67,31 @@ export default function AlertsPage() {
         title="Értesíts, ha…"
         description="Válaszd ki, milyen helyzetekben szóljon a rendszer. Csak valós jelre értesít — ha egy adatforrás még nem él, azt őszintén jelzi."
       />
+
+      {rules.status === 'success' && missingPresets.length > 0 && (
+        <section className="qm-tool">
+          <header className="qm-tool__header">
+            <h2>Ajánlott szabályok</h2>
+            <p>Egy kattintással felveheted őket; a napi futás esténként kiértékeli és naplózza, ami jelez.</p>
+          </header>
+          <ul className="qm-alert-presets">
+            {missingPresets.map((preset) => (
+              <li key={preset.kind}>
+                <button
+                  type="button"
+                  className="qm-alert-kind"
+                  disabled={busy}
+                  onClick={() => run(() => alerts.create({ kind: preset.kind, ticker: 'NVDA', threshold: preset.threshold, channel: preset.channel }))}
+                >
+                  + {ALERT_KINDS[preset.kind].label}
+                  {preset.threshold && ` (${preset.threshold} ${ALERT_KINDS[preset.kind].threshold?.unit ?? ''})`}
+                </button>
+                <span>{preset.why}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <form
         className="qm-tool"
@@ -129,8 +173,11 @@ export default function AlertsPage() {
         <header className="qm-tool__header">
           <h2>Szabályaim</h2>
           <p>
-            Adatforrások: napi összefoglaló {sources.briefing ? '· él' : '· még nem él'} · élő napló{' '}
-            {sources.ledger ? '· él' : '· még nem él'}
+            {evaluation.data === null
+              ? 'A szerveroldali kiértékelés most nem érhető el.'
+              : asOf
+                ? `Kiértékelve a ${asOf}-i záróár utáni napi napló alapján.`
+                : 'Még nincs napi napló a kiértékeléshez.'}
           </p>
         </header>
         {rules.status === 'error' ? (
@@ -156,6 +203,30 @@ export default function AlertsPage() {
                 <button type="button" className="qm-link-button" disabled={busy} onClick={() => run(() => alerts.remove(rule.id))}>
                   törlés
                 </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="qm-tool">
+        <header className="qm-tool__header">
+          <h2>Riasztási napló</h2>
+          <p>Amit a napi futás rögzített — szabályonként és naponként legfeljebb egy bejegyzés.</p>
+        </header>
+        {(events.data ?? []).length === 0 ? (
+          <p className="qm-journal__empty">Még nem jelzett egyetlen szabály sem.</p>
+        ) : (
+          <ul className="qm-alert-list">
+            {events.data.map((event) => (
+              <li key={event.id} className="qm-alert-item" data-status="triggered">
+                <span className="qm-alert-item__status">{event.asOf}</span>
+                <div className="qm-alert-item__body">
+                  <strong>
+                    {event.label} · {event.ticker}
+                  </strong>
+                  <span>{event.message}</span>
+                </div>
               </li>
             ))}
           </ul>
