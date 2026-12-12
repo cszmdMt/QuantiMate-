@@ -1,4 +1,4 @@
-; Inno Setup-szkript a QuantiMate Windows-telepítőjéhez.
+﻿; Inno Setup-szkript a QuantiMate Windows-telepítőjéhez.
 ; Fordítás: python packaging/build_release.py  (ez adja át az AppVersion értékét)
 
 #ifndef AppVersion
