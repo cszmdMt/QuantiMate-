@@ -191,6 +191,9 @@ class DailyForecastQueries:
         alarm_recent = alarm_at is not None and alarm_at >= len(cusum) - CUSUM_RECENT
 
         realized_by_hash = {r["prediction_hash"]: r for r in one_day}
+        # A bejegyzés helye a teljes láncban (0-tól, mint a `broken_at`): a felület így
+        # pontosan meg tudja mutatni, melyik blokknál szakad meg a lánc.
+        position = {r.get("hash"): i for i, r in enumerate(ledger.read())}
         entries = []
         for p in sorted(predictions, key=lambda r: r["origin_date"])[-ENTRY_LIMIT:]:
             h1 = next(h for h in p["horizons"] if h["horizon"] == 1)
@@ -209,6 +212,7 @@ class DailyForecastQueries:
                     "realized": _price(p["origin_close"], realized["realized_log_return"]) if realized else None,
                     "hash": p["hash"],
                     "prev_hash": p["prev_hash"],
+                    "record": position.get(p["hash"]),
                 }
             )
 

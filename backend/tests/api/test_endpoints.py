@@ -165,6 +165,9 @@ def test_daily_endpoints_serve_the_ledger(client, tmp_path):
     assert status["coverage"] is None  # élő visszamérés még nincs — a backfill nem számít élőnek
     assert status["coverage_retro"]["realized"] > 0
     assert status["entries"][-1]["mode"] == "live" and status["entries"][0]["mode"] == "backfill"
+    records = [entry["record"] for entry in status["entries"]]
+    assert records == sorted(records) and len(set(records)) == len(records)
+    assert 0 <= records[0] and records[-1] < status["chain"]["records"]
 
     health = {c["id"]: c["state"] for c in client.get("/api/v1/health").json()["components"]}
     assert "daily_forecast" in health
