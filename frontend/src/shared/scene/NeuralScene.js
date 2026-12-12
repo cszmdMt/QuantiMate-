@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { EventBus } from '../../core/events/EventBus.js';
+import { NEUTRAL_MOOD, blendMood } from '../../domain/policies/SceneMood.js';
 import { BoostingForest } from './BoostingForest.js';
 import { CameraDirector } from './CameraDirector.js';
 import { CoreSingularity } from './CoreSingularity.js';
@@ -81,6 +82,8 @@ export class NeuralScene {
     this.frameBudget = { pending: 0 };
     this.warp = new WarpDirector();
     this.baseGrain = 0;
+    this.mood = { ...NEUTRAL_MOOD };
+    this.moodTarget = NEUTRAL_MOOD;
 
     this.#createRenderer();
     this.#createScene();
@@ -518,6 +521,15 @@ export class NeuralScene {
   }
 
   /**
+   * A háttér hangulata (lásd `SceneMood`): a jelenet lassan átúszik az új
+   * tempóra, ragyogásra és szemcsére. Csökkentett mozgásnál a tempó nem nő.
+   * @param {{ tempo: number, glow: number, grain: number, unrest: number, tone: string }} mood
+   */
+  setMood(mood) {
+    this.moodTarget = this.reducedMotion ? { ...mood, tempo: Math.min(1, mood.tempo) } : mood;
+  }
+
+  /**
    * Fojtás: amíg egy lap saját 3D adatnézete látszik, a háttér a profil szerinti
    * alacsonyabb képkockasebességgel renderel, hogy a GPU-t ne terhelje kétszer.
    * Több adatnézet is kérheti egyszerre (számláló); a visszaadott függvény engedi el.
@@ -610,7 +622,8 @@ export class NeuralScene {
 
     if (!this.paused) {
       // Az alkalmazás belső oldalain a háttér nyugodtabb tempóban él.
-      const timeScale = this.mode === 'ambient' ? 0.6 : 1;
+      this.mood = blendMood(this.mood, this.moodTarget, 1 - Math.exp(-dt * 0.8));
+      const timeScale = (this.mode === 'ambient' ? 0.6 : 1) * this.mood.tempo;
       this.time += dt * timeScale;
       const attention = this.coreAttention ? 0.35 : 0;
       this.flare += (attention - this.flare) * (1 - Math.exp(-dt * (this.flare > attention ? 1.6 : 4)));
@@ -633,7 +646,8 @@ export class NeuralScene {
     this.#applyViewShift(dt);
     this.director.update(dt);
     if (this.mode === 'landing') this.#updateHoverFromPointer();
-    this.bloom.strength = this.quality.bloomStrength + this.flare * 0.32;
+    this.bloom.strength = this.quality.bloomStrength + this.flare * 0.32 + this.mood.glow;
+    this.warp.setGrain(this.baseGrain + this.mood.grain);
     const warp = this.warp.update(dt);
     this.warpPass.setState({ ...warp, time: this.time, aspect: this.camera.aspect });
 
