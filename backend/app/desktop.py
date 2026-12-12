@@ -11,11 +11,14 @@ Fejlesztéskor is futtatható a `backend/` mappából:  python -m app.desktop
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
+import secrets
 import socket
 import sys
 import threading
+import time
 import urllib.request
 import webbrowser
 from pathlib import Path
@@ -111,9 +114,14 @@ def prepare_environment() -> None:
     from app.infrastructure.config.paths import BUNDLE_ROOT, USER_HOME
 
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
-    frontend = BUNDLE_ROOT / "frontend_dist"
-    if (frontend / "index.html").exists():
-        os.environ.setdefault("QM_FRONTEND_DIR", str(frontend))
+    os.environ.setdefault("QM_DATA_DIR", str(USER_HOME / "data"))
+    pak = BUNDLE_ROOT / "frontend.pak"
+    if pak.is_file():
+        os.environ.setdefault("QM_FRONTEND_PAK", str(pak))
+    else:
+        frontend = BUNDLE_ROOT / "frontend_dist"
+        if (frontend / "index.html").exists():
+            os.environ.setdefault("QM_FRONTEND_DIR", str(frontend))
     for sub in ("data", "storage/ledger", "storage/db", "storage/models", "storage/job_logs"):
         (USER_HOME / sub).mkdir(parents=True, exist_ok=True)
 
@@ -161,22 +169,67 @@ def run_daily_job(args: list[str]) -> int:
         return stop.code if isinstance(stop.code, int) else 1
 
 
+def _wait_for_server(port: int, timeout: float = 15.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if running_instance(port):
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def _serve_with_webview(app, port: int, auth_url: str) -> bool:
+    """Zárt Edge WebView2 ablak indítása (`debug=False`); False, ha a pywebview nincs telepítve."""
+    try:
+        webview = importlib.import_module("webview")
+    except ImportError:
+        return False
+    import uvicorn
+
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    try:
+        if not _wait_for_server(port):
+            return False
+        webview.create_window("QuantiMate", auth_url, width=1440, height=900, min_size=(1024, 680))
+        webview.start(gui="edgechromium", debug=False, private_mode=False)
+        return True
+    finally:
+        server.should_exit = True
+        thread.join(timeout=5)
+
+
 def serve(open_browser: bool = True) -> int:
-    if running_instance(DEFAULT_PORT):
+    from app.infrastructure.config.paths import is_frozen
+
+    if not is_frozen() and running_instance(DEFAULT_PORT):
         print(f"A QuantiMate már fut: http://127.0.0.1:{DEFAULT_PORT}")
         if open_browser:
             webbrowser.open(f"http://127.0.0.1:{DEFAULT_PORT}")
         return 0
-    import uvicorn
 
+    import uvicorn
     from app.main import create_app
 
+    frozen = is_frozen()
     port = find_free_port(DEFAULT_PORT)
-    url = f"http://127.0.0.1:{port}"
-    print(f"QuantiMate fut: {url}  (az ablak bezárásával a program leáll)")
+    token: str | None = None
+    if frozen:
+        token = os.environ.get("QM_SESSION_TOKEN") or secrets.token_urlsafe(32)
+        os.environ["QM_SESSION_TOKEN"] = token
+
+    app = create_app(session_token=token)
+    base_url = f"http://127.0.0.1:{port}"
+    launch_url = f"{base_url}/__auth?t={token}" if token else base_url
+
+    if open_browser and frozen and _serve_with_webview(app, port, launch_url):
+        return 0
+
+    print(f"QuantiMate fut: {base_url}  (az ablak bezárásával a program leáll)")
     if open_browser:
-        threading.Timer(1.5, webbrowser.open, args=(url,)).start()
-    uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="warning")
+        threading.Timer(1.5, webbrowser.open, args=(launch_url,)).start()
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
     return 0
 
 
