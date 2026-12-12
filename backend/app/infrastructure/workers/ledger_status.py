@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from app.application.use_cases.read_daily_forecast import DailyForecastQueries
 from app.domain.exceptions import DomainError
@@ -65,6 +66,18 @@ def render(queries: DailyForecastQueries, ticker: str) -> str:
     return "\n".join(lines)
 
 
+def heartbeat_line(path: Path, ticker: str) -> str:
+    """Az adott ticker utolsó napi futása az életjel-fájlból (ha van tickerenkénti bejegyzés)."""
+    try:
+        entry = json.loads(path.read_text(encoding="utf-8")).get("tickers", {}).get(ticker)
+    except (OSError, ValueError, AttributeError):
+        entry = None
+    if not entry:
+        return "Utolsó napi futás: nincs tickerenkénti életjel (a következő esti futás írja)"
+    state = "sikeres" if entry.get("ok") else "HIBÁS"
+    return f"Utolsó napi futás: {entry.get('finished_at')} UTC ({state})"
+
+
 def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     parser = argparse.ArgumentParser(description="A napi előrejelzési napló állapota.")
@@ -82,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     try:
         print(render(queries, args.ticker.upper()))
+        print(heartbeat_line(settings.storage_dir / "job_logs" / "daily_last_run.json", args.ticker.upper()))
     except DomainError as error:
         print(error.message)
         return 1

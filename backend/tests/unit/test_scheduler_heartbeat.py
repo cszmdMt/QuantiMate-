@@ -51,3 +51,12 @@ def test_probe_judges_every_configured_ticker(tmp_path):
     stale = SchedulerHeartbeatProbe(path, tickers=tickers + ["TSLA"]).check()
     assert stale.state is ComponentState.ON_CALL
     assert "MSFT: last" in stale.detail and "TSLA: no run" in stale.detail
+
+
+def test_status_cli_heartbeat_line(tmp_path):
+    from app.infrastructure.workers.ledger_status import heartbeat_line
+
+    path = tmp_path / "beat.json"
+    assert "nincs tickerenkénti" in heartbeat_line(path, "NVDA")
+    write_heartbeat(path, ok=False, results={"AMD": "HIBA"}, failed={"AMD"})
+    assert "HIBÁS" in heartbeat_line(path, "AMD")

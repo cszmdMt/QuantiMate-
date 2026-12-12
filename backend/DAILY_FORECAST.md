@@ -66,6 +66,11 @@ kapcsolva, bekapcsoláskor pótol.
 * Minden éles futás után életjel: `storage/job_logs/daily_last_run.json` — a SYSTEMS
   panel „daily scheduler” sora ebből mutatja, mikor futott utoljára és sikeres volt-e
   (30 óránál régebbi életjel: `ON CALL`, sikertelen futás: `OFFLINE`).
+* Az életjel tickerenként tárolja az utolsó futást (`tickers` mező); egy kézi, egytickeres
+  futás csak a saját bejegyzését frissíti. A SYSTEMS panel minden követett tickert ellenőriz:
+  bármelyik hibás futása `OFFLINE`, elmaradása `ON CALL`, és a részlet megnevezi a tickert.
+* A „daily forecast” sor tickerenként a napló frissességét és a hash-lánc épségét is nézi —
+  sérült lánc mindig `OFFLINE`.
 
 ### Ébresztés alvó gépen
 
