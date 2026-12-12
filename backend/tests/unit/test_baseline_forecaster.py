@@ -1,11 +1,8 @@
 """A 0. szintű előrejelző tesztjei determinisztikus TESZT-sorozaton (nem piaci adat)."""
 
 import math
-from datetime import date, timedelta
-
 import pytest
 
-from app.domain.entities.daily_forecast import DailyBar
 from app.domain.exceptions import DataUnavailableError
 from app.domain.services.baseline_forecaster import (
     AciState,
@@ -14,30 +11,7 @@ from app.domain.services.baseline_forecaster import (
     population_stability_index,
     quantile,
 )
-from app.domain.value_objects.trading_calendar import is_trading_day
-
-
-def trading_days(start: date, count: int) -> list[date]:
-    days, current = [], start
-    while len(days) < count:
-        if is_trading_day(current):
-            days.append(current)
-        current += timedelta(days=1)
-    return days
-
-
-def make_bars(count: int = 400) -> list[DailyBar]:
-    """Determinisztikus, ingadozó tesztsorozat (két szinusz keveréke)."""
-    bars, close = [], 100.0
-    for i, day in enumerate(trading_days(date(2024, 1, 2), count)):
-        move = 0.012 * math.sin(i * 0.7) + 0.008 * math.sin(i * 2.3 + 1)
-        open_ = close * math.exp(0.002 * math.sin(i * 1.9))
-        new_close = close * math.exp(move)
-        high = max(open_, new_close) * (1 + 0.004 + 0.002 * abs(math.sin(i)))
-        low = min(open_, new_close) * (1 - 0.004 - 0.002 * abs(math.cos(i)))
-        bars.append(DailyBar(day, open_, high, low, new_close))
-        close = new_close
-    return bars
+from tests.helpers import make_bars
 
 
 def test_quantile_matches_linear_interpolation():
