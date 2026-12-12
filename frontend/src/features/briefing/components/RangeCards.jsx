@@ -1,4 +1,5 @@
 import { formatPrice, formatReturn } from '../../../domain/policies/Formatters.js';
+import DecodeText from '../../../shared/components/DecodeText.jsx';
 import Term from '../../../shared/components/Term.jsx';
 
 /** Horizontonként a várható tartomány egy vízszintes sávon, az utolsó záróhoz mérve. */
@@ -25,8 +26,8 @@ export default function RangeCards({ briefing }) {
             <i className="qm-range__last" style={{ left: pos(last) }} />
           </div>
           <footer>
-            <span>{formatPrice(h.lower90)}</span>
-            <span>{formatPrice(h.upper90)}</span>
+            <DecodeText value={formatPrice(h.lower90)} />
+            <DecodeText value={formatPrice(h.upper90)} />
           </footer>
         </article>
       ))}

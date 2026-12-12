@@ -1,4 +1,5 @@
 import { formatPrice, formatReturn } from '../../../domain/policies/Formatters.js';
+import DecodeText from '../../../shared/components/DecodeText.jsx';
 import Term from '../../../shared/components/Term.jsx';
 
 /**
@@ -19,7 +20,7 @@ export default function HorizonForecastCard({ forecast, horizon }) {
         90 % eséllyel ebben a <Term id="band">sávban</Term>
       </p>
       <p className="qm-horizon__range">
-        {formatPrice(lower90, '')} – {formatPrice(upper90, '')} <small>USD</small>
+        <DecodeText value={`${formatPrice(lower90, '')} – ${formatPrice(upper90, '')}`} /> <small>USD</small>
       </p>
       <p className="qm-horizon__return">
         {formatReturn(lower90 / origin - 1, 1)} … {formatReturn(upper90 / origin - 1, 1)} a mai zárótól

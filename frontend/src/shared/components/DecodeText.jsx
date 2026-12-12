@@ -31,10 +31,11 @@ export default function DecodeText({ value, duration = 0.85, delay = 0.35, class
       return undefined;
     }
     const seed = seedFor(text);
-    let elapsed = 0;
+    // Falióra szerint: lassú gépen vagy fojtott fülön is ugyanannyi ideig tart.
+    const startedAt = performance.now();
     node.textContent = scrambleFrame(text, 0, { seed });
-    return FrameLoop.shared.add((dt) => {
-      elapsed += dt;
+    return FrameLoop.shared.add(() => {
+      const elapsed = (performance.now() - startedAt) / 1000;
       const progress = (elapsed - delay) / duration;
       node.textContent = scrambleFrame(text, Math.max(0, progress), { seed });
       return progress < 1;

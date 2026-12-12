@@ -1,5 +1,6 @@
 import { formatNumber, formatRate } from '../../../domain/policies/Formatters.js';
 import { PSI_THRESHOLDS } from '../../../domain/policies/RiskSeverityPolicy.js';
+import DecodeText from '../../../shared/components/DecodeText.jsx';
 import Term from '../../../shared/components/Term.jsx';
 
 const SEVERITY_TEXT = { ok: 'STABLE', watch: 'WATCH', alert: 'ALERT', unknown: 'N/A' };
@@ -12,7 +13,7 @@ export default function LedgerStatusCards({ ledger }) {
     <section className="qm-ledger__cards">
       <article className="qm-ledger-card" data-severity={ledger.isIntact ? 'ok' : 'alert'}>
         <span className="qm-ledger-card__label">hash chain</span>
-        <span className="qm-ledger-card__value">{ledger.isIntact ? 'INTACT' : 'BROKEN'}</span>
+        <DecodeText className="qm-ledger-card__value" value={ledger.isIntact ? 'INTACT' : 'BROKEN'} />
         <span className="qm-ledger-card__detail">
           {integrity.records} records
           {!ledger.isIntact && ` · broken at #${integrity.brokenAt} (${integrity.reason})`}
@@ -22,7 +23,7 @@ export default function LedgerStatusCards({ ledger }) {
         <span className="qm-ledger-card__label">
           {nominal} % band <Term id="coverage">coverage</Term> · élő
         </span>
-        <span className="qm-ledger-card__value">{coverage ? formatRate(coverage.rate) : '—'}</span>
+        <DecodeText className="qm-ledger-card__value" value={coverage ? formatRate(coverage.rate) : '—'} />
         <span className="qm-ledger-card__detail">
           {coverage?.ci
             ? `Wilson 95 % CI ${formatRate(coverage.ci[0])} – ${formatRate(coverage.ci[1])} · n=${coverage.realized}`
@@ -35,7 +36,7 @@ export default function LedgerStatusCards({ ledger }) {
           feature <Term id="drift">drift</Term> (PSI)
         </span>
         <span className="qm-ledger-card__value">
-          {formatNumber(drift?.psi, 3)} <small>{SEVERITY_TEXT[ledger.psiSeverity]}</small>
+          <DecodeText value={formatNumber(drift?.psi, 3)} /> <small>{SEVERITY_TEXT[ledger.psiSeverity]}</small>
         </span>
         <span className="qm-ledger-card__detail">
           watch ≥ {PSI_THRESHOLDS.watch} · alert &gt; {PSI_THRESHOLDS.alert}
