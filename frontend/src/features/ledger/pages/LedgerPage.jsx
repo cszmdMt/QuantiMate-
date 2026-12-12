@@ -8,6 +8,7 @@ import TrustMeter from '../../trust/components/TrustMeter.jsx';
 import LedgerStatusCards from '../components/LedgerStatusCards.jsx';
 import LedgerTable from '../components/LedgerTable.jsx';
 import { useLedger } from '../hooks/useLedger.js';
+import '../../tools/pages/RiskToolsPage.css';
 import './LedgerPage.css';
 
 const PREVIEW = [
