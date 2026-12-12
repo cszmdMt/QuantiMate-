@@ -34,7 +34,7 @@ from app.infrastructure.persistence.sql_alert_event_repo import SqlAlertEventRep
 from app.infrastructure.persistence.sql_alert_repo import SqlAlertRuleRepository
 from app.infrastructure.persistence.sql_trade_repo import SqlTradeRepository
 
-API_VERSION = "0.1.0"
+API_VERSION = "1.0.0"
 
 
 @dataclass(slots=True)
