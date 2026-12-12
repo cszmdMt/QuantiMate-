@@ -48,6 +48,9 @@ def collect_signals(queries: DailyForecastQueries, ticker: str) -> MarketSignals
     model = volatility.get("model") or {}
     realized = [e for e in status.get("entries", []) if e.get("realized") is not None]
     last = realized[-1] if realized else None
+    # A LightGBM-σ-t csak akkor használjuk, ha a validáción jobb volt az EWMA-nál; különben az EWMA marad.
+    validation = model.get("validation_qlike") or {}
+    model_ok = bool(model.get("sigma")) and bool(validation.get("model")) and validation["model"] < (validation.get("ewma") or 0)
     return MarketSignals(
         ticker=ticker,
         as_of=brief.get("as_of"),
@@ -56,8 +59,8 @@ def collect_signals(queries: DailyForecastQueries, ticker: str) -> MarketSignals
         earnings_days=event["days_until"] if event else None,
         earnings_date=event["date"] if event else None,
         earnings_estimated=bool(event and event.get("source") == "estimate"),
-        volatility=model.get("sigma") or volatility.get("daily"),
-        volatility_source="LightGBM" if model.get("sigma") else ("EWMA" if volatility.get("daily") else None),
+        volatility=model["sigma"] if model_ok else volatility.get("daily"),
+        volatility_source="LightGBM" if model_ok else ("EWMA" if volatility.get("daily") else None),
         drift_alarm=bool((status.get("drift") or {}).get("alarm_recent")),
         band_breach=(not (last["lower"] <= last["realized"] <= last["upper"])) if last else None,
     )

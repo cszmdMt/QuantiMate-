@@ -39,3 +39,28 @@ def test_real_signals_trigger_with_explanations():
 
 def test_disabled_rule_is_reported_as_disabled():
     assert evaluate_rule(rule(AlertKind.DRIFT_ALARM, enabled=False), SIGNALS).status == "disabled"
+
+
+class _Queries:
+    def __init__(self, validation):
+        self.validation = validation
+
+    def briefing(self, ticker):
+        return {
+            "as_of": "2026-12-11", "regime": None, "events": [],
+            "volatility": {"daily": 0.06, "model": {"sigma": 0.04, "validation_qlike": self.validation}},
+        }
+
+    def ledger_status(self, ticker):
+        return {"entries": [], "drift": {"alarm_recent": False}}
+
+
+def test_lightgbm_sigma_only_when_it_beat_ewma_on_validation():
+    from app.application.use_cases.evaluate_alerts import collect_signals
+
+    better = collect_signals(_Queries({"model": 0.48, "ewma": 0.53}), "MSFT")
+    assert (better.volatility, better.volatility_source) == (0.04, "LightGBM")
+    worse = collect_signals(_Queries({"model": 0.43, "ewma": 0.41}), "AMD")
+    assert (worse.volatility, worse.volatility_source) == (0.06, "EWMA")
+    unknown = collect_signals(_Queries(None), "AMD")
+    assert unknown.volatility_source == "EWMA"
