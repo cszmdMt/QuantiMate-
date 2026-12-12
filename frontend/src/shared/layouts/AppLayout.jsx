@@ -4,6 +4,7 @@ import { useUserMode } from '../../app/providers/UserModeProvider.jsx';
 import { ROUTES } from '../../app/routes.js';
 import Disclaimer from '../components/Disclaimer.jsx';
 import VisualSettingsMenu from '../components/VisualSettingsMenu.jsx';
+import { usePointerEffects } from '../hooks/usePointerEffects.js';
 import { useSystemHealth } from '../hooks/useSystemHealth.js';
 import '../components/PageHeader.css';
 import { VIEW_TRANSITION, transitionStyle } from '../transitions/viewTransitionNames.js';
@@ -41,6 +42,7 @@ export default function AppLayout({ overlay = null }) {
   const { status } = useSystemHealth();
   const { isExpert, toggle } = useUserMode();
   const { ticker, tickers, select } = useTicker();
+  usePointerEffects();
 
   return (
     <div className="qm-app">

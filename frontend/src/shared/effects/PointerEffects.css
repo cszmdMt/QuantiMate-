@@ -1,0 +1,62 @@
+/*
+ * Mutatókövető felületi effektek (PointerEffects.js). Csak akkor élnek, ha a
+ * minőségi profil engedi (`data-pointer-fx='on'` a gyökéren).
+ * A panelek ::before / ::after elemei ezekre az effektekre vannak fenntartva.
+ */
+
+/* Fényfolt a kurzor alatt: lágy, hideg kék derengés a panel üvegén. */
+:root[data-pointer-fx='on'] [data-boot]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 260px at var(--qm-mx, 50%) var(--qm-my, 50%),
+    color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 11%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+/* Szélfény: a keret a kurzorhoz legközelebbi szakaszon felizzik (maszkolt keretgyűrű). */
+:root[data-pointer-fx='on'] [data-boot]::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 170px at calc(var(--qm-mx, 50%) + 1px) calc(var(--qm-my, 50%) + 1px),
+    rgba(186, 230, 253, 0.9),
+    color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 45%, transparent) 40%,
+    transparent 75%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+:root[data-pointer-fx='on'] [data-lit='on']::before,
+:root[data-pointer-fx='on'] [data-lit='on']::after {
+  opacity: 1;
+}
+
+/* Enyhe 3D-döntés a kisebb kártyákon. */
+:root[data-pointer-fx='on'] [data-tilt='on'] {
+  transform: perspective(1100px) rotateX(var(--qm-tilt-x, 0deg)) rotateY(var(--qm-tilt-y, 0deg));
+  transition: transform 0.35s var(--qm-ease-out);
+}
+
+/* Mágneses gombok: a `translate` külön tulajdonság, így nem ütközik a saját transformokkal. */
+:root[data-pointer-fx='on'] [data-magnet] {
+  translate: var(--qm-magnet-x, 0px) var(--qm-magnet-y, 0px);
+  transition: translate 0.25s var(--qm-ease-spring);
+}
