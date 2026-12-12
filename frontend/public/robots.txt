@@ -1,0 +1,4 @@
+# QuantiMate: helyi, személyes elemző alkalmazás — keresőbe nem kerülhet
+# (napló, riasztások és kockázati adatok jelennek meg rajta).
+User-agent: *
+Disallow: /
