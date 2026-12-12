@@ -6,7 +6,9 @@ import PageHeader from '../../../shared/components/PageHeader.jsx';
 import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
 import ForecastBandChart from '../../../shared/charts/ForecastBandChart.jsx';
 import Term from '../../../shared/components/Term.jsx';
+import { useLedger } from '../../ledger/hooks/useLedger.js';
 import HorizonForecastCard from '../components/HorizonForecastCard.jsx';
+import ProbabilityTunnel3D from '../components/ProbabilityTunnel3D.jsx';
 import { useForecast } from '../hooks/useForecast.js';
 import './ForecastPage.css';
 
@@ -21,6 +23,8 @@ export default function ForecastPage() {
   const { ticker } = useTicker();
   const forecast = useForecast(ticker);
   const data = forecast.data;
+  // A napló múltbeli sávjai az alagút „múlt” szakaszához (ha nem érhető el, csak a jövő látszik).
+  const ledger = useLedger(ticker);
   useClusterSignal('forecast', forecast.status);
 
   return (
@@ -53,6 +57,7 @@ export default function ForecastPage() {
               <HorizonForecastCard key={horizon.horizon} forecast={data} horizon={horizon} />
             ))}
           </section>
+          <ProbabilityTunnel3D forecast={data} ledger={ledger.status === 'success' ? ledger.data : null} />
         </>
       ) : (
         <EndpointState
@@ -66,6 +71,7 @@ export default function ForecastPage() {
           <SkeletonPreview rows={PREVIEW} />
         </EndpointState>
       )}
+      {forecast.status !== 'success' && forecast.status !== 'loading' && <ProbabilityTunnel3D forecast={null} ledger={null} />}
     </div>
   );
 }
