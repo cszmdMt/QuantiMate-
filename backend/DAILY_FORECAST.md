@@ -111,3 +111,40 @@ becslő QLIKE-veszteségét. Csak akkor érdemes a modellre hagyatkozni, ha éle
 * Erős emelkedő trend után a hosszú (21 napos) sáv felső széle tág lehet: a z-minta a
   múltbeli emelkedést is tartalmazza.
 * Hirtelen esemény (pl. gyorsjelentés) a becsültnél nagyobb mozgást okozhat.
+
+## Több ticker
+
+A követett részvények: `NVDA`, `AMD`, `MSFT` (beállítás: `tickers`, felülírható a
+`QM_TICKERS='["NVDA","AMD"]'` környezeti változóval). A napi feladat mindegyiket futtatja;
+egy új ticker első felvételekor érdemes visszamenőleg feltölteni:
+
+```powershell
+cd backend
+..\.venv\Scripts\python -m app.infrastructure.workers.daily_job --ticker AMD --backfill-days 250
+```
+
+* A `/api/v1/tickers` végpont a listát és a legfrissebb előrejelzés dátumát adja; a frontend
+  fejlécében ebből lehet választani (a választás a böngészőben megmarad).
+* Gyorsjelentés-naptár csak NVDA-ra van (a mag rögzített CIK-et használ) — más tickernél
+  az összefoglaló egyszerűen nem említ jelentést.
+* A közzétett kalibrációs teszt csak NVDA-ra készült; másik tickernél a bizalmi mérő csak a
+  saját (visszamenőleges és élő) naplóra támaszkodik, legfeljebb „ÓVATOSAN” szintig.
+* A LightGBM-σ tickerenként külön tanul; ha a validáción nem jobb az EWMA-nál (AMD
+  2026-12-11-én: 0,427 vs 0,406), a riasztások az EWMA-t használják.
+
+## Riasztások
+
+A napi futás végén a beállított szabályokat a szerver kiértékeli (`/api/v1/alerts/evaluation`),
+és a jelzőket az eseménynaplóba írja (`/api/v1/alerts/events`, SQLite `alert_events`) —
+szabályonként és naponként legfeljebb egyszer. Hiányzó jelnél az állapot `no_data`, sosem
+találgat. A webes háttérfigyelő ugyanezt a kiértékelést kérdezi le 5 percenként.
+
+## Frontend-tesztek
+
+```powershell
+cd frontend
+npm test
+```
+
+Vitest, böngésző nélkül: kockázati matematika, bizalmi szabály, narratíva őszintesége,
+HTTP-kliens hibakezelése és a mapperek a backend valós válaszformátumával.
