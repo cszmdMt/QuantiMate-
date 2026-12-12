@@ -1,7 +1,7 @@
 """A napi előrejelzési napló állapota a parancssorban (csak olvas, quantimate nélkül).
 
 Használat a `backend/` mappából:
-    ..\.venv\Scripts\python -m app.infrastructure.workers.ledger_status [--ticker NVDA]
+    ..\\.venv\\Scripts\\python -m app.infrastructure.workers.ledger_status [--ticker NVDA]
 """
 
 from __future__ import annotations
