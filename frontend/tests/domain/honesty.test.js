@@ -80,6 +80,7 @@ describe('összefoglaló narratíva', () => {
       }),
     );
     const text = sentences.map((s) => s.text).join(' ');
+    expect(sentences.map((s) => s.topic)).toEqual(['range', 'regime', 'earnings', 'disclaimer']);
     expect(text).toContain('statisztikai csoport, nem irányjóslat');
     expect(text).toContain('becslés szerint 2027-02-16 körül');
   });

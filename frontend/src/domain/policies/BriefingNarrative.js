@@ -5,6 +5,8 @@
  * kockázatról beszél.
  */
 
+/** @typedef {'range'|'regime'|'earnings'|'model'|'disclaimer'} NarrativeTopic */
+
 const usd = (value) => `${value.toFixed(2)} $`;
 const pct = (value) => `${Math.round(value * 100)} %`;
 
@@ -18,7 +20,8 @@ function activityPhrase(ratio) {
 
 /**
  * @param {import('../models/MarketBriefing.js').MarketBriefing} briefing
- * @returns {{ headline: string, sentences: { tone: string, text: string }[] }}
+ * @returns {{ headline: string, sentences: { tone: string, topic: NarrativeTopic, text: string }[] }}
+ *   a `topic` a mondat témája ('range' | 'regime' | 'earnings' | 'model' | 'disclaimer')
  */
 export function narrateBriefing(briefing) {
   const sentences = [];
@@ -33,6 +36,7 @@ export function narrateBriefing(briefing) {
   if (tomorrow) {
     sentences.push({
       tone: 'none',
+      topic: 'range',
       text: `Holnapra a valószínű (50 %-os) tartomány ${usd(tomorrow.lower50)} – ${usd(tomorrow.upper50)}.`,
     });
   }
@@ -42,6 +46,7 @@ export function narrateBriefing(briefing) {
     const name = briefing.regime.label ? `„${briefing.regime.label}”` : regime.label.toLowerCase();
     sentences.push({
       tone: regime.tone,
+      topic: 'regime',
       text:
         briefing.regime.state === 'turbulent'
           ? `A piac turbulens szakaszban van${sure} — érdemes a szokásosnál kisebb pozícióval kereskedni.`
@@ -54,6 +59,7 @@ export function narrateBriefing(briefing) {
     const when = estimated ? `becslés szerint ${earnings.date} körül` : earnings.date;
     sentences.push({
       tone: earnings.daysUntil <= 7 ? 'watch' : 'none',
+      topic: 'earnings',
       text:
         earnings.daysUntil <= 7
           ? `Kb. ${earnings.daysUntil} nap múlva gyorsjelentés jön (${when}) — körülötte a kilengés a szokásosnál jóval nagyobb lehet.`
@@ -73,11 +79,13 @@ export function narrateBriefing(briefing) {
     }
     sentences.push({
       tone: 'none',
+      topic: 'model',
       text: `A LightGBM-modell holnapra kb. ${(model.sigma * 100).toFixed(1)} % napi ingadozást vár (az EWMA-becslés: ${(ewma * 100).toFixed(1)} %).${validation}`,
     });
   }
   sentences.push({
     tone: 'none',
+    topic: 'disclaimer',
     text: 'Az összefoglaló kockázatot és tartományt becsül, irányt nem: a közzétett tesztekben a modell az ár irányát nem jósolta jobban a „holnap is annyi lesz” becslésnél.',
   });
   return { headline, sentences };
