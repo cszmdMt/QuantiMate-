@@ -8,6 +8,9 @@ class SoundCue {
   /** Legalább ennyi idő teljen el két azonos hang között (másodperc). */
   minInterval = 0.08;
 
+  /** Hangcsoport (`ui` = felület, `alert` = jelzések); a csoport külön kikapcsolható. */
+  category = 'ui';
+
   // eslint-disable-next-line no-unused-vars
   schedule(ctx, output, at) {
     throw new Error(`${this.constructor.name}.schedule() nincs megvalósítva`);
@@ -91,11 +94,56 @@ export class WarpCue extends SoundCue {
 /** Riasztás: két lefelé lépő, kissé érdes hang — figyelemfelhívó, nem bántó. */
 export class AlertCue extends SoundCue {
   minInterval = 1.5;
+  category = 'alert';
 
   schedule(ctx, output, at) {
     this.tone(ctx, output, { at, type: 'square', from: 880, duration: 0.16, peak: 0.05 });
     this.tone(ctx, output, { at: at + 0.18, type: 'square', from: 587, duration: 0.28, peak: 0.05 });
     this.tone(ctx, output, { at: at + 0.18, from: 293, duration: 0.4, peak: 0.08 });
+  }
+}
+
+/** Sikeres mentés: rövid, felfelé lépő kvint — halkabb a megerősítésnél. */
+export class SuccessCue extends SoundCue {
+  minInterval = 0.25;
+
+  schedule(ctx, output, at) {
+    this.tone(ctx, output, { at, from: 784, duration: 0.12, peak: 0.08 });
+    this.tone(ctx, output, { at: at + 0.06, from: 1175, duration: 0.2, peak: 0.07 });
+  }
+}
+
+/** Hiba: tompa, lefelé hajló kettős pötty — jelez, de nem riaszt. */
+export class ErrorCue extends SoundCue {
+  minInterval = 0.5;
+
+  schedule(ctx, output, at) {
+    this.tone(ctx, output, { at, type: 'triangle', from: 330, to: 262, duration: 0.14, peak: 0.1 });
+    this.tone(ctx, output, { at: at + 0.15, type: 'triangle', from: 262, to: 196, duration: 0.22, peak: 0.1 });
+  }
+}
+
+/** Elkészült az új napi előrejelzés: három hangú, felfelé bomló akkord. */
+export class ForecastCue extends SoundCue {
+  minInterval = 5;
+  category = 'alert';
+
+  schedule(ctx, output, at) {
+    [523, 659, 988].forEach((from, index) => {
+      this.tone(ctx, output, { at: at + index * 0.09, type: 'triangle', from, duration: 0.5 - index * 0.08, peak: 0.07 });
+    });
+  }
+}
+
+/** Rezsimváltás: mély, lassan ereszkedő zúgás és fölötte egy szűrt suhanás. */
+export class RegimeCue extends SoundCue {
+  minInterval = 5;
+  category = 'alert';
+
+  schedule(ctx, output, at) {
+    this.tone(ctx, output, { at, from: 147, to: 110, duration: 1.1, peak: 0.09, attack: 0.08 });
+    this.tone(ctx, output, { at, type: 'triangle', from: 294, to: 220, duration: 0.9, peak: 0.035, attack: 0.08 });
+    this.noise(ctx, output, { at: at + 0.05, duration: 0.8, from: 1800, to: 500, peak: 0.05 });
   }
 }
 
@@ -105,4 +153,8 @@ export const DEFAULT_CUES = Object.freeze({
   navigate: new NavigateCue(),
   warp: new WarpCue(),
   alert: new AlertCue(),
+  success: new SuccessCue(),
+  error: new ErrorCue(),
+  forecast: new ForecastCue(),
+  regime: new RegimeCue(),
 });

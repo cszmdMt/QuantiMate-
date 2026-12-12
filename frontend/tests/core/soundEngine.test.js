@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CUES } from '../../src/core/sound/SoundCues.js';
-import { SOUND_STORAGE_KEY, SoundEngine } from '../../src/core/sound/SoundEngine.js';
+import {
+  DEFAULT_VOLUME,
+  SOUND_CATEGORIES,
+  SOUND_STORAGE_KEY,
+  SoundEngine,
+  categoryStorageKey,
+} from '../../src/core/sound/SoundEngine.js';
 import { SafeStorage } from '../../src/core/storage/SafeStorage.js';
 
 /** Minimális WebAudio-utánzat: rögzíti a létrehozott csomópontokat. */
@@ -65,6 +71,51 @@ describe('hangmotor', () => {
     const engine = new SoundEngine({ storage: memory(), createContext: () => null });
     engine.setEnabled(true);
     expect(engine.play('tick')).toBe(false);
+  });
+
+  it('a hangerő 0…1 közé szorul, tartós, és a kimenetre is hat', () => {
+    const storage = memory();
+    const ctx = fakeContext();
+    const engine = new SoundEngine({ storage, createContext: () => ctx });
+    expect(engine.volume).toBe(DEFAULT_VOLUME);
+    engine.setEnabled(true);
+    const master = ctx.nodes.find((n) => n.connect.mock.calls.some(([target]) => target === ctx.destination));
+    expect(master.gain.value).toBe(DEFAULT_VOLUME);
+    master.gain.setTargetAtTime = vi.fn();
+    engine.setVolume(2);
+    expect(engine.volume).toBe(1);
+    expect(master.gain.setTargetAtTime).toHaveBeenCalledWith(1, 0, expect.any(Number));
+    engine.setVolume(-1);
+    expect(engine.volume).toBe(0);
+    engine.setVolume(0.3);
+    expect(new SoundEngine({ storage, createContext: fakeContext }).volume).toBe(0.3);
+    expect(new SoundEngine({ storage: memory(), createContext: fakeContext }).volume).toBe(DEFAULT_VOLUME);
+  });
+
+  it('a kikapcsolt csoport hangjai nem szólnak, a többié igen', () => {
+    const storage = memory();
+    const engine = new SoundEngine({ storage, createContext: fakeContext });
+    engine.setEnabled(true);
+    engine.setCategoryEnabled('alert', false);
+    expect(engine.play('alert')).toBe(false);
+    expect(engine.play('forecast')).toBe(false);
+    expect(engine.play('tick')).toBe(true);
+    expect(storage.getFlag(categoryStorageKey('alert'), true)).toBe(false);
+    engine.setCategoryEnabled('nincs-ilyen', true);
+    expect(engine.isCategoryEnabled('nincs-ilyen')).toBe(false);
+  });
+
+  it('a pillanatkép csak változáskor cserélődik', () => {
+    const engine = new SoundEngine({ storage: memory(), createContext: fakeContext });
+    const first = engine.snapshot;
+    expect(engine.snapshot).toBe(first);
+    engine.setCategoryEnabled('ui', false);
+    expect(engine.snapshot).not.toBe(first);
+    expect(engine.snapshot.categories.ui).toBe(false);
+  });
+
+  it('minden hangjel ismert csoportba tartozik', () => {
+    for (const [name, cue] of Object.entries(DEFAULT_CUES)) expect(Object.keys(SOUND_CATEGORIES), name).toContain(cue.category);
   });
 
   it('minden hangjel a közös kimenetre köt és elindítja a forrásait', () => {
