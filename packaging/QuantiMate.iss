@@ -6,7 +6,7 @@
 #endif
 #define AppName "QuantiMate"
 #define AppExe "QuantiMate.exe"
-#define TaskName "QuantiMate napi elorejelzes"
+#define TaskName "QuantiMate napi elorejelzes (telepitett)"
 
 [Setup]
 AppId={{6B3F1C2E-8E4A-4C1D-9B57-2F1E7A9C4D10}
