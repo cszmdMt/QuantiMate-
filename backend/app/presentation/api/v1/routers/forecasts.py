@@ -11,6 +11,11 @@ Queries = Annotated[DailyForecastQueries, Depends(get_daily_queries)]
 NOT_FOUND = {404: {"model": ErrorSchema}}
 
 
+@router.get("/tickers", summary="A követett tickerek és a legfrissebb előrejelzésük dátuma")
+def tickers(queries: Queries) -> list[dict[str, Any]]:
+    return queries.tickers()
+
+
 @router.get("/forecasts/{ticker}/latest", responses=NOT_FOUND, summary="A legfrissebb napi előrejelzés (1/5/21 nap)")
 def latest_forecast(ticker: str, queries: Queries) -> dict[str, Any]:
     return queries.latest_forecast(ticker)

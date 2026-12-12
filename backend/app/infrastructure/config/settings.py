@@ -29,7 +29,8 @@ class Settings(BaseSettings):
     quantimate_dir: Path = REPO_ROOT / "quantimate"
     database_file: Path | None = None  # alapértelmezés: storage_dir / db / quantimate.sqlite
     ledger_dir: Path | None = None  # alapértelmezés: storage_dir / ledger
-    tickers: list[str] = Field(default_factory=lambda: ["NVDA"])
+    # A napi feladat ezeket követi (felülírható: QM_TICKERS='["NVDA","AMD"]'). Az első az alapértelmezett.
+    tickers: list[str] = Field(default_factory=lambda: ["NVDA", "AMD", "MSFT"])
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
     @property

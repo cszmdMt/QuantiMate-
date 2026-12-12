@@ -38,7 +38,7 @@ class DailyForecastQueries:
         model_meta_for: Callable[[str], dict | None] | None = None,
     ) -> None:
         self._ledger_for = ledger_for
-        self._allowed = {t.upper() for t in allowed_tickers}
+        self._allowed = tuple(dict.fromkeys(t.upper() for t in allowed_tickers))  # sorrendtartó, ismétlés nélkül
         self._model_meta_for = model_meta_for or (lambda _ticker: None)
 
     def _enrichment(self, ticker: str, prediction_hash: str) -> dict | None:
@@ -68,6 +68,17 @@ class DailyForecastQueries:
         return max(predictions, key=lambda r: r["origin_date"])
 
     # -- végpontok adatai -----------------------------------------------------------
+
+    def tickers(self) -> list[dict]:
+        """A beállított tickerek, és hogy van-e már napi előrejelzésük (as_of)."""
+        out = []
+        for symbol in self._allowed:
+            try:
+                as_of = self._latest(symbol)["origin_date"]
+            except NotFoundError:
+                as_of = None
+            out.append({"ticker": symbol, "as_of": as_of})
+        return out
 
     def latest_forecast(self, ticker: str) -> dict:
         record = self._latest(ticker)

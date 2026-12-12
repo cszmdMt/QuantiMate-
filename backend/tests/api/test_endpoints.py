@@ -175,3 +175,9 @@ def test_alert_evaluation_is_honest_without_ledger(client):
     evaluation = client.get("/api/v1/alerts/evaluation").json()
     assert [(e["rule"]["id"], e["status"]) for e in evaluation] == [(created["id"], "no_data")]
     assert client.get("/api/v1/alerts/events").json() == []
+
+
+def test_tickers_lists_configured_symbols_honestly(client):
+    listing = client.get("/api/v1/tickers").json()
+    assert listing and all(item["as_of"] is None for item in listing)
+    assert listing[0]["ticker"] == "NVDA"
