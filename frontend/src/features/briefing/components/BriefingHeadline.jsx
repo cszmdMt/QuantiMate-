@@ -1,4 +1,5 @@
 import { narrateBriefing } from '../../../domain/policies/BriefingNarrative.js';
+import BriefingCinema from './BriefingCinema.jsx';
 
 /** A nap főmondata és a hozzá tartozó, köznyelvi részletek. */
 export default function BriefingHeadline({ briefing }) {
@@ -15,6 +16,7 @@ export default function BriefingHeadline({ briefing }) {
             {regime.label}
           </span>
         )}
+        <BriefingCinema briefing={briefing} />
       </div>
       <h2 className="qm-brief-hero__headline">{headline}</h2>
       <ul className="qm-brief-hero__sentences">

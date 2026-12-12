@@ -1,0 +1,172 @@
+/* „Napi mozi” — szélesvásznú sávok, feliratok, a lap tartalma közben elhalványul. */
+
+.qm-cinema-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 12%, rgba(8, 12, 24, 0.7));
+  color: #f1f5f9;
+  font: 600 12px/1 var(--qm-font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 0 24px -8px var(--qm-ticker-accent, #38bdf8);
+  transition: box-shadow var(--qm-dur-fast, 160ms), opacity var(--qm-dur-fast, 160ms);
+}
+
+.qm-brief-hero__meta .qm-cinema-play {
+  margin-left: auto;
+}
+
+.qm-cinema-play:hover:not(:disabled) {
+  box-shadow: 0 0 32px -4px var(--qm-ticker-accent, #38bdf8);
+}
+
+.qm-cinema-play:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.qm-cinema-play span {
+  color: var(--qm-ticker-accent, #38bdf8);
+}
+
+/* A lap tartalma a mozi alatt eltűnik, csak a 3D háttér és a feliratok látszanak. */
+[data-cinema='on'] .qm-app {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms var(--qm-ease-out);
+}
+
+[data-cinema='on'] .qm-stage__scrim {
+  opacity: 0;
+}
+
+.qm-cinema {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.qm-cinema__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(16px, 5vw, 64px);
+  background: #000;
+  pointer-events: auto;
+}
+
+.qm-cinema__bar--top {
+  top: 0;
+  height: 11vh;
+  justify-content: space-between;
+  color: #64748b;
+  font: 600 11px/1 var(--qm-font-mono);
+  letter-spacing: 0.2em;
+  animation: qm-cinema-top 700ms var(--qm-ease-out) both;
+}
+
+.qm-cinema__bar--top button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 6px;
+  background: transparent;
+  color: #cbd5e1;
+  font: inherit;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.qm-cinema__bar--top kbd {
+  padding: 1px 4px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 3px;
+  font: inherit;
+}
+
+.qm-cinema__bar--bottom {
+  bottom: 0;
+  min-height: 22vh;
+  justify-content: center;
+  animation: qm-cinema-bottom 700ms var(--qm-ease-out) both;
+}
+
+.qm-cinema__caption {
+  max-width: 980px;
+  margin: 0;
+  color: #f8fafc;
+  font: 500 clamp(16px, 1.9vw, 24px) / 1.45 var(--qm-font-display);
+  text-align: center;
+  text-wrap: balance;
+  animation: qm-cinema-caption 500ms var(--qm-ease-out) both;
+}
+
+.qm-cinema__caption[data-topic='headline'] {
+  font-weight: 700;
+  font-size: clamp(18px, 2.3vw, 30px);
+}
+
+.qm-cinema__caption[data-tone='alert'] {
+  color: #fecdd3;
+  text-shadow: 0 0 24px rgba(244, 63, 94, 0.45);
+}
+
+.qm-cinema__caption[data-tone='watch'] {
+  color: #fde68a;
+}
+
+.qm-cinema__count {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--qm-ticker-accent, #38bdf8);
+  font: 600 11px/1 var(--qm-font-mono);
+  letter-spacing: 0.24em;
+}
+
+.qm-cinema__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--qm-ticker-accent, #38bdf8), transparent);
+  transform: scaleX(var(--progress));
+  transform-origin: left;
+  box-shadow: 0 0 12px var(--qm-ticker-accent, #38bdf8);
+}
+
+@keyframes qm-cinema-top {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes qm-cinema-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes qm-cinema-caption {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(4px);
+  }
+}
+
+[data-motion='reduced'] .qm-cinema__bar,
+[data-motion='reduced'] .qm-cinema__caption {
+  animation: none;
+}
