@@ -55,5 +55,7 @@ describe('parancs-nyilvántartás', () => {
     expect(registry.search('hash')[0].command.id).toBe('ledger');
     expect(registry.search('back')[0].command.id).toBe('backtest');
     expect(registry.search('qqq')).toEqual([]);
+    // a kulcsszavakon átívelő, szétszórt betűk nem adnak találatot
+    expect(registry.search('gh').map((r) => r.command.id)).toEqual([]);
   });
 });

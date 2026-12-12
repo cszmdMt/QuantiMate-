@@ -17,9 +17,9 @@ export class Command {
     Object.freeze(this);
   }
 
-  /** A keresett szöveg: cím + szakasz + kulcsszavak. */
-  get haystack() {
-    return [this.title, this.section, ...this.keywords].join(' · ');
+  /** A címen kívüli keresőszövegek: a szakasz és a kulcsszavak, külön-külön. */
+  get aliases() {
+    return [this.section, ...this.keywords];
   }
 
   execute() {
@@ -72,9 +72,10 @@ export class CommandRegistry {
     return commands
       .map((command) => {
         const onTitle = fuzzyMatch(query, command.title);
-        const anywhere = onTitle ?? fuzzyMatch(query, command.haystack);
-        if (!anywhere) return null;
-        return { command, score: anywhere.score + (onTitle ? 2 : 0), indices: onTitle ? onTitle.indices : [] };
+        if (onTitle) return { command, score: onTitle.score + 2, indices: onTitle.indices };
+        // Címen kívül csak egyetlen kulcsszón belüli illeszkedés számít (különben túl laza).
+        const alias = command.aliases.map((text) => fuzzyMatch(query, text)).filter(Boolean).sort((a, b) => b.score - a.score)[0];
+        return alias ? { command, score: alias.score, indices: [] } : null;
       })
       .filter(Boolean)
       .sort((a, b) => b.score - a.score)
