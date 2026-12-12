@@ -1,0 +1,15 @@
+/* Egyforma szélességű számjegyek: dekódolás közben a szöveg nem ugrál. */
+.qm-decode {
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+}
+
+/* A végleges érték a képernyőolvasónak; a látható, zajos képkockák aria-hidden. */
+.qm-decode__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
