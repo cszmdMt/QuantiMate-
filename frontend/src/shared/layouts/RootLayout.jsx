@@ -1,26 +1,14 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AMBIENT_DORMANT_LEVEL, SceneProvider, useScene } from '../../app/providers/SceneProvider.jsx';
-import { ROUTES } from '../../app/routes.js';
 import { CLUSTER_CATALOG } from '../scene/clusterCatalog.js';
+import { clusterForPath } from '../scene/routeClusters.js';
 import './RootLayout.css';
-
-/** Útvonalanként a háttér módja és a hozzá tartozó fürt. */
-const ROUTE_CLUSTERS = Object.freeze({
-  [ROUTES.briefing]: 'regimes',
-  [ROUTES.dashboard]: 'experiments',
-  [ROUTES.forecast]: 'forecast',
-  [ROUTES.backtest]: 'backtest',
-  [ROUTES.ledger]: 'ledger',
-  [ROUTES.tools]: 'backtest',
-  [ROUTES.journal]: 'data',
-  [ROUTES.alerts]: 'ledger',
-});
 
 function SceneDirector() {
   const { scene } = useScene();
   const { pathname } = useLocation();
-  const clusterId = ROUTE_CLUSTERS[pathname] ?? null;
+  const clusterId = clusterForPath(pathname);
   const mode = clusterId ? 'ambient' : 'landing';
 
   // Mód váltás: a kezdőoldalon minden fürt teljes fényű és a nézet áttekintő;
@@ -31,11 +19,13 @@ function SceneDirector() {
     for (const cluster of CLUSTER_CATALOG) {
       scene.setClusterActivity(cluster.id, mode === 'landing' ? 1 : AMBIENT_DORMANT_LEVEL);
     }
-    if (mode === 'landing' && scene.focusedIndex !== null) scene.resetView();
+    // Vissza a kezdőoldalra: a kamera kihátrál, és újra az egész „agy” látszik.
+    if (mode === 'landing' && scene.focusedIndex !== null) scene.pullOut();
   }, [scene, mode]);
 
+  // Oldalváltáskor a kamera warp-ugrással berepül az oldal fürtjébe.
   useEffect(() => {
-    if (scene && clusterId) scene.focusClusterById(clusterId);
+    if (scene && clusterId) scene.travelTo(clusterId);
   }, [scene, clusterId]);
 
   return null;
@@ -44,7 +34,7 @@ function SceneDirector() {
 /** Gyökér-elrendezés: az állandó 3D háttér és fölötte az aktuális oldal. */
 export default function RootLayout() {
   const { pathname } = useLocation();
-  const mode = ROUTE_CLUSTERS[pathname] ? 'ambient' : 'landing';
+  const mode = clusterForPath(pathname) ? 'ambient' : 'landing';
   return (
     <SceneProvider mode={mode}>
       <SceneDirector />
