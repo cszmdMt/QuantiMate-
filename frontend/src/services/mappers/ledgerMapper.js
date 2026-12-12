@@ -10,7 +10,8 @@ import { LedgerChain, LedgerEntry } from '../../domain/models/LedgerChain.js';
  *   "drift": {"psi": 0.0, "cusum": [0.0], "alarm_at": null, "threshold": 0.0} | null,
  *   "entries": [{"timestamp": "…", "ticker": "NVDA", "mode": "live|catchup|backfill", "origin_date": "…",
  *                "target_date": "…", "median": 0.0, "lower": 0.0, "upper": 0.0, "nominal": 0.9,
- *                "realized": null, "hash": "…", "prev_hash": "…"}]
+ *                "realized": null, "hash": "…", "prev_hash": "…",
+ *                "record": 0}]   // a bejegyzés helye a teljes láncban (0-tól, mint a broken_at)
  * }
  * A lánc a quantimate `live_ledger` algoritmusát követi (kanonikus JSON → SHA-256).
  */
@@ -70,6 +71,7 @@ export function toLedgerChain(json) {
           realized: entry.realized,
           hash: entry.hash,
           prevHash: entry.prev_hash,
+          record: Number.isInteger(entry.record) ? entry.record : null,
         }),
     ),
   });

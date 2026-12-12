@@ -11,8 +11,8 @@ export const ENTRY_MODES = Object.freeze({
 });
 
 export class LedgerEntry {
-  constructor({ timestamp, ticker, mode, originDate, targetDate, median, lower, upper, nominal, realized, hash, prevHash }) {
-    Object.assign(this, { timestamp, ticker, mode, originDate, targetDate, median, lower, upper, nominal, realized, hash, prevHash });
+  constructor({ timestamp, ticker, mode, originDate, targetDate, median, lower, upper, nominal, realized, hash, prevHash, record = null }) {
+    Object.assign(this, { timestamp, ticker, mode, originDate, targetDate, median, lower, upper, nominal, realized, hash, prevHash, record });
     Object.freeze(this);
   }
 
@@ -57,6 +57,16 @@ export class LedgerChain {
 
   get isIntact() {
     return this.integrity.valid;
+  }
+
+  /**
+   * Az első megmutatott bejegyzés indexe, amelyik a törés helyén vagy utána van
+   * (null, ha a lánc ép, vagy a törés a megmutatott szakasz után / helye ismeretlen).
+   */
+  get brokenEntryIndex() {
+    if (this.integrity.valid || this.integrity.brokenAt === null) return null;
+    const index = this.entries.findIndex((entry) => entry.record !== null && entry.record >= this.integrity.brokenAt);
+    return index >= 0 ? index : null;
   }
 
   get psiSeverity() {
