@@ -8,6 +8,7 @@ import BriefingPage from '../features/briefing/pages/BriefingPage.jsx';
 import ForecastPage from '../features/forecast/pages/ForecastPage.jsx';
 import JournalPage from '../features/journal/pages/JournalPage.jsx';
 import LedgerPage from '../features/ledger/pages/LedgerPage.jsx';
+import MoodDirector from '../features/mood/components/MoodDirector.jsx';
 import RiskToolsPage from '../features/tools/pages/RiskToolsPage.jsx';
 import AppLayout from '../shared/layouts/AppLayout.jsx';
 import RootLayout from '../shared/layouts/RootLayout.jsx';
@@ -22,7 +23,16 @@ export const router = createBrowserRouter(
       children: [
         { path: ROUTES.landing, element: <LandingPage /> },
         {
-          element: <AppLayout overlay={<AlertMonitor />} />,
+          element: (
+            <AppLayout
+              overlay={
+                <>
+                  <AlertMonitor />
+                  <MoodDirector />
+                </>
+              }
+            />
+          ),
           children: [
             { path: ROUTES.briefing, element: <BriefingPage /> },
             { path: ROUTES.dashboard, element: <DashboardPage /> },
