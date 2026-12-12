@@ -71,6 +71,7 @@ npm-debug.log*
 # Ideiglenesen félretett régebbi gyökérfájlok és lokális agent-útmutató
 /regebbi_egyeb/
 /AGENTS.md
+/docs/biztonsagtechnika.md
 
 # Frontend függőségek és build kimenet
 node_modules/
