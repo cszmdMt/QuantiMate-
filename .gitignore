@@ -100,3 +100,8 @@ node_modules/
 /docs/**/*.synctex.gz
 /docs/**/*.fls
 /docs/**/*.fdb_latexmk
+
+# Kiadás-csomagolás kimenetei (PyInstaller, telepítő, generált licencnyilatkozat)
+/packaging/build/
+/packaging/dist/
+/packaging/output/
