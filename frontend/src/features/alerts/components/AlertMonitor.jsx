@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useServices } from '../../../app/providers/ServiceProvider.jsx';
-import { evaluateAlerts } from '../../../domain/models/AlertRule.js';
 import { useAsync } from '../../../shared/hooks/useAsync.js';
 import { useBrowserNotifications } from '../hooks/useBrowserNotifications.js';
-import { useMarketSignals } from '../hooks/useMarketSignals.js';
 import './AlertMonitor.css';
 
 const REFRESH_MS = 5 * 60 * 1000;
@@ -26,7 +24,7 @@ function writeSeen(seen) {
 }
 
 /**
- * Háttérfigyelő: 5 percenként kiértékeli a szabályokat, és csak VALÓS jel
+ * Háttérfigyelő: 5 percenként lekéri a szerver kiértékelését, és csak VALÓS jel
  * esetén szól (alkalmazáson belül, illetve engedély esetén a böngészőben).
  * Ugyanazt az értesítést egy munkamenetben csak egyszer mutatja.
  */
@@ -34,8 +32,7 @@ export default function AlertMonitor() {
   const { alerts } = useServices();
   const [tick, setTick] = useState(0);
   const [toasts, setToasts] = useState([]);
-  const rules = useAsync((signal) => alerts.listRules({ signal }).catch(() => []), [alerts, tick]);
-  const { signals, loading } = useMarketSignals('NVDA', tick);
+  const evaluation = useAsync((signal) => alerts.evaluate({ signal }).catch(() => []), [alerts, tick]);
   const { notify } = useBrowserNotifications();
 
   useEffect(() => {
@@ -43,10 +40,7 @@ export default function AlertMonitor() {
     return () => window.clearInterval(id);
   }, []);
 
-  const triggered = useMemo(
-    () => (loading || !rules.data ? [] : evaluateAlerts(rules.data, signals).filter((r) => r.status === 'triggered')),
-    [loading, rules.data, signals],
-  );
+  const triggered = useMemo(() => (evaluation.data ?? []).filter((r) => r.status === 'triggered'), [evaluation.data]);
 
   useEffect(() => {
     if (triggered.length === 0) return;
