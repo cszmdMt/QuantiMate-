@@ -75,7 +75,12 @@
 .qm-cusum {
   display: block;
   width: 100%;
-  height: auto;
+  height: 180px;
+}
+
+.qm-cusum path,
+.qm-cusum line {
+  vector-effect: non-scaling-stroke;
 }
 
 .qm-cusum__line {

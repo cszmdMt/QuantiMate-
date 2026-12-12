@@ -53,15 +53,25 @@
   background: rgba(7, 11, 19, 0.94);
   border: 1px solid rgba(56, 189, 248, 0.3);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-  opacity: 0;
-  transform: translateY(-4px);
   pointer-events: none;
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  /* Rejtve nem foglal helyet — különben a jobb szélen vízszintes görgetést okozna. */
+  display: none;
 }
 
 .qm-term__tip[data-open='true'] {
-  opacity: 1;
-  transform: none;
+  display: flex;
+  animation: qm-term-in 0.18s ease;
+}
+
+@keyframes qm-term-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .qm-term__tip strong {

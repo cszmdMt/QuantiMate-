@@ -20,7 +20,7 @@ export default function DriftCusumChart({ cusum, threshold, alarmAt }) {
   }, [cusum, threshold, alarmAt]);
 
   return (
-    <svg className="qm-cusum" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="CUSUM drift-statisztika">
+    <svg className="qm-cusum" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label="CUSUM drift-statisztika">
       {geometry.thresholdY !== null && (
         <line x1={geometry.frame.left} x2={geometry.frame.right} y1={geometry.thresholdY} y2={geometry.thresholdY} className="qm-cusum__threshold" />
       )}

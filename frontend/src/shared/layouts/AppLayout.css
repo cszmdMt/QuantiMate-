@@ -181,6 +181,7 @@
 .qm-app__content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 26px clamp(16px, 4vw, 48px) 48px;
   color: var(--qm-text);
 }

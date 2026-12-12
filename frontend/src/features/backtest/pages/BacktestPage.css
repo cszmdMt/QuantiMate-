@@ -61,10 +61,27 @@
   font-weight: 500;
 }
 
+.qm-equity-frame {
+  margin: 0;
+}
+
 .qm-equity {
   display: block;
   width: 100%;
-  height: auto;
+  height: 220px;
+}
+
+.qm-equity path,
+.qm-equity line {
+  vector-effect: non-scaling-stroke;
+}
+
+.qm-equity__dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 10px;
+  color: #64748b;
 }
 
 .qm-equity__baseline {
@@ -84,7 +101,4 @@
   stroke-dasharray: 5 4;
 }
 
-.qm-equity__label {
-  fill: #64748b;
-  font-size: 10px;
-}
+
