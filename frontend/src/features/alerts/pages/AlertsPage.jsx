@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useServices } from '../../../app/providers/ServiceProvider.jsx';
+import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import { ALERT_KINDS } from '../../../domain/models/AlertRule.js';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
@@ -23,12 +24,13 @@ const PRESETS = [
 /** Figyelőlista és értesítések: a felhasználó dönti el, mire figyeljen a rendszer. */
 export default function AlertsPage() {
   const { alerts } = useServices();
+  const { ticker } = useTicker();
   const [version, setVersion] = useState(0);
   const rules = useAsync((signal) => alerts.listRules({ signal }), [alerts, version]);
   const evaluation = useAsync((signal) => alerts.evaluate({ signal }).catch(() => null), [alerts, version]);
   const events = useAsync((signal) => alerts.events(15, { signal }).catch(() => []), [alerts, version]);
   const browser = useBrowserNotifications();
-  const [draft, setDraft] = useState({ kind: 'regime_change', ticker: 'NVDA', threshold: '', channel: 'in_app' });
+  const [draft, setDraft] = useState({ kind: 'regime_change', ticker, threshold: '', channel: 'in_app' });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   useClusterSignal('ledger', rules.status);
@@ -56,7 +58,7 @@ export default function AlertsPage() {
   }, [rules.data, evaluation.data]);
   const asOf = evaluation.data?.find((item) => item.asOf)?.asOf ?? null;
   const missingPresets = PRESETS.filter(
-    (preset) => !(rules.data ?? []).some((rule) => rule.kind === preset.kind && rule.ticker === 'NVDA'),
+    (preset) => !(rules.data ?? []).some((rule) => rule.kind === preset.kind && rule.ticker === ticker),
   );
   const spec = ALERT_KINDS[draft.kind].threshold;
 
@@ -71,7 +73,7 @@ export default function AlertsPage() {
       {rules.status === 'success' && missingPresets.length > 0 && (
         <section className="qm-tool">
           <header className="qm-tool__header">
-            <h2>Ajánlott szabályok</h2>
+            <h2>Ajánlott szabályok · {ticker}</h2>
             <p>Egy kattintással felveheted őket; a napi futás esténként kiértékeli és naplózza, ami jelez.</p>
           </header>
           <ul className="qm-alert-presets">
@@ -81,7 +83,7 @@ export default function AlertsPage() {
                   type="button"
                   className="qm-alert-kind"
                   disabled={busy}
-                  onClick={() => run(() => alerts.create({ kind: preset.kind, ticker: 'NVDA', threshold: preset.threshold, channel: preset.channel }))}
+                  onClick={() => run(() => alerts.create({ kind: preset.kind, ticker, threshold: preset.threshold, channel: preset.channel }))}
                 >
                   + {ALERT_KINDS[preset.kind].label}
                   {preset.threshold && ` (${preset.threshold} ${ALERT_KINDS[preset.kind].threshold?.unit ?? ''})`}
