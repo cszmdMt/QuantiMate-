@@ -41,6 +41,26 @@ def render(queries: DailyForecastQueries, ticker: str) -> str:
     psi = f"{drift['psi']:.3f}" if drift.get("psi") is not None else "—"
     alarm = "FRISS RIASZTÁS" if drift.get("alarm_recent") else f"nincs friss riasztás (korábban {drift.get('alarm_count', 0)}×)"
     lines.append(f"Drift: PSI {psi} · CUSUM: {alarm}")
+
+    # 1. szint (ha a legfrissebb előrejelzés kiegészítést kapott)
+    regime = brief.get("regime")
+    if regime:
+        lines.append(f"Rezsim (HMM): {regime['label']} ({regime['probability'] * 100:.0f} %) — statisztikai csoport, nem irányjóslat")
+    for event in brief.get("events") or []:
+        kind = "becslés" if event.get("source") == "estimate" else "kiírt"
+        lines.append(f"Gyorsjelentés: {event['date']} ({kind}, {event['days_until']} nap múlva)")
+    model = vol.get("model")
+    if model:
+        validation = model.get("validation_qlike") or {}
+        extra = ""
+        if validation.get("model") and validation.get("ewma"):
+            extra = f" · validációs QLIKE: {validation['model']:.3f} vs EWMA {validation['ewma']:.3f}"
+        lines.append(f"LightGBM-σ holnapra: {model['sigma'] * 100:.2f} % (tanítva: {model['trained_until']}){extra}")
+    evaluation = status.get("volatility_evaluation") or {}
+    if evaluation.get("n"):
+        lines.append(
+            f"Élő QLIKE: LightGBM {evaluation['qlike_model']:.3f} vs EWMA {evaluation['qlike_ewma']:.3f} (n={evaluation['n']})"
+        )
     return "\n".join(lines)
 
 
