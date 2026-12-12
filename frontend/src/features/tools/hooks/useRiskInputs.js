@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useServices } from '../../../app/providers/ServiceProvider.jsx';
 import { dailyVolatilityFromBand } from '../../../domain/policies/PositionSizing.js';
 import { useAsync } from '../../../shared/hooks/useAsync.js';
@@ -16,11 +16,15 @@ export const HORIZONS = Object.freeze([1, 5, 21]);
  * előrejelzése, ha elérhető; különben a felhasználó által választott érték —
  * a felület mindig kiírja, melyiket használja.
  */
-export function useRiskInputs(ticker = 'NVDA') {
+export function useRiskInputs(ticker) {
   const { forecasts } = useServices();
   const forecast = useAsync((signal) => forecasts.getLatest(ticker, { signal }), [forecasts, ticker]);
 
-  const [price, setPrice] = useState('');
+  // A beírt ár a tickerhez kötött: másik részvényre váltva nem viszünk át rossz árat
+  // (pl. NVDA 127 USD → AMD), mert az a pozícióméretet és a naplóba átvitt ügyletet is elrontaná.
+  const [priceEntry, setPriceEntry] = useState({ ticker, value: '' });
+  const price = priceEntry.ticker === ticker ? priceEntry.value : '';
+  const setPrice = useCallback((value) => setPriceEntry({ ticker, value }), [ticker]);
   const [horizon, setHorizon] = useState(5);
   const [manualVolatility, setManualVolatility] = useState(VOLATILITY_PRESETS[1].value);
   const [useModel, setUseModel] = useState(true);
