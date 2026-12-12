@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AMBIENT_DORMANT_LEVEL, SceneProvider, useScene } from '../../app/providers/SceneProvider.jsx';
 import { useTicker } from '../../app/providers/TickerProvider.jsx';
+import GlassFilters from '../effects/GlassFilters.jsx';
+import '../effects/GlassSurfaces.css';
 import { CLUSTER_CATALOG } from '../scene/clusterCatalog.js';
 import { clusterForPath } from '../scene/routeClusters.js';
 import './RootLayout.css';
@@ -45,6 +47,7 @@ export default function RootLayout() {
   return (
     <SceneProvider mode={mode}>
       <SceneDirector />
+      <GlassFilters />
       <div className="qm-root__page">
         <Outlet />
       </div>
