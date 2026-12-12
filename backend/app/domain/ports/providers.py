@@ -1,8 +1,11 @@
 """Külső szolgáltatói portok."""
 
 from abc import ABC, abstractmethod
+from datetime import datetime
 from dataclasses import dataclass
 from enum import Enum
+
+from app.domain.entities.daily_forecast import DailyBar
 
 
 class ComponentState(str, Enum):
@@ -27,3 +30,11 @@ class IHealthProbe(ABC):
     @abstractmethod
     def check(self) -> ComponentHealth:
         """Gyors, mellékhatásmentes állapotellenőrzés."""
+
+
+class IDailyBarsProvider(ABC):
+    """Lezárt kereskedési napok korrigált OHLC adatai."""
+
+    @abstractmethod
+    def completed_bars(self, ticker: str, now: datetime) -> list[DailyBar]:
+        """Az összes LEZÁRT nap (a még futó kereskedési nap nélkül), időrendben."""

@@ -65,3 +65,19 @@ class IAlertRuleRepository(ABC):
     @abstractmethod
     def delete(self, rule_id: int) -> None:
         """Szabály törlése; ha nincs ilyen, `NotFoundError`."""
+
+
+class IForecastLedger(ABC):
+    """Hash-láncolt, csak hozzáfűzhető előrejelzési napló (JSONL)."""
+
+    @abstractmethod
+    def read(self) -> list[dict]:
+        """Az összes bejegyzés a felírás sorrendjében."""
+
+    @abstractmethod
+    def append(self, record: dict) -> dict:
+        """Új bejegyzés a lánc végére (időbélyeg, prev_hash, hash kitöltésével)."""
+
+    @abstractmethod
+    def verify(self) -> dict:
+        """Lánc-ellenőrzés: {"valid", "n", "broken_at", "reason"}."""
