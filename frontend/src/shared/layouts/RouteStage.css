@@ -1,0 +1,40 @@
+/*
+ * Oldal-kibomlás: kör alakú feltárás a fürt képernyőhelyéről, közben a tartalom
+ * élesedik és a túlvilágított fényből normál fényerőre áll.
+ * `animation-fill-mode: backwards` — a végén semmilyen transform / filter / clip
+ * nem marad az elemen, így a benne lévő rögzített (fixed) elemek sem sérülnek.
+ */
+.qm-route[data-emerge='on'] {
+  transform-origin: var(--qm-origin-x) var(--qm-origin-y);
+  animation: qm-route-emerge 1050ms var(--qm-ease-out) backwards;
+}
+
+@keyframes qm-route-emerge {
+  0% {
+    opacity: 0;
+    clip-path: circle(0px at var(--qm-origin-x) var(--qm-origin-y));
+    transform: scale(0.93);
+    filter: blur(14px) brightness(2.2) saturate(1.6);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: circle(160% at var(--qm-origin-x) var(--qm-origin-y));
+    transform: none;
+    filter: blur(0) brightness(1) saturate(1);
+  }
+}
+
+/* Takarékos szinten csak áttűnés: a szűrők és a kivágás drágák a gyenge GPU-n. */
+:root[data-quality='eco'] .qm-route[data-emerge='on'] {
+  animation: qm-route-fade 420ms ease-out backwards;
+}
+
+@keyframes qm-route-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

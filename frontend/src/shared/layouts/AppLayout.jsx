@@ -6,6 +6,7 @@ import Disclaimer from '../components/Disclaimer.jsx';
 import VisualSettingsMenu from '../components/VisualSettingsMenu.jsx';
 import { useSystemHealth } from '../hooks/useSystemHealth.js';
 import '../components/PageHeader.css';
+import RouteStage from './RouteStage.jsx';
 import './AppLayout.css';
 
 const NAV_GROUPS = Object.freeze([
@@ -89,7 +90,9 @@ export default function AppLayout({ overlay = null }) {
         </span>
       </header>
       <main className="qm-app__content">
-        <Outlet />
+        <RouteStage>
+          <Outlet />
+        </RouteStage>
         <Disclaimer />
       </main>
       {overlay}
