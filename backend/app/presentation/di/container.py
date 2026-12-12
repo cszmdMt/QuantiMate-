@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 from app.application.use_cases.check_health import CheckHealth
 from app.application.use_cases.compare_experiments import CompareExperiments
@@ -48,6 +50,14 @@ class Container:
     daily_queries: DailyForecastQueries
 
 
+def _read_json(path: Path) -> dict | None:
+    """Kis JSON-metaadat (pl. a volatilitás-modell validációja); hiány vagy hiba esetén None."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def build_container(settings: Settings) -> Container:
     experiments = FileExperimentRepository(settings.results_dir)
     probes = [
@@ -68,7 +78,9 @@ def build_container(settings: Settings) -> Container:
         manage_journal=ManageJournal(SqlTradeRepository(database)),
         manage_alerts=ManageAlerts(SqlAlertRuleRepository(database)),
         daily_queries=DailyForecastQueries(
-            lambda ticker: JsonlForecastLedger(settings.ledger_path / f"{ticker}.jsonl"), settings.tickers
+            lambda ticker: JsonlForecastLedger(settings.ledger_path / f"{ticker}.jsonl"),
+            settings.tickers,
+            model_meta_for=lambda ticker: _read_json(settings.storage_dir / "models" / f"{ticker}_vol_lgbm.json"),
         ),
         experiment_repository=experiments,
         list_experiments=ListExperiments(experiments),

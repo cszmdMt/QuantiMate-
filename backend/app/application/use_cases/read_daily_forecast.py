@@ -25,10 +25,26 @@ def _price(origin_close: float, log_return: float) -> float:
     return origin_close * math.exp(log_return)
 
 
+def _qlike(realized_variance: float, predicted_variance: float) -> float:
+    ratio = realized_variance / max(predicted_variance, 1e-12)
+    return ratio - math.log(max(ratio, 1e-12)) - 1
+
+
 class DailyForecastQueries:
-    def __init__(self, ledger_for: Callable[[str], IForecastLedger], allowed_tickers: list[str]) -> None:
+    def __init__(
+        self,
+        ledger_for: Callable[[str], IForecastLedger],
+        allowed_tickers: list[str],
+        model_meta_for: Callable[[str], dict | None] | None = None,
+    ) -> None:
         self._ledger_for = ledger_for
         self._allowed = {t.upper() for t in allowed_tickers}
+        self._model_meta_for = model_meta_for or (lambda _ticker: None)
+
+    def _enrichment(self, ticker: str, prediction_hash: str) -> dict | None:
+        records = self._ledger(ticker).read()
+        matches = [r for r in records if r.get("type") == "enrichment" and r.get("prediction_hash") == prediction_hash]
+        return matches[-1] if matches else None
 
     # -- közös segédek ------------------------------------------------------------
 
@@ -80,14 +96,19 @@ class DailyForecastQueries:
     def briefing(self, ticker: str) -> dict:
         record = self._latest(ticker)
         close = record["origin_close"]
+        enrichment = self._enrichment(ticker, record["hash"]) or {}
+        vol_model = enrichment.get("vol_model")
+        if vol_model:
+            meta = self._model_meta_for(ticker.upper()) or {}
+            vol_model = {**vol_model, "validation_qlike": meta.get("validation_qlike")}
         return {
             "ticker": record["ticker"],
             "as_of": record["origin_date"],
             "last_close": close,
             "model_version": record["model"],
             "mode": record["mode"],
-            "regime": None,  # a 0. szint rezsimet nem becsül (HMM: későbbi szint)
-            "volatility": {"daily": record["sigma_daily"], "vs_typical": record.get("vol_ratio")},
+            "regime": enrichment.get("regime"),  # HMM (1. szint); kiegészítés nélkül None
+            "volatility": {"daily": record["sigma_daily"], "vs_typical": record.get("vol_ratio"), "model": vol_model},
             "horizons": [
                 {
                     "horizon": h["horizon"],
@@ -99,7 +120,32 @@ class DailyForecastQueries:
                 }
                 for h in record["horizons"]
             ],
-            "events": [],  # gyorsjelentés-naptár: későbbi szint (SEC-adat kell hozzá)
+            "events": enrichment.get("events") or [],  # gyorsjelentés (Yahoo vagy SEC-becslés)
+        }
+
+    def _volatility_evaluation(self, ticker: str, predictions: list[dict], one_day: list[dict]) -> dict:
+        """Élő QLIKE: a LightGBM-σ és az EWMA-σ ugyanazokon a lezárult napokon."""
+        records = self._ledger(ticker).read()
+        model_sigma = {
+            r["prediction_hash"]: r["vol_model"]["sigma"]
+            for r in records
+            if r.get("type") == "enrichment" and r.get("vol_model")
+        }
+        by_hash = {p["hash"]: p for p in predictions}
+        pairs = [
+            (r["realized_variance"], model_sigma[r["prediction_hash"]] ** 2, by_hash[r["prediction_hash"]]["sigma_daily"] ** 2)
+            for r in one_day
+            if r.get("realized_variance") is not None and r["prediction_hash"] in model_sigma and r["prediction_hash"] in by_hash
+        ]
+        if not pairs:
+            return {"n": 0, "qlike_model": None, "qlike_ewma": None, "model_better_share": None}
+        model_losses = [_qlike(v, m) for v, m, _ in pairs]
+        ewma_losses = [_qlike(v, e) for v, _, e in pairs]
+        return {
+            "n": len(pairs),
+            "qlike_model": sum(model_losses) / len(pairs),
+            "qlike_ewma": sum(ewma_losses) / len(pairs),
+            "model_better_share": sum(1 for m, e in zip(model_losses, ewma_losses) if m < e) / len(pairs),
         }
 
     def ledger_status(self, ticker: str) -> dict:
@@ -169,4 +215,5 @@ class DailyForecastQueries:
                 "threshold": CUSUM_THRESHOLD,
             },
             "entries": entries,
+            "volatility_evaluation": self._volatility_evaluation(ticker, predictions, one_day),
         }
