@@ -1,0 +1,130 @@
+/* Első indításos bemutató — HUD-reflektor és lépéskártya. */
+
+.qm-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+}
+
+.qm-tour__spotlight {
+  position: fixed;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 9999px rgba(2, 6, 23, 0.68),
+    0 0 0 1px var(--qm-ticker-accent, #38bdf8),
+    0 0 28px 2px color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 55%, transparent);
+  pointer-events: none;
+  transition:
+    top 420ms var(--qm-ease-in-out),
+    left 420ms var(--qm-ease-in-out),
+    width 420ms var(--qm-ease-in-out),
+    height 420ms var(--qm-ease-in-out);
+  animation: qm-tour-breathe 2.4s ease-in-out infinite;
+}
+
+.qm-tour__veil {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.35), rgba(2, 6, 23, 0.75));
+  animation: qm-tour-fade 300ms var(--qm-ease-out) both;
+}
+
+.qm-tour__card {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  padding: 16px 18px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.95), rgba(8, 12, 24, 0.96));
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.85), 0 0 40px -16px var(--qm-ticker-accent, #38bdf8);
+  color: #cbd5e1;
+  outline: none;
+  animation: qm-tour-card 360ms var(--qm-ease-spring) both;
+}
+
+.qm-tour[data-centered='true'] .qm-tour__card {
+  width: min(420px, calc(100vw - 24px));
+}
+
+.qm-tour__card header,
+.qm-tour__card footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.qm-tour__count {
+  color: var(--qm-ticker-accent, #38bdf8);
+  font: 600 10px/1 var(--qm-font-mono);
+  letter-spacing: 0.24em;
+}
+
+.qm-tour__card h2 {
+  margin: 10px 0 6px;
+  color: #f8fafc;
+  font: 700 18px/1.3 var(--qm-font-display);
+}
+
+.qm-tour__card p {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.qm-tour__card button {
+  padding: 6px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 7px;
+  background: transparent;
+  color: #cbd5e1;
+  font: 600 11px/1 var(--qm-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.qm-tour__card button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.qm-tour__skip {
+  border-color: transparent !important;
+  color: #64748b !important;
+}
+
+.qm-tour__next {
+  border-color: color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 60%, transparent) !important;
+  background: color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 16%, transparent) !important;
+  color: #f8fafc !important;
+}
+
+@keyframes qm-tour-breathe {
+  50% {
+    box-shadow:
+      0 0 0 9999px rgba(2, 6, 23, 0.68),
+      0 0 0 1px var(--qm-ticker-accent, #38bdf8),
+      0 0 40px 6px color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 45%, transparent);
+  }
+}
+
+@keyframes qm-tour-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes qm-tour-card {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    translate: 0 8px;
+  }
+}
+
+[data-motion='reduced'] .qm-tour__spotlight,
+[data-motion='reduced'] .qm-tour__card,
+[data-motion='reduced'] .qm-tour__veil {
+  animation: none;
+  transition: none;
+}
