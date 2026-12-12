@@ -38,9 +38,15 @@ def current_user() -> str:
     return f"{domain}\\{user}" if domain else user
 
 
-def task_xml(python: Path, workdir: Path, at: str = "23:00", user: str | None = None) -> str:
+def task_xml(
+    python: Path,
+    workdir: Path,
+    at: str = "23:00",
+    user: str | None = None,
+    arguments: str = "-m app.infrastructure.workers.daily_job",
+) -> str:
     command = escape(str(python))
-    arguments = "-m app.infrastructure.workers.daily_job"
+    arguments = escape(arguments)
     principal = escape(user or current_user())
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
@@ -79,6 +85,32 @@ def task_xml(python: Path, workdir: Path, at: str = "23:00", user: str | None = 
 """
 
 
+def job_command() -> tuple[Path, str, Path]:
+    """Mit indítson a feladat: fejlesztéskor a Python-modult, telepítve magát a programot."""
+    from app.infrastructure.config.paths import is_frozen
+
+    executable = Path(sys.executable)
+    if is_frozen():
+        return executable, "--daily-job", executable.parent
+    return executable, "-m app.infrastructure.workers.daily_job", BACKEND_DIR
+
+
+def write_task_definition(at: str = "23:00") -> Path:
+    """Elkészíti a feladat XML-leírását a felhasználói adatkönyvtárban, és visszaadja az útvonalát."""
+    from app.infrastructure.config.settings import get_settings
+
+    command, arguments, workdir = job_command()
+    xml_path = get_settings().storage_dir / "job_logs" / "daily_task.xml"
+    xml_path.parent.mkdir(parents=True, exist_ok=True)
+    xml_path.write_text(task_xml(command, workdir, at, arguments=arguments), encoding="utf-16")
+    return xml_path
+
+
+def register_task(at: str = "23:00") -> int:
+    """Regisztrálja (vagy frissíti) a napi feladatot az aktuális felhasználó nevében."""
+    return _run(["schtasks", "/Create", "/TN", TASK_NAME, "/XML", str(write_task_definition(at)), "/F"])
+
+
 def _run(command: list[str]) -> int:
     # A Windows-konzol kimenete OEM kódlapú — így az ékezetes üzenetek olvashatók maradnak.
     completed = subprocess.run(command, capture_output=True, text=True, encoding="oem", errors="replace")
@@ -99,10 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.unregister:
         return _run(["schtasks", "/Delete", "/TN", TASK_NAME, "/F"])
 
-    python = Path(sys.executable)
-    xml_path = BACKEND_DIR.parent / "storage" / "job_logs" / "daily_task.xml"
-    xml_path.parent.mkdir(parents=True, exist_ok=True)
-    xml_path.write_text(task_xml(python, BACKEND_DIR, args.at), encoding="utf-16")
+    xml_path = write_task_definition(args.at)
     command = ["schtasks", "/Create", "/TN", TASK_NAME, "/XML", str(xml_path), "/F"]
 
     if not args.register:

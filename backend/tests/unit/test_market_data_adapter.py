@@ -26,3 +26,18 @@ def test_task_definition_catches_up_and_wakes(tmp_path):
     assert "<WakeToRun>true</WakeToRun>" in xml
     assert "app.infrastructure.workers.daily_job" in xml
     assert "T23:00:00" in xml
+
+
+def test_frozen_program_schedules_itself_with_daily_job_switch(monkeypatch, tmp_path):
+    import sys
+
+    from app.infrastructure.workers import scheduler
+
+    exe = tmp_path / "QuantiMate" / "QuantiMate.exe"
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path / "QuantiMate" / "_internal"), raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe))
+    command, arguments, workdir = scheduler.job_command()
+    assert (command, arguments, workdir) == (exe, "--daily-job", exe.parent)
+    xml = task_xml(command, workdir, "23:00", user="GEP\teszt", arguments=arguments)
+    assert "<Arguments>--daily-job</Arguments>" in xml and "QuantiMate.exe" in xml
