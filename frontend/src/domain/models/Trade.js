@@ -56,3 +56,15 @@ export function emptyTradeDraft(overrides = {}) {
     ...overrides,
   };
 }
+
+const USER_FIELDS = ['entryPrice', 'quantity', 'stopPrice', 'targetPrice', 'notes'];
+
+/**
+ * A fejlécben választott tickert az űrlapra viszi — de CSAK érintetlen űrlapon:
+ * egy félig kitöltött ügylet tickerét nem írjuk át a felhasználó feje fölött.
+ */
+export function syncDraftTicker(draft, ticker) {
+  if (!ticker || draft.ticker === ticker) return draft;
+  const pristine = USER_FIELDS.every((field) => String(draft[field] ?? '').trim() === '');
+  return pristine ? { ...draft, ticker } : draft;
+}
