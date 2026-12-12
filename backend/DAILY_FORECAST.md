@@ -67,9 +67,28 @@ kapcsolva, bekapcsoláskor pótol.
   panel „daily scheduler” sora ebből mutatja, mikor futott utoljára és sikeres volt-e
   (30 óránál régebbi életjel: `ON CALL`, sikertelen futás: `OFFLINE`).
 
-## Ismert korlátok (0. szint)
+## 1. szint: kiegészítések a legfrissebb előrejelzéshez
 
-* Rezsimet és gyorsjelentés-naptárt még nem becsül (1. szint).
+Minden futás végén a legfrissebb előrejelzés egy külön, láncba fűzött `enrichment`
+bejegyzést kap (a meglévő bejegyzés nem módosul). Bármelyik kiegészítő hibázhat — a
+hiba a bejegyzés `errors` mezőjébe kerül, a napi futás ettől nem áll meg.
+
+| Kiegészítés | Forrás | Megjegyzés |
+|---|---|---|
+| HMM-rezsim | a mag `fit_hmm_scaled` + forward-szűrt valószínűség + `label_regimes` | statisztikai csoport (Turbulens / Emelkedő / Csökkenő tendencia), **nem irányjóslat**; a `fit_hmm` (golden) érintetlen |
+| Gyorsjelentés | Yahoo eseménynaptár; tartalékként a SEC 8-K ütemből | a becsült dátum `source = "estimate"` jelölést kap; a SEC-hez a `.env` `SEC_CONTACT_EMAIL` értéke kell |
+| LightGBM-σ | a mag `train_gbdt_quantiles`, HAR-jellemzők, `storage/models/<TICKER>_vol_lgbm.*` | hetente újratanul az origóig ismert adaton; csak előre jósol (a visszamenőleges napokra nem); a sávokat **nem** írja felül |
+
+Értékelés: a LightGBM tanításakor a validációs QLIKE az EWMA-éval együtt a metaadatba kerül;
+élesben a Ledger oldal (és az állapotparancs) ugyanazokon a lezárult napokon méri a két
+becslő QLIKE-veszteségét. Csak akkor érdemes a modellre hagyatkozni, ha élesben is jobb.
+
+`--no-enrich`: csak a 0. szint fut (pl. hálózati gond esetén).
+
+## Ismert korlátok
+
+* A HMM-címke a múltbeli mintázatból képzett csoport — nem mondja meg, merre megy az ár.
+* A becsült gyorsjelentés-dátum néhány nappal eltérhet a ténylegestől, amíg a cég ki nem írja.
 * Erős emelkedő trend után a hosszú (21 napos) sáv felső széle tág lehet: a z-minta a
   múltbeli emelkedést is tartalmazza.
 * Hirtelen esemény (pl. gyorsjelentés) a becsültnél nagyobb mozgást okozhat.
