@@ -32,9 +32,16 @@ export class LedgerEntry {
 }
 
 export class LedgerChain {
-  constructor({ integrity, coverage, coverageRetro = null, drift, entries }) {
-    Object.assign(this, { integrity, coverage, coverageRetro, drift, entries });
+  constructor({ integrity, coverage, coverageRetro = null, volatilityEvaluation = null, drift, entries }) {
+    Object.assign(this, { integrity, coverage, coverageRetro, volatilityEvaluation, drift, entries });
     Object.freeze(this);
+  }
+
+  /** Élő QLIKE-összevetés: 'model' (LightGBM jobb), 'ewma', vagy null, ha még nincs adat. */
+  get volatilityWinner() {
+    const evaluation = this.volatilityEvaluation;
+    if (!evaluation || evaluation.n === 0) return null;
+    return evaluation.qlikeModel < evaluation.qlikeEwma ? 'model' : 'ewma';
   }
 
   /** Van-e már élő (előre rögzített) visszamérés — csak ez bizonyít valódi teljesítményt. */

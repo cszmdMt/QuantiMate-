@@ -6,7 +6,7 @@ const SEVERITY_TEXT = { ok: 'STABLE', watch: 'WATCH', alert: 'ALERT', unknown: '
 
 /** Lánc-integritás, sáv-lefedettség és PSI drift három kártyán. */
 export default function LedgerStatusCards({ ledger }) {
-  const { integrity, coverage, coverageRetro, drift } = ledger;
+  const { integrity, coverage, coverageRetro, drift, volatilityEvaluation } = ledger;
   const nominal = Math.round((coverage?.nominal ?? coverageRetro?.nominal ?? 0.9) * 100);
   return (
     <section className="qm-ledger__cards">
@@ -39,6 +39,21 @@ export default function LedgerStatusCards({ ledger }) {
         </span>
         <span className="qm-ledger-card__detail">
           watch ≥ {PSI_THRESHOLDS.watch} · alert &gt; {PSI_THRESHOLDS.alert}
+        </span>
+      </article>
+      <article className="qm-ledger-card" data-severity={ledger.volatilityWinner === 'model' ? 'ok' : ledger.volatilityWinner ? 'watch' : 'none'}>
+        <span className="qm-ledger-card__label">
+          <Term id="volatility">ingadozás</Term>: LightGBM vs EWMA · élő QLIKE
+        </span>
+        <span className="qm-ledger-card__value">
+          {ledger.volatilityWinner === null
+            ? '—'
+            : `${formatNumber(volatilityEvaluation.qlikeModel, 3)} / ${formatNumber(volatilityEvaluation.qlikeEwma, 3)}`}
+        </span>
+        <span className="qm-ledger-card__detail">
+          {ledger.volatilityWinner === null
+            ? 'még nincs élő összevetés — az első lezárt napok után jelenik meg'
+            : `kisebb a jobb · n=${volatilityEvaluation.n} · a napok ${formatRate(volatilityEvaluation.modelBetterShare)}-án a LightGBM volt pontosabb`}
         </span>
       </article>
     </section>

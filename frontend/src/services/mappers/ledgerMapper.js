@@ -36,6 +36,14 @@ export function toLedgerChain(json) {
     }),
     coverage: toCoverage(coverage),
     coverageRetro: toCoverage(json.coverage_retro),
+    volatilityEvaluation: json.volatility_evaluation
+      ? Object.freeze({
+          n: json.volatility_evaluation.n ?? 0,
+          qlikeModel: json.volatility_evaluation.qlike_model,
+          qlikeEwma: json.volatility_evaluation.qlike_ewma,
+          modelBetterShare: json.volatility_evaluation.model_better_share,
+        })
+      : null,
     drift: drift
       ? Object.freeze({
           psi: drift.psi,
