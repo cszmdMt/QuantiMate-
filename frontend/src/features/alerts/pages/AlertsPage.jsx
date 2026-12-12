@@ -177,6 +177,8 @@ export default function AlertsPage() {
           <p>
             {evaluation.data === null
               ? 'A szerveroldali kiértékelés most nem érhető el.'
+              : evaluation.data.length === 0
+                ? 'A napi futás esténként kiértékeli az itt felvett szabályokat.'
               : asOf
                 ? `Kiértékelve a ${asOf}-i záróár utáni napi napló alapján.`
                 : 'Még nincs napi napló a kiértékeléshez.'}
