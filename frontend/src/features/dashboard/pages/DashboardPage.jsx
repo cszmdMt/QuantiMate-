@@ -3,6 +3,7 @@ import ExpertOnly from '../../../shared/components/ExpertOnly.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import BandComparisonCard from '../../experiments/components/BandComparisonCard.jsx';
 import BoostingForestHero from '../../experiments/components/BoostingForestHero.jsx';
+import ExperimentGalaxies3D from '../../experiments/components/ExperimentGalaxies3D.jsx';
 import ExperimentScoreboard from '../../experiments/components/ExperimentScoreboard.jsx';
 import SelectionFlow from '../../experiments/components/SelectionFlow.jsx';
 import { SERIES_COLORS } from '../../experiments/components/PairLossChart.jsx';
@@ -46,6 +47,7 @@ export default function DashboardPage() {
         <>
           {selection.status === 'success' && <BoostingForestHero selection={selection.data} />}
           <ExperimentScoreboard comparison={data} />
+          <ExperimentGalaxies3D comparison={data} />
           {selection.status === 'success' && (
             <ExpertOnly
               fallback={
