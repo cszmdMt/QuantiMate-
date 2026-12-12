@@ -59,16 +59,17 @@ class RunReport:
 
     def summary(self) -> str:
         if not self.predictions and not self.realizations:
-            return f"{self.ticker}: a napló naprakész (utolsó lezárt nap: {self.last_session})."
-        modes: dict[str, int] = {}
-        for _, mode in self.predictions:
-            modes[mode] = modes.get(mode, 0) + 1
-        added = ", ".join(f"{count} {mode}" for mode, count in modes.items()) or "0"
-        target = self.next_targets.get(1)
-        text = (
-            f"{self.ticker}: {len(self.predictions)} új előrejelzés ({added}), {self.realizations} visszamérés; "
-            f"utolsó lezárt nap: {self.last_session}" + (f", következő célnap: {target}." if target else ".")
-        )
+            text = f"{self.ticker}: a napló naprakész (utolsó lezárt nap: {self.last_session})."
+        else:
+            modes: dict[str, int] = {}
+            for _, mode in self.predictions:
+                modes[mode] = modes.get(mode, 0) + 1
+            added = ", ".join(f"{count} {mode}" for mode, count in modes.items()) or "0"
+            target = self.next_targets.get(1)
+            text = (
+                f"{self.ticker}: {len(self.predictions)} új előrejelzés ({added}), {self.realizations} visszamérés; "
+                f"utolsó lezárt nap: {self.last_session}" + (f", következő célnap: {target}." if target else ".")
+            )
         if self.enrichment:
             parts = [name for name in ("regime", "events", "vol_model") if self.enrichment.get(name)]
             errors = self.enrichment.get("errors") or {}

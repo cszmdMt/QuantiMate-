@@ -63,8 +63,16 @@ def test_latest_prediction_is_enriched_once_with_data_up_to_origin(tmp_path):
     assert ledger.verify()["valid"]
 
     # Újrafuttatás: nincs új nap, nincs új kiegészítés.
-    _, ledger_again = _run(tmp_path, bars, Enrichers(regime=SpyRegime()))
+    again, ledger_again = _run(tmp_path, bars, Enrichers(regime=SpyRegime()))
     assert len([r for r in ledger_again.read() if r["type"] == "enrichment"]) == 1
+    assert "naprakész" in again.summary()
+
+
+def test_up_to_date_run_still_reports_a_new_enrichment(tmp_path):
+    bars = make_bars(MIN_HISTORY + 30)
+    _run(tmp_path, bars, None)  # 0. szintű futás kiegészítés nélkül
+    report, _ = _run(tmp_path, bars, Enrichers(regime=SpyRegime()))
+    assert "naprakész" in report.summary() and "Kiegészítés: regime" in report.summary()
 
 
 def test_failing_enricher_does_not_stop_the_others(tmp_path):

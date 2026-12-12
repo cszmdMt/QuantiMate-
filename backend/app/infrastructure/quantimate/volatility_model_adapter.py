@@ -106,7 +106,8 @@ class LightGbmVolatilityModel(IVolatilityModel):
         model = train_gbdt_quantiles(X, Y, train_pos, val_pos, horizons=[1], quantiles=[0.5], seed=42)
         regressor = model.models[(1, 0.5)]
 
-        predicted = regressor.predict(X[val_pos])
+        # A booster közvetlen hívása (az sklearn-burok jellemzőnév-figyelmeztetése nélkül).
+        predicted = regressor.booster_.predict(X[val_pos])
         residuals = Y[val_pos, 0] - predicted
         smearing = float(np.mean(np.exp(residuals)))
         realized = np.exp(Y[val_pos, 0])
