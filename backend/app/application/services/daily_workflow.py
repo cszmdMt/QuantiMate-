@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 from app.domain.entities.daily_forecast import MODEL_ID, DailyBar, DailyForecast, ForecastMode
 from app.domain.exceptions import DataUnavailableError
-from app.domain.ports.providers import IDailyBarsProvider
+from app.domain.ports.providers import IDailyBarsProvider, IEarningsCalendar, IRegimeEstimator, IVolatilityModel
 from app.domain.ports.repositories import IForecastLedger
 from app.domain.services.baseline_forecaster import (
     EWMA_WARMUP,
@@ -29,6 +29,7 @@ from app.domain.services.baseline_forecaster import (
     AciState,
     BaselineForecaster,
     aci_update,
+    daily_variances,
 )
 from app.domain.value_objects.trading_calendar import next_trading_day
 
@@ -39,12 +40,22 @@ MIN_HISTORY = MIN_Z_SAMPLES + 21 + EWMA_WARMUP
 
 
 @dataclass
+class Enrichers:
+    """Az 1. szint opcionális kiegészítői; bármelyik hiányozhat vagy hibázhat."""
+
+    regime: IRegimeEstimator | None = None
+    earnings: IEarningsCalendar | None = None
+    volatility: IVolatilityModel | None = None
+
+
+@dataclass
 class RunReport:
     ticker: str
     last_session: str | None = None
     predictions: list[tuple[str, str]] = field(default_factory=list)  # (origin_date, mode)
     realizations: int = 0
     next_targets: dict[int, str] = field(default_factory=dict)
+    enrichment: dict | None = None
 
     def summary(self) -> str:
         if not self.predictions and not self.realizations:
@@ -54,10 +65,15 @@ class RunReport:
             modes[mode] = modes.get(mode, 0) + 1
         added = ", ".join(f"{count} {mode}" for mode, count in modes.items()) or "0"
         target = self.next_targets.get(1)
-        return (
+        text = (
             f"{self.ticker}: {len(self.predictions)} új előrejelzés ({added}), {self.realizations} visszamérés; "
             f"utolsó lezárt nap: {self.last_session}" + (f", következő célnap: {target}." if target else ".")
         )
+        if self.enrichment:
+            parts = [name for name in ("regime", "events", "vol_model") if self.enrichment.get(name)]
+            errors = self.enrichment.get("errors") or {}
+            text += f" Kiegészítés: {', '.join(parts) or 'nincs'}" + (f" (hiba: {', '.join(errors)})" if errors else "") + "."
+        return text
 
 
 def forecast_to_record(forecast: DailyForecast, mode: ForecastMode) -> dict:
@@ -96,11 +112,13 @@ class DailyWorkflow:
         ledger: IForecastLedger,
         forecaster: BaselineForecaster | None = None,
         clock: Callable[[], datetime] | None = None,
+        enrichers: Enrichers | None = None,
     ) -> None:
         self._provider = provider
         self._ledger = ledger
         self._forecaster = forecaster or BaselineForecaster()
         self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._enrichers = enrichers
 
     # -- Nyilvános belépési pont ------------------------------------------------
 
@@ -138,7 +156,63 @@ class DailyWorkflow:
                 report.next_targets = {h.horizon: h.target_date.isoformat() for h in forecast.horizons}
 
         report.realizations += self._resolve(ticker, bars, index_by_day, upto=last_index)
+        if self._enrichers:
+            report.enrichment = self._enrich_latest(ticker, bars, index_by_day)
         return report
+
+    def _enrich_latest(self, ticker: str, bars: list[DailyBar], index_by_day: dict[str, int]) -> dict | None:
+        """1. szint: rezsim, gyorsjelentés és modell-σ a legfrissebb előrejelzéshez.
+
+        Külön `enrichment` bejegyzésként fűzzük a lánchoz (a meglévő bejegyzés
+        nem módosul), és csak egyszer. A kiegészítők CSAK az origóig tartó
+        adatot kapják; egy hibás kiegészítő a többit nem akadályozza.
+        """
+        records = self._ledger.read()
+        predictions = [r for r in records if r.get("type") == "prediction" and r.get("ticker") == ticker]
+        if not predictions:
+            return None
+        latest = max(predictions, key=lambda r: r["origin_date"])
+        if any(r.get("type") == "enrichment" and r.get("prediction_hash") == latest["hash"] for r in records):
+            return None
+        origin_index = index_by_day.get(latest["origin_date"])
+        if origin_index is None:
+            return None
+        history = bars[: origin_index + 1]
+        origin_day = history[-1].day
+        record: dict = {
+            "type": "enrichment",
+            "schema": SCHEMA_VERSION,
+            "ticker": ticker,
+            "prediction_hash": latest["hash"],
+            "origin_date": latest["origin_date"],
+            "regime": None,
+            "events": [],
+            "vol_model": None,
+            "errors": {},
+        }
+        steps = {
+            "regime": lambda: self._enrichers.regime and self._enrichers.regime.estimate(ticker, history),
+            "events": lambda: self._enrichers.earnings and self._enrichers.earnings.next_event(ticker, origin_day),
+            "vol_model": lambda: self._enrichers.volatility and self._enrichers.volatility.forecast(ticker, history),
+        }
+        for name, step in steps.items():
+            try:
+                value = step()
+            except Exception as error:  # noqa: BLE001 — a kiegészítés nem állíthatja meg a napi futást
+                record["errors"][name] = f"{type(error).__name__}: {error}"[:300]
+                continue
+            if not value:
+                continue
+            if name == "regime":
+                record["regime"] = {"state": value.state, "label": value.label, "probability": value.probability}
+            elif name == "events":
+                record["events"] = [
+                    {"type": "earnings", "date": value.day.isoformat(), "days_until": value.days_until, "source": value.source}
+                ]
+            else:
+                record["vol_model"] = {"sigma": value.sigma, "model": value.model, "trained_until": value.trained_until.isoformat()}
+        self._ledger.append(record)
+        return record
 
     # -- Belső lépések ------------------------------------------------------------
 
@@ -164,8 +238,13 @@ class DailyWorkflow:
                 realized = math.log(bars[target_index].close / bars[origin_index].close)
                 lo90, hi90 = horizon["log_band90"]
                 lo50, hi50 = horizon["log_band50"]
+                extra = {}
+                if h == 1:
+                    # A célnap tényleges napi varianciája (éjszakai² + Rogers–Satchell) — a QLIKE-összevetéshez.
+                    extra["realized_variance"] = daily_variances(bars[target_index - 1: target_index + 1])[-1]
                 self._ledger.append(
                     {
+                        **extra,
                         "type": "realization",
                         "schema": SCHEMA_VERSION,
                         "ticker": ticker,

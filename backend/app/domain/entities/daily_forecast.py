@@ -66,3 +66,31 @@ class DailyForecast:
     alpha90: float
     alpha50: float
     horizons: tuple[HorizonForecast, ...]
+
+
+# -- 1. szint: kiegészítések a legfrissebb előrejelzéshez ------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class RegimeReading:
+    """HMM-rezsim (statisztikai klaszter, nem irányjóslat) a forward-szűrt valószínűségből."""
+
+    state: str          # 'turbulent' | 'trend_up' | 'trend_down'
+    label: str          # a mag saját címkéje (pl. „Turbulens”)
+    probability: float
+
+
+@dataclass(frozen=True, slots=True)
+class EarningsEvent:
+    day: date
+    days_until: int     # naptári napok az origótól
+    source: str         # 'yahoo' (eseménynaptár) | 'estimate' (a SEC-ütemből becsülve)
+
+
+@dataclass(frozen=True, slots=True)
+class VolatilityModelForecast:
+    """A következő napi σ a betanított (befagyasztott) modellből."""
+
+    sigma: float
+    model: str
+    trained_until: date
