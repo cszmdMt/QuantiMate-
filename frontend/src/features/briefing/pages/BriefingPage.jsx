@@ -9,6 +9,7 @@ import TrustMeter from '../../trust/components/TrustMeter.jsx';
 import BriefingHeadline from '../components/BriefingHeadline.jsx';
 import QuickActions from '../components/QuickActions.jsx';
 import RangeCards from '../components/RangeCards.jsx';
+import VolatilityTerrain3D from '../components/VolatilityTerrain3D.jsx';
 import { useBriefing } from '../hooks/useBriefing.js';
 import './BriefingPage.css';
 
@@ -49,6 +50,7 @@ export default function BriefingPage() {
         </EndpointState>
       )}
       <QuickActions />
+      <VolatilityTerrain3D ticker={ticker} />
       <div className="qm-briefing__insights">
         <TrustMeter ticker={ticker} />
         <WhyPanel ticker={ticker} />
