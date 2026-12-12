@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { SoundEngine } from '../../core/sound/SoundEngine.js';
+import { SOUND_CATEGORIES, SoundEngine } from '../../core/sound/SoundEngine.js';
 
 /** Az alkalmazás egyetlen hangmotorja (alapból kikapcsolva). */
 export const soundEngine = new SoundEngine();
@@ -7,12 +7,23 @@ export const soundEngine = new SoundEngine();
 /** Hangjel lejátszása bárhonnan; kikapcsolt hangnál nem tesz semmit. */
 export const playSound = (name) => soundEngine.play(name);
 
-/** @returns {{ enabled: boolean, setEnabled: (on: boolean) => void, supported: boolean }} */
+const subscribe = (listener) => soundEngine.subscribe(listener);
+const getSnapshot = () => soundEngine.snapshot;
+
+/**
+ * A hangbeállítások állapota és műveletei React-komponenseknek.
+ * @returns {{ enabled: boolean, volume: number, categories: Record<string, boolean>, supported: boolean,
+ *   setEnabled: (on: boolean) => void, setVolume: (value: number) => void, setCategory: (id: string, on: boolean) => void }}
+ */
 export function useSound() {
-  const enabled = useSyncExternalStore(
-    (listener) => soundEngine.subscribe(listener),
-    () => soundEngine.enabled,
-    () => false,
-  );
-  return { enabled, setEnabled: (on) => soundEngine.setEnabled(on), supported: SoundEngine.supported };
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return {
+    ...snapshot,
+    supported: SoundEngine.supported,
+    setEnabled: (on) => soundEngine.setEnabled(on),
+    setVolume: (value) => soundEngine.setVolume(value),
+    setCategory: (id, on) => soundEngine.setCategoryEnabled(id, on),
+  };
 }
+
+export { SOUND_CATEGORIES };

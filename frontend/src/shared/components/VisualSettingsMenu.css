@@ -130,6 +130,34 @@
   color: #64748b;
 }
 
+.qm-visual__volume {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  row-gap: 6px;
+  padding: 7px 9px;
+}
+
+.qm-visual__volume input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.qm-visual__value {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-visual__panel {
+  max-height: min(78vh, 640px);
+  overflow-y: auto;
+}
+
 .qm-visual__note {
   margin: 10px 0 0;
   font-size: 10px;
