@@ -14,6 +14,7 @@ import { WarpDirector } from './postfx/WarpDirector.js';
 import { WarpPass } from './postfx/WarpPass.js';
 import { computePointScale } from './pointMaterial.js';
 import { createRng } from './random.js';
+import { ShockwaveRings } from './ShockwaveRings.js';
 import { Starfield } from './Starfield.js';
 import { TickerConstellation } from './TickerConstellation.js';
 import { Easing } from '../../core/motion/Easing.js';
@@ -141,7 +142,8 @@ export class NeuralScene {
     this.core = new CoreSingularity(rng);
     this.clusters = new NeuralClusters(this.catalog, rng);
     this.pulses = new SynapticPulses(this.clusters.clusters, this.clusters.bridgePaths, rng);
-    this.world.add(this.clusters.group, this.pulses.points, this.core.group);
+    this.shockwaves = new ShockwaveRings();
+    this.world.add(this.clusters.group, this.pulses.points, this.core.group, this.shockwaves.group);
 
     this.raycaster = new THREE.Raycaster();
     this.raycaster.params.Points.threshold = 1.8;
@@ -521,6 +523,25 @@ export class NeuralScene {
   }
 
   /**
+   * Riasztási lökéshullám egy fürtből: táguló fénygyűrűk, a fürt felvillan,
+   * impulzuszápor indul belőle, és egy rövid, gyenge warp-rándulás a fürt
+   * képernyőhelye felé. Csökkentett mozgásnál csak a felvillanás marad.
+   * @param {string} id a fürt azonosítója (pl. 'ledger')
+   */
+  shockwave(id, { color = '#f43f5e' } = {}) {
+    const index = this.clusterIndex(id);
+    if (index < 0) return;
+    this.clusters.pulse(index, 1.6);
+    this.flare = Math.max(this.flare, 0.7);
+    if (this.reducedMotion) return;
+    const cluster = this.clusters.clusters[index];
+    this.shockwaves.emit(cluster.focusPoint, { color });
+    this.pulses.burst([index], 1.2);
+    const target = this.projectClusterById(id);
+    this.warp.jump({ peak: 0.35, duration: 0.7, aberration: 1.6, center: target ? { x: target.u, y: target.v } : undefined });
+  }
+
+  /**
    * A háttér hangulata (lásd `SceneMood`): a jelenet lassan átúszik az új
    * tempóra, ragyogásra és szemcsére. Csökkentett mozgásnál a tempó nem nő.
    * @param {{ tempo: number, glow: number, grain: number, unrest: number, tone: string }} mood
@@ -637,6 +658,7 @@ export class NeuralScene {
       this.clusters.update(this.time, dt);
       this.pulses.update(dt * timeScale);
       this.forest?.update(this.time, dt, this.reducedMotion);
+      if (this.shockwaves.active) this.shockwaves.update(dt, this.camera);
     }
 
     const parallaxStrength = this.reducedMotion ? 0 : this.mode === 'ambient' ? 0.35 : 1;
@@ -669,6 +691,7 @@ export class NeuralScene {
     this.director.dispose();
     this.events.clear();
     this.forest?.dispose();
+    this.shockwaves.dispose();
     this.constellation.dispose();
 
     this.scene.traverse((object) => {
