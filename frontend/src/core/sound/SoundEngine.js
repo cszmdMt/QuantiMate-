@@ -1,4 +1,5 @@
 import { SafeStorage } from '../storage/SafeStorage.js';
+import { AmbientDrone } from './AmbientDrone.js';
 import { DEFAULT_CUES } from './SoundCues.js';
 
 export const SOUND_STORAGE_KEY = 'qm.sound';
@@ -12,6 +13,7 @@ export const DEFAULT_VOLUME = 0.55;
 export const SOUND_CATEGORIES = Object.freeze({
   ui: Object.freeze({ label: 'FELÜLET', hint: 'Kattanás, oldalváltás, mentés, hiba.', defaultOn: true }),
   alert: Object.freeze({ label: 'JELZÉSEK', hint: 'Riasztás, új napi előrejelzés, rezsimváltás.', defaultOn: true }),
+  ambient: Object.freeze({ label: 'HÁTTÉR', hint: 'Halk, folyamatos zúgás, amely a piaci hangulatot követi.', defaultOn: false }),
 });
 
 export const categoryStorageKey = (category) => `qm.sound.cat.${category}`;
@@ -20,6 +22,8 @@ const clampVolume = (value) => {
   const number = Number(value);
   return Number.isFinite(number) ? Math.min(1, Math.max(0, number)) : DEFAULT_VOLUME;
 };
+
+const defaultAmbientFactory = (ctx, output) => new AmbientDrone(ctx, output);
 
 const defaultContextFactory = () => {
   const AudioContextClass = globalThis.AudioContext ?? globalThis.webkitAudioContext;
@@ -31,12 +35,16 @@ const defaultContextFactory = () => {
  * AudioContext csak az első lejátszáskor jön létre (a böngésző felhasználói
  * interakciót vár). A hangjelek Strategy-objektumok; a motor ütemezi, fojtja
  * (azonos hang ne szóljon túl sűrűn), csoportonként szűri, és a közös
- * hangerőn át vezeti őket.
+ * hangerőn át vezeti őket. A háttér-ambient (külön csoport) a legutóbb kapott
+ * hangulatot követi, és csak bekapcsolt motornál és csoportnál szól.
  */
 export class SoundEngine {
   #storage;
   #createContext;
   #cues;
+  #createAmbient;
+  #ambient = null;
+  #mood = null;
   #ctx = null;
   #master = null;
   #enabled;
@@ -47,12 +55,19 @@ export class SoundEngine {
   #listeners = new Set();
 
   /**
-   * @param {{ storage?: SafeStorage, createContext?: () => AudioContext|null, cues?: Record<string, object> }} [options]
+   * @param {{ storage?: SafeStorage, createContext?: () => AudioContext|null, cues?: Record<string, object>,
+   *   createAmbient?: (ctx: AudioContext, output: AudioNode) => AmbientDrone }} [options]
    */
-  constructor({ storage = new SafeStorage(), createContext = defaultContextFactory, cues = DEFAULT_CUES } = {}) {
+  constructor({
+    storage = new SafeStorage(),
+    createContext = defaultContextFactory,
+    cues = DEFAULT_CUES,
+    createAmbient = defaultAmbientFactory,
+  } = {}) {
     this.#storage = storage;
     this.#createContext = createContext;
     this.#cues = cues;
+    this.#createAmbient = createAmbient;
     this.#enabled = storage.getFlag(SOUND_STORAGE_KEY, false);
     this.#volume = clampVolume(storage.get(VOLUME_STORAGE_KEY, DEFAULT_VOLUME));
     this.#categories = Object.fromEntries(
@@ -83,7 +98,8 @@ export class SoundEngine {
     this.#enabled = Boolean(on);
     this.#storage.setFlag(SOUND_STORAGE_KEY, this.#enabled);
     if (this.#enabled) this.play('confirm');
-    else this.#ctx?.suspend?.();
+    this.#syncAmbient();
+    if (!this.#enabled) this.#ctx?.suspend?.();
     this.#changed();
   }
 
@@ -103,6 +119,7 @@ export class SoundEngine {
     if (!(category in SOUND_CATEGORIES)) return;
     this.#categories[category] = Boolean(on);
     this.#storage.setFlag(categoryStorageKey(category), this.#categories[category]);
+    this.#syncAmbient();
     this.#changed();
   }
 
@@ -126,9 +143,45 @@ export class SoundEngine {
     return true;
   }
 
+  /** Szól-e most a háttér-ambient. */
+  get ambientRunning() {
+    return Boolean(this.#ambient?.running);
+  }
+
+  /** A háttér hangulata (`SceneMood`); a futó ambient átúszik bele. */
+  setMood(mood) {
+    this.#mood = mood ?? null;
+    if (this.#ambient) this.#ambient.setMood(this.#mood);
+    else this.#syncAmbient();
+  }
+
+  /**
+   * Felhasználói interakcióra hívandó: a böngésző a hangot csak ezután engedi,
+   * ezért egy korábban (oldalbetöltéskor) felfüggesztett hangkörnyezetet folytat.
+   */
+  unlock() {
+    if (!this.#enabled || !this.#ctx) return;
+    if (this.#ctx.state === 'suspended') this.#ctx.resume?.();
+  }
+
   subscribe(listener) {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
+  }
+
+  #syncAmbient() {
+    const wanted = this.#enabled && this.isCategoryEnabled('ambient') && this.#mood !== null;
+    if (!wanted) {
+      this.#ambient?.stop();
+      this.#ambient = null;
+      return;
+    }
+    if (this.#ambient) return;
+    const ctx = this.#context();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume?.();
+    this.#ambient = this.#createAmbient(ctx, this.#master);
+    this.#ambient.start(this.#mood);
   }
 
   #changed() {

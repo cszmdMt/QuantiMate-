@@ -114,6 +114,49 @@ describe('hangmotor', () => {
     expect(engine.snapshot.categories.ui).toBe(false);
   });
 
+  it('a háttér-ambient csak bekapcsolt motornál, csoportnál és ismert hangulatnál szól', () => {
+    const drones = [];
+    const createAmbient = vi.fn(() => {
+      const drone = { running: false, start: vi.fn(() => (drone.running = true)), stop: vi.fn(() => (drone.running = false)), setMood: vi.fn() };
+      drones.push(drone);
+      return drone;
+    });
+    const engine = new SoundEngine({ storage: memory(), createContext: fakeContext, createAmbient });
+    expect(engine.isCategoryEnabled('ambient')).toBe(false);
+    engine.setMood({ unrest: 0.2 });
+    engine.setEnabled(true);
+    expect(createAmbient).not.toHaveBeenCalled();
+
+    engine.setCategoryEnabled('ambient', true);
+    expect(engine.ambientRunning).toBe(true);
+    expect(drones[0].start).toHaveBeenCalledWith({ unrest: 0.2 });
+
+    engine.setMood({ unrest: 0.9 });
+    expect(drones[0].setMood).toHaveBeenCalledWith({ unrest: 0.9 });
+
+    engine.setEnabled(false);
+    expect(drones[0].stop).toHaveBeenCalled();
+    expect(engine.ambientRunning).toBe(false);
+
+    engine.setEnabled(true);
+    expect(createAmbient).toHaveBeenCalledTimes(2);
+    expect(drones[1].start).toHaveBeenCalledWith({ unrest: 0.9 });
+    engine.setCategoryEnabled('ambient', false);
+    expect(drones[1].stop).toHaveBeenCalled();
+  });
+
+  it('hangulat nélkül nem indítja az ambientet; interakcióra folytatja a felfüggesztett hangot', () => {
+    const ctx = fakeContext();
+    const createAmbient = vi.fn();
+    const engine = new SoundEngine({ storage: memory(), createContext: () => ctx, createAmbient });
+    engine.setEnabled(true);
+    engine.setCategoryEnabled('ambient', true);
+    expect(createAmbient).not.toHaveBeenCalled();
+    ctx.state = 'suspended';
+    engine.unlock();
+    expect(ctx.resume).toHaveBeenCalled();
+  });
+
   it('minden hangjel ismert csoportba tartozik', () => {
     for (const [name, cue] of Object.entries(DEFAULT_CUES)) expect(Object.keys(SOUND_CATEGORIES), name).toContain(cue.category);
   });
