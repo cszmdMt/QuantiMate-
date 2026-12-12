@@ -18,12 +18,22 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 
 
 def is_frozen() -> bool:
-    """Csomagolt (telepített) programként fut-e."""
-    return bool(getattr(sys, "frozen", False)) and hasattr(sys, "_MEIPASS")
+    """Csomagolt (telepített) programként fut-e (PyInstaller, Nuitka vagy egyedi .exe)."""
+    return bool(
+        getattr(sys, "frozen", False)
+        or hasattr(sys, "_MEIPASS")
+        or "__compiled__" in globals()
+    )
 
 
 def bundle_root() -> Path:
-    return Path(sys._MEIPASS) if is_frozen() else REPO_ROOT  # type: ignore[attr-defined]
+    if hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS)  # type: ignore[attr-defined]
+    if is_frozen():
+        exe_dir = Path(sys.executable).resolve().parent
+        internal = exe_dir / "_internal"
+        return internal if internal.is_dir() else exe_dir
+    return REPO_ROOT
 
 
 def user_home() -> Path:
