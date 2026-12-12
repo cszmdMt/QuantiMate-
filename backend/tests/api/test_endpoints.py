@@ -165,6 +165,12 @@ def test_daily_endpoints_serve_the_ledger(client, tmp_path):
     assert status["coverage"] is None  # élő visszamérés még nincs — a backfill nem számít élőnek
     assert status["coverage_retro"]["realized"] > 0
     assert status["entries"][-1]["mode"] == "live" and status["entries"][0]["mode"] == "backfill"
+    surface = client.get("/api/v1/ledger/surface?ticker=NVDA").json()
+    assert surface["horizons"] == [1, 5, 21]
+    assert len(surface["days"]) == len(status["entries"])
+    assert all(len(day["sigma"]) == 3 and day["sigma"][0] < day["sigma"][2] for day in surface["days"])
+    assert all(day["regime"] is None for day in surface["days"])  # dúsítás nélkül nincs rezsim — nem találunk ki
+    assert client.get("/api/v1/ledger/surface?ticker=ZZZZ").status_code == 404
     records = [entry["record"] for entry in status["entries"]]
     assert records == sorted(records) and len(set(records)) == len(records)
     assert 0 <= records[0] and records[-1] < status["chain"]["records"]

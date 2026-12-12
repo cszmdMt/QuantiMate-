@@ -159,6 +159,40 @@ class DailyForecastQueries:
             "model_better_share": sum(1 for m, e in zip(model_losses, ewma_losses) if m < e) / len(pairs),
         }
 
+    def volatility_surface(self, ticker: str) -> dict:
+        """A napló előrejelzéseinek volatilitás-felülete: naponként a horizontonkénti sigma.
+
+        Csak a rögzített mezőkből dolgozik (sigma, vol_ratio, psi), és a rezsimet
+        csak ott adja meg, ahol a dúsító lépés tényleg rögzítette — semmit nem becsül.
+        """
+        predictions, _, ledger = self._records(ticker)
+        regimes = {
+            r.get("prediction_hash"): (r.get("regime") or {})
+            for r in ledger.read()
+            if r.get("type") == "enrichment" and r.get("regime")
+        }
+        rows = sorted(predictions, key=lambda r: r["origin_date"])[-ENTRY_LIMIT:]
+        horizons = sorted({h["horizon"] for p in rows for h in p.get("horizons", []) if "sigma" in h})
+        days = []
+        for p in rows:
+            sigma_by = {h["horizon"]: h.get("sigma") for h in p.get("horizons", [])}
+            regime = regimes.get(p["hash"])
+            days.append(
+                {
+                    "origin_date": p["origin_date"],
+                    "mode": p.get("mode"),
+                    "sigma": [sigma_by.get(h) for h in horizons],
+                    "vol_ratio": p.get("vol_ratio"),
+                    "psi": p.get("psi"),
+                    "regime": (
+                        {"state": regime.get("state"), "label": regime.get("label"), "probability": regime.get("probability")}
+                        if regime
+                        else None
+                    ),
+                }
+            )
+        return {"ticker": ticker.upper(), "horizons": horizons, "days": days}
+
     def ledger_status(self, ticker: str) -> dict:
         predictions, realizations, ledger = self._records(ticker)
         chain = ledger.verify()

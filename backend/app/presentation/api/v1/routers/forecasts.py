@@ -29,3 +29,8 @@ def briefing(ticker: str, queries: Queries) -> dict[str, Any]:
 @router.get("/ledger/status", responses=NOT_FOUND, summary="Az élő napló állapota: lánc, lefedettség, drift")
 def ledger_status(queries: Queries, ticker: str = "NVDA") -> dict[str, Any]:
     return queries.ledger_status(ticker)
+
+
+@router.get("/ledger/surface", responses=NOT_FOUND, summary="Volatilitás-felület: naponkénti sigma horizontonként, rezsimmel")
+def ledger_surface(queries: Queries, ticker: str = "NVDA") -> dict[str, Any]:
+    return queries.volatility_surface(ticker)
