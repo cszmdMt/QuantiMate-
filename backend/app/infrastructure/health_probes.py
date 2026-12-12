@@ -6,8 +6,10 @@ hálózati hívást nem indít.
 
 from __future__ import annotations
 
+import json
 import os
 import re
+from datetime import date
 from pathlib import Path
 
 from app.domain.ports.providers import ComponentHealth, ComponentState, IHealthProbe
@@ -92,3 +94,25 @@ class StorageProbe(IHealthProbe):
         writable = self._storage_dir.is_dir() and os.access(self._storage_dir, os.W_OK)
         state = ComponentState.LIVE if writable else ComponentState.OFFLINE
         return ComponentHealth("storage", "runtime storage", state, "writable" if writable else "missing")
+
+
+class ForecastLedgerProbe(IHealthProbe):
+    """Él-e a napi előrejelzés: van-e napló, és mennyire friss az utolsó bejegyzés."""
+
+    def __init__(self, ledger_file: Path, max_age_days: int = 4) -> None:
+        self._file = ledger_file
+        self._max_age = max_age_days
+
+    def check(self) -> ComponentHealth:
+        if not self._file.exists():
+            return ComponentHealth("daily_forecast", "daily forecast", ComponentState.OFFLINE, "not started yet")
+        last_origin = None
+        with self._file.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                if '"prediction"' in line:
+                    last_origin = json.loads(line).get("origin_date", last_origin)
+        if last_origin is None:
+            return ComponentHealth("daily_forecast", "daily forecast", ComponentState.OFFLINE, "empty ledger")
+        age = (date.today() - date.fromisoformat(last_origin)).days
+        state = ComponentState.LIVE if age <= self._max_age else ComponentState.ON_CALL
+        return ComponentHealth("daily_forecast", "daily forecast", state, f"last: {last_origin}")

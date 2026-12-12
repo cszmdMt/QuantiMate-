@@ -15,6 +15,7 @@ def client(results_dir, tmp_path):
         storage_dir=tmp_path,
         quantimate_dir=tmp_path / "pkg",
         database_file=tmp_path / "test.sqlite",
+        ledger_dir=tmp_path / "ledger",
         gemini_api_key="ide_jon_a_kulcsod",
         sec_contact_email="valaki@example.org",
     )
@@ -117,3 +118,53 @@ def test_alert_rules_crud(client):
     assert client.post("/api/v1/alerts/rules", json={"kind": "earnings_soon"}).status_code == 422
     assert client.delete(f"/api/v1/alerts/rules/{rule['id']}").status_code == 204
     assert client.get("/api/v1/alerts/rules").json() == []
+
+
+def test_daily_endpoints_are_404_before_the_first_run(client):
+    assert client.get("/api/v1/forecasts/NVDA/latest").status_code == 404
+    assert client.get("/api/v1/briefing/NVDA").status_code == 404
+    assert client.get("/api/v1/ledger/status").status_code == 404
+    # nem engedélyezett vagy veszélyes ticker sem jut el a fájlrendszerig
+    assert client.get("/api/v1/forecasts/..%2F..%2Fsecret/latest").status_code == 404
+    assert client.get("/api/v1/briefing/AAPL").status_code == 404
+
+
+def test_daily_endpoints_serve_the_ledger(client, tmp_path):
+    from datetime import datetime, timezone
+
+    from app.application.services.daily_workflow import MIN_HISTORY, DailyWorkflow
+    from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLedger
+    from tests.helpers import make_bars
+
+    bars = make_bars(MIN_HISTORY + 30)
+
+    class Provider:
+        def completed_bars(self, ticker, now):
+            return bars
+
+    last = bars[-1].day
+    ledger = JsonlForecastLedger(tmp_path / "ledger" / "NVDA.jsonl")
+    DailyWorkflow(Provider(), ledger, clock=lambda: datetime(last.year, last.month, last.day, 23, tzinfo=timezone.utc)).run(
+        "NVDA", backfill_days=25
+    )
+
+    forecast = client.get("/api/v1/forecasts/NVDA/latest").json()
+    assert forecast["origin_date"] == last.isoformat() and forecast["mode"] == "live"
+    one_day = forecast["horizons"][0]
+    assert set(one_day["quantiles"]) == {"0.05", "0.25", "0.5", "0.75", "0.95"}
+    assert one_day["quantiles"]["0.5"] == pytest.approx(forecast["origin_price"])
+    assert one_day["conformal"]["lower_90"] < forecast["origin_price"] < one_day["conformal"]["upper_90"]
+    assert forecast["horizons"][1]["conformal"] is None
+
+    brief = client.get("/api/v1/briefing/NVDA").json()
+    assert brief["regime"] is None and brief["events"] == []
+    assert [h["horizon"] for h in brief["horizons"]] == [1, 5, 21]
+
+    status = client.get("/api/v1/ledger/status").json()
+    assert status["chain"]["valid"] is True
+    assert status["coverage"] is None  # élő visszamérés még nincs — a backfill nem számít élőnek
+    assert status["coverage_retro"]["realized"] > 0
+    assert status["entries"][-1]["mode"] == "live" and status["entries"][0]["mode"] == "backfill"
+
+    health = {c["id"]: c["state"] for c in client.get("/api/v1/health").json()["components"]}
+    assert "daily_forecast" in health
