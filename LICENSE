@@ -1,5 +1,8 @@
+QuantiMate — License
 Copyright (c) 2026 Csizmadia Máté
 All rights reserved.
+
+1. SOURCE CODE AND REPOSITORY CONTENT
 
 This repository is published for viewing and reference only. No permission is
 granted to use, copy, modify, merge, publish, distribute, sublicense or sell
@@ -10,18 +13,62 @@ the copyright holder.
 Viewing the repository on GitHub, and forking it within GitHub as permitted by
 the GitHub Terms of Service, does not grant any further rights.
 
+2. OFFICIAL RELEASE BINARIES (FREE USE)
+
+The copyright holder grants you a free, non-exclusive, non-transferable,
+revocable permission to download, install and run the official QuantiMate
+release binaries (the installer and the program it installs), as published on
+the Releases page of this repository, for personal, educational and
+non-commercial research purposes.
+
+This permission does NOT include the right to:
+  a) redistribute, re-upload, sell, rent or sublicense the binaries (sharing a
+     link to the official Releases page is allowed);
+  b) modify, adapt or create derivative works of the binaries or of the
+     QuantiMate code they contain;
+  c) reverse engineer, decompile or extract the QuantiMate code, except to the
+     extent that applicable law expressly permits it;
+  d) use the software for commercial purposes or to provide services to others.
+
+Third-party components bundled with the binaries remain under their own
+licenses; see THIRD_PARTY_NOTICES.txt shipped with the release. Nothing in this
+license restricts the rights granted by those licenses.
+
+3. NO WARRANTY, NO INVESTMENT ADVICE
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE
-OF THE SOFTWARE. NOTHING IN THIS REPOSITORY IS INVESTMENT ADVICE.
+OF THE SOFTWARE, INCLUDING ANY TRADING OR INVESTMENT LOSS. NOTHING IN THIS
+REPOSITORY OR IN THE SOFTWARE IS INVESTMENT ADVICE.
 
-Third-party market data is not part of this repository. It is downloaded by the
-user from the original providers and remains subject to their terms of use.
+4. MARKET DATA
+
+Third-party market data is not part of this repository or of the binaries. It
+is downloaded by the user from the original providers and remains subject to
+their terms of use.
 
 ---
 
-Minden jog fenntartva. A repó kizárólag megtekintésre és hivatkozásra szolgál:
-a forráskód, a dokumentáció, az eredmények és az ábrák bármely részének
-felhasználása, másolása, módosítása vagy terjesztése a szerző előzetes írásos
-engedélye nélkül nem megengedett. A repó tartalma nem befektetési tanácsadás.
+QuantiMate — Licenc (magyar összefoglaló; vita esetén az angol szöveg az irányadó)
+
+1. Forráskód: minden jog fenntartva. A repó kizárólag megtekintésre és
+   hivatkozásra szolgál: a forráskód, a dokumentáció, az eredmények és az ábrák
+   bármely részének felhasználása, másolása, módosítása vagy terjesztése a szerző
+   előzetes írásos engedélye nélkül nem megengedett.
+
+2. Kiadott program: a repó Releases oldalán közzétett hivatalos telepítő és az
+   általa telepített program ingyenesen letölthető, telepíthető és használható
+   személyes, oktatási és nem kereskedelmi kutatási célra. Nem megengedett a
+   program továbbterjesztése vagy eladása (a hivatalos Releases oldal linkje
+   szabadon megosztható), módosítása, visszafejtése (kivéve, ha jogszabály
+   kifejezetten megengedi), és kereskedelmi célú felhasználása. A mellékelt
+   külső komponensekre a saját licencük vonatkozik (THIRD_PARTY_NOTICES.txt).
+
+3. A program jótállás nélkül, „ahogy van” állapotban érhető el. A szerző nem
+   felel semmilyen kárért, kereskedési vagy befektetési veszteségért. Sem a repó,
+   sem a program nem befektetési tanácsadás.
+
+4. A piaci adatokat a felhasználó saját maga tölti le az eredeti szolgáltatóktól;
+   azokra a szolgáltatók felhasználási feltételei vonatkoznak.
