@@ -1,0 +1,81 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_CUES } from '../../src/core/sound/SoundCues.js';
+import { SOUND_STORAGE_KEY, SoundEngine } from '../../src/core/sound/SoundEngine.js';
+import { SafeStorage } from '../../src/core/storage/SafeStorage.js';
+
+/** Minimális WebAudio-utánzat: rögzíti a létrehozott csomópontokat. */
+function fakeContext() {
+  const param = () => ({ value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() });
+  const node = (kind) => {
+    const n = { kind, connect: vi.fn((target) => target), start: vi.fn(), stop: vi.fn(), frequency: param(), gain: param(), Q: param() };
+    ctx.nodes.push(n);
+    return n;
+  };
+  const ctx = {
+    nodes: [],
+    currentTime: 0,
+    sampleRate: 8000,
+    state: 'running',
+    destination: { kind: 'destination' },
+    createOscillator: () => node('osc'),
+    createGain: () => node('gain'),
+    createBiquadFilter: () => node('filter'),
+    createBufferSource: () => node('source'),
+    createBuffer: (channels, length) => ({ getChannelData: () => new Float32Array(length) }),
+    resume: vi.fn(),
+    suspend: vi.fn(),
+  };
+  return ctx;
+}
+
+const memory = () => new SafeStorage(null);
+
+describe('hangmotor', () => {
+  it('alapból ki van kapcsolva, és ilyenkor AudioContextet sem hoz létre', () => {
+    const createContext = vi.fn(fakeContext);
+    const engine = new SoundEngine({ storage: memory(), createContext });
+    expect(engine.enabled).toBe(false);
+    expect(engine.play('tick')).toBe(false);
+    expect(createContext).not.toHaveBeenCalled();
+  });
+
+  it('bekapcsolva szól, a beállítás tartós, és értesít', () => {
+    const storage = memory();
+    const engine = new SoundEngine({ storage, createContext: fakeContext });
+    const listener = vi.fn();
+    engine.subscribe(listener);
+    engine.setEnabled(true);
+    expect(listener).toHaveBeenCalledOnce();
+    expect(storage.getFlag(SOUND_STORAGE_KEY)).toBe(true);
+    expect(new SoundEngine({ storage, createContext: fakeContext }).enabled).toBe(true);
+  });
+
+  it('az azonos hangot fojtja, az ismeretlent elhagyja', () => {
+    const ctx = fakeContext();
+    const engine = new SoundEngine({ storage: memory(), createContext: () => ctx });
+    engine.setEnabled(true);
+    expect(engine.play('alert')).toBe(true);
+    expect(engine.play('alert')).toBe(false);
+    ctx.currentTime = 2;
+    expect(engine.play('alert')).toBe(true);
+    expect(engine.play('nincs-ilyen')).toBe(false);
+  });
+
+  it('WebAudio nélkül csendben marad', () => {
+    const engine = new SoundEngine({ storage: memory(), createContext: () => null });
+    engine.setEnabled(true);
+    expect(engine.play('tick')).toBe(false);
+  });
+
+  it('minden hangjel a közös kimenetre köt és elindítja a forrásait', () => {
+    for (const [name, cue] of Object.entries(DEFAULT_CUES)) {
+      const ctx = fakeContext();
+      const output = { kind: 'master' };
+      cue.schedule(ctx, output, 0);
+      const sources = ctx.nodes.filter((n) => n.kind === 'osc' || n.kind === 'source');
+      expect(sources.length, name).toBeGreaterThan(0);
+      for (const source of sources) expect(source.start, name).toHaveBeenCalled();
+      expect(ctx.nodes.some((n) => n.connect.mock.calls.some(([target]) => target === output)), name).toBe(true);
+    }
+  });
+});
