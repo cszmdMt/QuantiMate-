@@ -73,7 +73,7 @@ def build_container(settings: Settings) -> Container:
         ConfiguredServiceProbe("sec", "sec edgar", settings.sec_contact_email),
         StorageProbe(settings.storage_dir),
         ForecastLedgerProbe(settings.ledger_path, settings.tickers),
-        SchedulerHeartbeatProbe(settings.storage_dir / "job_logs" / "daily_last_run.json"),
+        SchedulerHeartbeatProbe(settings.storage_dir / "job_logs" / "daily_last_run.json", tickers=settings.tickers),
     ]
     database = SqliteDatabase(settings.database_path)
     alert_rules = SqlAlertRuleRepository(database)

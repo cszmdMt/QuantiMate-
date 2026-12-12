@@ -139,9 +139,10 @@ class ForecastLedgerProbe(IHealthProbe):
 class SchedulerHeartbeatProbe(IHealthProbe):
     """Lefutott-e az ütemezett napi feladat: a feladat által írt életjel-fájlból."""
 
-    def __init__(self, heartbeat_file: Path, max_age_hours: int = 30) -> None:
+    def __init__(self, heartbeat_file: Path, max_age_hours: int = 30, tickers: list[str] | None = None) -> None:
         self._file = heartbeat_file
         self._max_age = timedelta(hours=max_age_hours)
+        self._tickers = [t.upper() for t in tickers] if tickers else None
 
     def check(self) -> ComponentHealth:
         if not self._file.exists():
@@ -151,8 +152,33 @@ class SchedulerHeartbeatProbe(IHealthProbe):
             finished = datetime.fromisoformat(beat["finished_at"])
         except (OSError, ValueError, KeyError):
             return ComponentHealth("scheduler", "daily scheduler", ComponentState.OFFLINE, "unreadable heartbeat")
+        per_ticker = beat.get("tickers")
+        if self._tickers and isinstance(per_ticker, dict):
+            return self._check_tickers(per_ticker)
         if not beat.get("ok", False):
             return ComponentHealth("scheduler", "daily scheduler", ComponentState.OFFLINE, f"last run failed: {finished:%Y-%m-%d %H:%M}")
         fresh = datetime.now(timezone.utc) - finished <= self._max_age
         state = ComponentState.LIVE if fresh else ComponentState.ON_CALL
         return ComponentHealth("scheduler", "daily scheduler", state, f"last run: {finished:%Y-%m-%d %H:%M} UTC")
+
+    def _check_tickers(self, per_ticker: dict) -> ComponentHealth:
+        """Tickerenként: hibás futás → OFFLINE, elmaradt (régi vagy hiányzó) → ON CALL."""
+        now = datetime.now(timezone.utc)
+        failed, stale, newest = [], [], None
+        for ticker in self._tickers:
+            entry = per_ticker.get(ticker)
+            try:
+                finished = datetime.fromisoformat(entry["finished_at"])
+            except (TypeError, KeyError, ValueError):
+                stale.append(f"{ticker}: no run")
+                continue
+            newest = max(newest, finished) if newest else finished
+            if not entry.get("ok", False):
+                failed.append(f"{ticker}: failed {finished:%Y-%m-%d %H:%M}")
+            elif now - finished > self._max_age:
+                stale.append(f"{ticker}: last {finished:%Y-%m-%d %H:%M}")
+        if failed:
+            return ComponentHealth("scheduler", "daily scheduler", ComponentState.OFFLINE, " · ".join(failed + stale))
+        if stale:
+            return ComponentHealth("scheduler", "daily scheduler", ComponentState.ON_CALL, " · ".join(stale))
+        return ComponentHealth("scheduler", "daily scheduler", ComponentState.LIVE, f"last run: {newest:%Y-%m-%d %H:%M} UTC · {len(self._tickers)} ticker")
