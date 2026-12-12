@@ -59,3 +59,15 @@ describe('valószínűségi alagút', () => {
     expect(only.futureDays).toBe(21);
   });
 });
+
+describe('a medián vonala', () => {
+  it('a horizontokon a modell mediánja, a mai napon nulla', () => {
+    const shifted = probabilityTunnel(
+      { originPrice: 100, horizons: [{ horizon: 1, band90: [96, 104], band50: [98, 102], median: 101 }] },
+      [],
+    );
+    const [today, tomorrow] = shifted.slices;
+    expect(today.median).toBe(0);
+    expect(tomorrow.median).toBeCloseTo(0.01 * RETURN_UNIT);
+  });
+});

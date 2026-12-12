@@ -58,9 +58,10 @@ export function probabilityTunnel(forecast, history = []) {
       hi90: toY(h.band90[1], origin),
       lo50: toY(h.band50[0], origin),
       hi50: toY(h.band50[1], origin),
+      med: Number.isFinite(h.median) ? toY(h.median, origin) : 0,
       horizon: h,
     }));
-  const anchors = [{ day: 0, lo90: 0, hi90: 0, lo50: 0, hi50: 0, horizon: null }, ...known];
+  const anchors = [{ day: 0, lo90: 0, hi90: 0, lo50: 0, hi50: 0, med: 0, horizon: null }, ...known];
   for (let a = 0; a < anchors.length - 1; a += 1) {
     const from = anchors[a];
     const to = anchors[a + 1];
@@ -89,6 +90,7 @@ function futureSlice(day, from, to, t, horizon) {
     r90: Math.abs(hi90 - lo90) / 2,
     r50: Math.abs(hi50 - lo50) / 2,
     center50: (lo50 + hi50) / 2,
+    median: mix('med'),
     kind: 'future',
     known: horizon !== null,
     horizon,
