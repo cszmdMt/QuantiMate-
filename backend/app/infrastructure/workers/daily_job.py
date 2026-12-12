@@ -25,7 +25,8 @@ from pathlib import Path
 
 from app.application.services.daily_workflow import DailyWorkflow, Enrichers
 from app.domain.exceptions import DomainError
-from app.infrastructure.config.settings import REPO_ROOT, get_settings
+from app.infrastructure.config.paths import ENV_FILE
+from app.infrastructure.config.settings import get_settings
 from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLedger
 from app.infrastructure.quantimate.earnings_adapter import EarningsCalendar
 from app.infrastructure.quantimate.market_data_adapter import QuantimateDailyBars
@@ -137,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     configure_logging(settings.storage_dir / "job_logs")
-    load_environment(REPO_ROOT / ".env")
+    load_environment(ENV_FILE)
     provider = QuantimateDailyBars(settings.data_dir)
     enrichers = None
     if not args.no_enrich:

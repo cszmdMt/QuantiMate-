@@ -10,23 +10,25 @@ from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+from app.infrastructure.config.paths import BUNDLE_ROOT, ENV_FILE, REPO_ROOT, USER_HOME  # noqa: F401 (REPO_ROOT: visszafelé kompatibilitás)
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="QM_",
-        env_file=REPO_ROOT / ".env",
+        env_file=ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
         populate_by_name=True,
     )
 
     app_name: str = "QuantiMate API"
-    results_dir: Path = REPO_ROOT / "results"
-    data_dir: Path = REPO_ROOT / "data"
-    storage_dir: Path = REPO_ROOT / "storage"
-    quantimate_dir: Path = REPO_ROOT / "quantimate"
+    # program fájljai (telepítve: csak olvasható) · felhasználói adatok (telepítve: AppData)
+    results_dir: Path = BUNDLE_ROOT / "results"
+    quantimate_dir: Path = BUNDLE_ROOT / "quantimate"
+    frontend_dir: Path | None = None  # a lefordított felület; None = nem szolgálja ki (fejlesztéskor a Vite teszi)
+    data_dir: Path = USER_HOME / "data"
+    storage_dir: Path = USER_HOME / "storage"
     database_file: Path | None = None  # alapértelmezés: storage_dir / db / quantimate.sqlite
     ledger_dir: Path | None = None  # alapértelmezés: storage_dir / ledger
     # A napi feladat ezeket követi (felülírható: QM_TICKERS='["NVDA","AMD"]'). Az első az alapértelmezett.
