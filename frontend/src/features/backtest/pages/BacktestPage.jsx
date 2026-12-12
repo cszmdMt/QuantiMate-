@@ -6,6 +6,7 @@ import EquityCurveChart from '../../../shared/charts/EquityCurveChart.jsx';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
+import EquityRibbon3D from '../components/EquityRibbon3D.jsx';
 import RiskMetricsGrid from '../components/RiskMetricsGrid.jsx';
 import { useBacktest } from '../hooks/useBacktest.js';
 import './BacktestPage.css';
@@ -61,6 +62,7 @@ export default function BacktestPage() {
             </header>
             <EquityCurveChart equity={data.equity} benchmark={data.benchmark} />
           </section>
+          <EquityRibbon3D report={data} />
         </>
       ) : (
         <EndpointState
@@ -74,6 +76,7 @@ export default function BacktestPage() {
           <SkeletonPreview rows={PREVIEW} />
         </EndpointState>
       )}
+      {report.status !== 'success' && report.status !== 'loading' && <EquityRibbon3D report={null} />}
     </div>
   );
 }
