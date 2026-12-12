@@ -72,7 +72,7 @@ def build_container(settings: Settings) -> Container:
         ConfiguredServiceProbe("gemini", "gemini sentiment", settings.gemini_api_key),
         ConfiguredServiceProbe("sec", "sec edgar", settings.sec_contact_email),
         StorageProbe(settings.storage_dir),
-        ForecastLedgerProbe(settings.ledger_path / f"{settings.tickers[0].upper()}.jsonl"),
+        ForecastLedgerProbe(settings.ledger_path, settings.tickers),
         SchedulerHeartbeatProbe(settings.storage_dir / "job_logs" / "daily_last_run.json"),
     ]
     database = SqliteDatabase(settings.database_path)

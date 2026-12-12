@@ -96,26 +96,41 @@ class StorageProbe(IHealthProbe):
         return ComponentHealth("storage", "runtime storage", state, "writable" if writable else "missing")
 
 
-class ForecastLedgerProbe(IHealthProbe):
-    """Él-e a napi előrejelzés: van-e napló, és mennyire friss az utolsó bejegyzés."""
+_SEVERITY = {ComponentState.LIVE: 0, ComponentState.ON_CALL: 1, ComponentState.OFFLINE: 2}
 
-    def __init__(self, ledger_file: Path, max_age_days: int = 4) -> None:
-        self._file = ledger_file
+
+class ForecastLedgerProbe(IHealthProbe):
+    """Él-e a napi előrejelzés MINDEN követett tickerre: van-e napló, és mennyire friss.
+
+    A legrosszabb ticker állapota számít — egyetlen elakadt ticker sem maradhat rejtve.
+    """
+
+    def __init__(self, ledger_dir: Path, tickers: list[str], max_age_days: int = 4) -> None:
+        self._dir = ledger_dir
+        self._tickers = [t.upper() for t in tickers]
         self._max_age = max_age_days
 
-    def check(self) -> ComponentHealth:
-        if not self._file.exists():
-            return ComponentHealth("daily_forecast", "daily forecast", ComponentState.OFFLINE, "not started yet")
+    def _one(self, ticker: str) -> tuple[ComponentState, str]:
+        path = self._dir / f"{ticker}.jsonl"
+        if not path.exists():
+            return ComponentState.OFFLINE, f"{ticker}: not started"
         last_origin = None
-        with self._file.open("r", encoding="utf-8") as handle:
+        with path.open("r", encoding="utf-8") as handle:
             for line in handle:
                 if '"prediction"' in line:
                     last_origin = json.loads(line).get("origin_date", last_origin)
         if last_origin is None:
-            return ComponentHealth("daily_forecast", "daily forecast", ComponentState.OFFLINE, "empty ledger")
+            return ComponentState.OFFLINE, f"{ticker}: empty"
         age = (date.today() - date.fromisoformat(last_origin)).days
         state = ComponentState.LIVE if age <= self._max_age else ComponentState.ON_CALL
-        return ComponentHealth("daily_forecast", "daily forecast", state, f"last: {last_origin}")
+        return state, f"{ticker} {last_origin}"
+
+    def check(self) -> ComponentHealth:
+        results = [self._one(ticker) for ticker in self._tickers]
+        if not results:
+            return ComponentHealth("daily_forecast", "daily forecast", ComponentState.OFFLINE, "no tickers configured")
+        worst = max((state for state, _ in results), key=_SEVERITY.__getitem__)
+        return ComponentHealth("daily_forecast", "daily forecast", worst, " · ".join(detail for _, detail in results))
 
 
 class SchedulerHeartbeatProbe(IHealthProbe):
