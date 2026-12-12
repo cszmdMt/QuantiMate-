@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
-import { emptyTradeDraft } from '../../../domain/models/Trade.js';
+import { emptyTradeDraft, syncDraftTicker } from '../../../domain/models/Trade.js';
 import Term from '../../../shared/components/Term.jsx';
 
 /** Új ügylet rögzítése. A stop-loss megadása erősen ajánlott — enélkül a kockázat nem mérhető. */
-export default function TradeForm({ initialDraft, busy, onSubmit }) {
-  const [draft, setDraft] = useState(() => emptyTradeDraft(initialDraft ?? {}));
+export default function TradeForm({ initialDraft, defaultTicker, busy, onSubmit }) {
+  const [draft, setDraft] = useState(() => emptyTradeDraft({ ...(defaultTicker ? { ticker: defaultTicker } : {}), ...(initialDraft ?? {}) }));
   useEffect(() => {
     if (initialDraft) setDraft(emptyTradeDraft(initialDraft));
   }, [initialDraft]);
+  // a fejlécben választott részvény — érintetlen űrlapon átvesszük, félig kitöltöttön nem
+  useEffect(() => {
+    setDraft((current) => syncDraftTicker(current, defaultTicker));
+  }, [defaultTicker]);
 
   const set = (field) => (event) => setDraft((current) => ({ ...current, [field]: event.target.value }));
   const submit = async (event) => {

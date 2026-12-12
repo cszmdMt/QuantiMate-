@@ -4,6 +4,7 @@ import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import JournalStatsPanel from '../components/JournalStatsPanel.jsx';
 import TradeForm from '../components/TradeForm.jsx';
+import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import TradeTable from '../components/TradeTable.jsx';
 import { useJournal } from '../hooks/useJournal.js';
 import '../../tools/pages/RiskToolsPage.css';
@@ -14,6 +15,7 @@ import './JournalPage.css';
 export default function JournalPage() {
   const journal = useJournal();
   const { state } = useLocation();
+  const { ticker } = useTicker();
   useClusterSignal('data', journal.trades.status);
 
   return (
@@ -33,7 +35,7 @@ export default function JournalPage() {
         />
       ) : (
         <div className="qm-journal__grid">
-          <TradeForm initialDraft={state?.draft} busy={journal.busy} onSubmit={journal.record} />
+          <TradeForm initialDraft={state?.draft} defaultTicker={ticker} busy={journal.busy} onSubmit={journal.record} />
           {journal.error && <p className="qm-journal__error">{journal.error.message}</p>}
           {journal.stats.data && <JournalStatsPanel stats={journal.stats.data} />}
           <section className="qm-tool" aria-label="Ügyletek">
