@@ -3,6 +3,21 @@
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlását követi,
 a verziózás [szemantikus](https://semver.org/lang/hu/).
 
+## [Kiadatlan]
+
+### Hang
+- Bővített hangrendszer (alapból továbbra is kikapcsolva): közös hangerő-csúszka és
+  külön kapcsolható hangcsoportok a Vizuál menüben (felület, jelzések, háttér, felolvasás).
+- Új eseményhangok: mentés és hiba a naplóban és a riasztási szabályoknál, visszatérés a
+  kezdőoldalra, ticker- és nézetváltás.
+- Hangjelzés, ha elkészült az új napi előrejelzés, illetve ha megváltozott a rögzített rezsim
+  (a nyitott ablak ötpercenként frissíti az összefoglalót).
+- Háttér-ambient: halk, szintetizált zúgás, amely a 3D háttérrel együtt a piaci hangulatot
+  követi (alapból kikapcsolva).
+- Riasztás-felolvasás: a friss riasztásokat a böngésző beépített beszédszintézise magyarul
+  felolvassa (alapból kikapcsolva; magyar hang nélkül a rendszer alapértelmezett hangja szól).
+- Minden hang a böngészőben készül (WebAudio, Web Speech): hangfájl és új csomag nélkül.
+
 ## [1.0.0] — 2026-12-12
 
 Az első nyilvános kiadás: Windows-telepítő, Python és Node nélkül futtatható.
