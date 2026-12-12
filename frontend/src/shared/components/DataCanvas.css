@@ -1,0 +1,116 @@
+.qm-data-stage {
+  position: relative;
+  margin-top: 16px;
+  padding: 16px 16px 12px;
+  border-radius: 14px;
+  background: var(--qm-glass);
+  border: 1px solid var(--qm-border);
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+}
+
+.qm-data-stage__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.qm-data-stage__header h2 {
+  margin: 0;
+  font-family: var(--qm-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #e2e8f0;
+}
+
+.qm-data-stage__header p {
+  margin: 0;
+  max-width: 70ch;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+.qm-data-stage__viewport {
+  position: relative;
+  margin-top: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 60%, rgba(56, 189, 248, 0.06), transparent 70%);
+}
+
+.qm-data-stage__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.qm-data-stage__fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* Alvó állapot: a forma szelleme látszik, középen a felirat lassan lélegzik. */
+.qm-data-stage__dormant {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  color: #94a3b8;
+  background: rgba(4, 6, 12, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  pointer-events: none;
+  animation: qm-dormant-breathe 3.2s ease-in-out infinite;
+}
+
+.qm-data-stage__dormant i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+@keyframes qm-dormant-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.qm-data-stage__tooltip {
+  position: absolute;
+  z-index: 3;
+  transform: translate(14px, -50%);
+  max-width: 280px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: pre-line;
+  color: #e2e8f0;
+  background: rgba(4, 6, 12, 0.88);
+  border: 1px solid color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 45%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--qm-ticker-accent, #38bdf8) 18%, transparent);
+  pointer-events: none;
+}
+
+.qm-data-stage__hint {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: #475569;
+  pointer-events: none;
+}

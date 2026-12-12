@@ -518,11 +518,21 @@ export class NeuralScene {
   }
 
   /**
-   * Fojtás be/ki: amíg egy lap saját 3D adatnézete fut, a háttér a profil
-   * szerinti alacsonyabb képkockasebességgel renderel, hogy a GPU-t ne terhelje kétszer.
+   * Fojtás: amíg egy lap saját 3D adatnézete látszik, a háttér a profil szerinti
+   * alacsonyabb képkockasebességgel renderel, hogy a GPU-t ne terhelje kétszer.
+   * Több adatnézet is kérheti egyszerre (számláló); a visszaadott függvény engedi el.
+   * @returns {() => void}
    */
-  setThrottled(throttled) {
-    this.throttled = Boolean(throttled);
+  holdThrottle() {
+    this.throttleHolds = (this.throttleHolds ?? 0) + 1;
+    this.throttled = true;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.throttleHolds -= 1;
+      this.throttled = this.throttleHolds > 0;
+    };
   }
 
   #frameAllowed(dt) {
