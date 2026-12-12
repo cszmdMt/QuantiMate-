@@ -3,7 +3,7 @@
 * Fejlesztéskor (repóból futtatva) mindkettő a repó gyökere — a viselkedés változatlan.
 * Telepített (PyInstaller-rel csomagolt) programban:
   - BUNDLE_ROOT: a program saját, csak olvasott fájljai (közzétett eredmények, mag, frontend);
-  - USER_HOME:  a felhasználó írható adatai — %LOCALAPPDATA%\QuantiMate
+  - USER_HOME:  a felhasználó írható adatai — %LOCALAPPDATA%/QuantiMate
     (napló, adatbázis, modellek, piaci cache, .env).
 * A `QM_HOME` környezeti változó mindkét esetben felülírja a USER_HOME-ot.
 """
