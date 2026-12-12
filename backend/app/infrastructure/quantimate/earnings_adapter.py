@@ -27,7 +27,8 @@ MAX_GAP_DAYS = 120
 def estimate_next_from_history(announce_dates: list[date], as_of: date) -> date | None:
     """A következő rendes bejelentés becslése a legutóbbi negyedéves közök mediánjával."""
     past = sorted({d for d in announce_dates if d <= as_of})
-    gaps = [(b - a).days for a, b in zip(past[-9:], past[-8:])]
+    recent = past[-9:]  # legfeljebb az utolsó 8 köz
+    gaps = [(b - a).days for a, b in zip(recent, recent[1:])]
     gaps = [gap for gap in gaps if MIN_GAP_DAYS <= gap <= MAX_GAP_DAYS]
     if len(gaps) < 3:
         return None
