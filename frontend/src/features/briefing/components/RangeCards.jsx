@@ -1,6 +1,7 @@
 import { formatPrice, formatReturn } from '../../../domain/policies/Formatters.js';
 import DecodeText from '../../../shared/components/DecodeText.jsx';
 import Term from '../../../shared/components/Term.jsx';
+import { horizonTransitionName, transitionStyle } from '../../../shared/transitions/viewTransitionNames.js';
 
 /** Horizontonként a várható tartomány egy vízszintes sávon, az utolsó záróhoz mérve. */
 export default function RangeCards({ briefing }) {
@@ -13,7 +14,7 @@ export default function RangeCards({ briefing }) {
   return (
     <section className="qm-ranges">
       {briefing.horizons.map((h) => (
-        <article key={h.horizon} className="qm-range">
+        <article key={h.horizon} className="qm-range" style={transitionStyle(horizonTransitionName(h.horizon))}>
           <header>
             <h3>{h.horizon === 1 ? 'Holnap' : `${h.horizon} nap`}</h3>
             <span>

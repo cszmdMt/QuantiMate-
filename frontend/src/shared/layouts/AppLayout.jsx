@@ -45,9 +45,9 @@ export default function AppLayout({ overlay = null }) {
   return (
     <div className="qm-app">
       <header className="qm-app__bar">
-        <Link to={ROUTES.landing} viewTransition className="qm-app__brand" aria-label="Vissza a kezdőoldalra">
+        <Link viewTransition to={ROUTES.landing} viewTransition className="qm-app__brand" aria-label="Vissza a kezdőoldalra">
           <span className="qm-app__brand-mark" aria-hidden="true" />
-          QUANTIMATE
+          <span style={transitionStyle(VIEW_TRANSITION.brand)}>QUANTIMATE</span>
         </Link>
         <nav className="qm-app__nav" aria-label="Fő navigáció" data-expert={isExpert}>
           {NAV_GROUPS.map((group) => (

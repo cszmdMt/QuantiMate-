@@ -1,6 +1,7 @@
 import { formatPrice, formatReturn } from '../../../domain/policies/Formatters.js';
 import DecodeText from '../../../shared/components/DecodeText.jsx';
 import Term from '../../../shared/components/Term.jsx';
+import { horizonTransitionName, transitionStyle } from '../../../shared/transitions/viewTransitionNames.js';
 
 /**
  * Egy horizont összefoglalója. A fő szám a 90 %-os tartomány: a modell az
@@ -11,7 +12,7 @@ export default function HorizonForecastCard({ forecast, horizon }) {
   const [lower50, upper50] = horizon.band50;
   const origin = forecast.originPrice;
   return (
-    <article className="qm-horizon">
+    <article className="qm-horizon" style={transitionStyle(horizonTransitionName(horizon.horizon))}>
       <header className="qm-horizon__header">
         <h3>+{horizon.horizon}D</h3>
         <span>{horizon.targetDate}</span>

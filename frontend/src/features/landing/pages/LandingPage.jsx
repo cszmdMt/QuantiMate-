@@ -10,6 +10,7 @@ import SystemsPanel from '../components/SystemsPanel.jsx';
 import { useScene } from '../../../app/providers/SceneProvider.jsx';
 import { useSceneEvent } from '../../../shared/hooks/useSceneEvent.js';
 import { CLUSTER_CATALOG, isStartCommand, matchClustersForCommand } from '../../../shared/scene/clusterCatalog.js';
+import { VIEW_TRANSITION, transitionStyle } from '../../../shared/transitions/viewTransitionNames.js';
 import './LandingPage.css';
 
 const PROCESSING_MS = 2200;
@@ -41,7 +42,8 @@ export default function LandingPage() {
     // ugyanabban a térben „érkezik meg”, nincs elsötétülés.
     // Biztosíték: ha a repülés bármiért nem fejeződik be, legfeljebb 2.5 s múlva továbblépünk.
     if (scene) await Promise.race([scene.launch('regimes'), new Promise((resolve) => setTimeout(resolve, 2500))]);
-    navigate(ROUTES.briefing);
+    // A márkanév közben átúszik a belső oldalak fejlécébe (View Transitions).
+    navigate(ROUTES.briefing, { viewTransition: true });
   }, [activity, navigate, scene]);
 
   const runCommand = useCallback(
@@ -90,7 +92,7 @@ export default function LandingPage() {
           onStart={start}
         />
         <header className="qm-brand">
-          <h1 className="qm-brand__name">QUANTIMATE</h1>
+          <h1 className="qm-brand__name" style={transitionStyle(VIEW_TRANSITION.brand)}>QUANTIMATE</h1>
           <p className="qm-brand__tagline">probabilistic market intelligence · v8.5</p>
         </header>
         <StatusPill status={activity === 'idle' ? 'idle' : activity} />
