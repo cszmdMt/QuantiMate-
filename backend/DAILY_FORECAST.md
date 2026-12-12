@@ -48,7 +48,24 @@ Napló: `storage/job_logs/daily_ÉÉÉÉ-HH.log`. Egyszerre csak egy futás lehe
 
 A New York-i zárás után (magyar idő szerint kb. 22:00, nyári időszámítás-eltolódáskor
 21:00), és a következő nyitás előtt. Az ütemező 23:00-kor indítja; ha a gép ki volt
-kapcsolva, bekapcsoláskor pótol. Lásd: `python -m app.infrastructure.workers.scheduler`.
+kapcsolva, bekapcsoláskor pótol.
+
+## Ütemezés (Windows Feladatütemező)
+
+```powershell
+..\.venv\Scripts\python -m app.infrastructure.workers.scheduler               # csak kiírja, mit regisztrálna
+..\.venv\Scripts\python -m app.infrastructure.workers.scheduler --register    # regisztrálás
+..\.venv\Scripts\python -m app.infrastructure.workers.scheduler --status      # állapot, következő futás
+..\.venv\Scripts\python -m app.infrastructure.workers.scheduler --unregister  # törlés
+```
+
+* Feladat neve: `QuantiMate napi elorejelzes`; naponta 23:00 + bejelentkezés után 5 perccel.
+* A saját felhasználó nevében, korlátozott joggal fut — rendszergazdai jog nem kell.
+* `StartWhenAvailable`: kihagyott indítást pótol; `WakeToRun`: alvó gépet felébreszthet
+  (ha a Windows energiagazdálkodása engedi az ébresztő időzítőket).
+* Minden éles futás után életjel: `storage/job_logs/daily_last_run.json` — a SYSTEMS
+  panel „daily scheduler” sora ebből mutatja, mikor futott utoljára és sikeres volt-e
+  (30 óránál régebbi életjel: `ON CALL`, sikertelen futás: `OFFLINE`).
 
 ## Ismert korlátok (0. szint)
 
