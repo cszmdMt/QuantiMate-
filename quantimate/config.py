@@ -1,10 +1,21 @@
 """Központi konfiguráció — minden tréning- és pipeline-paraméter egy helyen (A10e)."""
 from dataclasses import dataclass, field
+import os
 from pathlib import Path
 
 # A repo gyökere a fájl helyéből származtatva — soha nem hardcode-olt abszolút út.
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = REPO_ROOT / "data"
+
+
+def _resolve_data_dir() -> Path:
+    if os.environ.get("QM_DATA_DIR"):
+        return Path(os.environ["QM_DATA_DIR"])
+    if os.environ.get("QM_HOME"):
+        return Path(os.environ["QM_HOME"]) / "data"
+    return REPO_ROOT / "data"
+
+
+DATA_DIR = _resolve_data_dir()
 
 
 @dataclass(frozen=True)
