@@ -11,6 +11,11 @@ export class SystemComponent {
     if (this.state === COMPONENT_STATE.onCall) return 'ON CALL';
     return 'OFFLINE';
   }
+
+  /** Nem élő komponens: a részletet (pl. melyik ticker akadt el) ki kell írni, nem elég a tooltip. */
+  get needsAttention() {
+    return this.state !== COMPONENT_STATE.live && Boolean(this.detail);
+  }
 }
 
 export class SystemHealth {

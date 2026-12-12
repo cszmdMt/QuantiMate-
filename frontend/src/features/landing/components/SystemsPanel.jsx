@@ -38,6 +38,7 @@ export default function SystemsPanel() {
               <span className="qm-systems__state" data-state={STATE_ATTR[component.state] ?? 'off'}>
                 • {component.stateLabel}
               </span>
+              {component.needsAttention && <span className="qm-systems__detail">{component.detail}</span>}
             </li>
           ))}
         </ul>

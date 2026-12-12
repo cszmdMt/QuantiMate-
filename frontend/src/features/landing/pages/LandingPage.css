@@ -540,3 +540,11 @@
     animation: none;
   }
 }
+
+/* Nem élő komponensnél a részlet a név alatt, teljes szélességben */
+.qm-systems__detail {
+  flex-basis: 100%;
+  font-size: 10px;
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+}
