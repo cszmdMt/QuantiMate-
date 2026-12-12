@@ -1,14 +1,15 @@
 import { narrateDrivers, narrateSelection } from '../../../domain/policies/ExplanationNarrative.js';
+import { PUBLISHED_STUDY } from '../../../domain/models/PublishedStudy.js';
 import { useWhy } from '../hooks/useWhy.js';
 import './WhyPanel.css';
 
-const VERSION = 'V8.5';
+const VERSION = PUBLISHED_STUDY.version;
 
 /**
  * „Miért?” — mi mozgatja a becslést. Élő magyarázat esetén a legerősebb
  * tényezők; addig a közzétett modellválasztásokból levont valós tanulságok.
  */
-export default function WhyPanel({ ticker = 'NVDA' }) {
+export default function WhyPanel({ ticker = PUBLISHED_STUDY.ticker }) {
   const { live, published, applies } = useWhy(ticker);
   const drivers = live.data ? narrateDrivers(live.data) : null;
   const lessons =
@@ -20,7 +21,7 @@ export default function WhyPanel({ ticker = 'NVDA' }) {
     <section className="qm-why" aria-label="Miért?">
       <header className="qm-why__header">
         <h2>Miért?</h2>
-        <p>{drivers ? `Mi mozgatja most a becslést (${live.data.asOf})` : 'Mit tanult a modell a közzétett tesztekből'}</p>
+        <p>{drivers ? `Mi mozgatja most a becslést (${live.data.asOf})` : `Mit tanult a modell a közzétett ${PUBLISHED_STUDY.ticker}-tesztekből`}</p>
       </header>
       {drivers ? (
         <ol className="qm-why__drivers">
@@ -43,7 +44,7 @@ export default function WhyPanel({ ticker = 'NVDA' }) {
             ))}
           </ul>
           <p className="qm-why__note">
-            Forrás: a közzétett {VERSION} futások modellválasztásai (30 dátumpár × 50 seed sávonként). Az aktuális napi
+            Forrás: a közzétett {VERSION} futások ({PUBLISHED_STUDY.ticker}) modellválasztásai (30 dátumpár × 50 seed sávonként). Az aktuális napi
             magyarázat a magyarázó végpont elkészülte után jelenik meg itt.
           </p>
         </>
