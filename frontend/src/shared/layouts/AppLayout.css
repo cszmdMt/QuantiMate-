@@ -28,6 +28,9 @@
 }
 
 .qm-app__bar {
+  /* Saját réteg: a fejlécből nyíló panelek (pl. VIZUÁL) a tartalom fölött jelennek meg. */
+  position: relative;
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 28px;
