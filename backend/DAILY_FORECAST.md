@@ -67,6 +67,25 @@ kapcsolva, bekapcsoláskor pótol.
   panel „daily scheduler” sora ebből mutatja, mikor futott utoljára és sikeres volt-e
   (30 óránál régebbi életjel: `ON CALL`, sikertelen futás: `OFFLINE`).
 
+### Ébresztés alvó gépen
+
+A `WakeToRun` csak akkor ébreszt, ha a Windows energiasémája engedi az ébresztő időzítőket.
+Lekérdezés (csak olvas):
+
+```powershell
+powercfg /query SCHEME_CURRENT 238c9fa8-0aad-41ed-83f4-97be242c8f20 bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d
+```
+
+`Current AC … 0x1` = hálózatról ébreszt; `Current DC … 0x0` = akkuról nem. Akkuról ébresztés
+(ha mégis kell — táskában melegedhet a gép):
+
+```powershell
+powercfg /setdcvalueindex SCHEME_CURRENT 238c9fa8-0aad-41ed-83f4-97be242c8f20 bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d 1
+powercfg /setactive SCHEME_CURRENT
+```
+
+Ébresztés nélkül sincs adatvesztés: a kihagyott futást a feladat bekapcsoláskor pótolja.
+
 ## 1. szint: kiegészítések a legfrissebb előrejelzéshez
 
 Minden futás végén a legfrissebb előrejelzés egy külön, láncba fűzött `enrichment`
