@@ -1,6 +1,7 @@
 import { SafeStorage } from '../storage/SafeStorage.js';
 import { AmbientDrone } from './AmbientDrone.js';
 import { DEFAULT_CUES } from './SoundCues.js';
+import { SpeechAnnouncer } from './SpeechAnnouncer.js';
 
 export const SOUND_STORAGE_KEY = 'qm.sound';
 export const VOLUME_STORAGE_KEY = 'qm.sound.volume';
@@ -14,6 +15,7 @@ export const SOUND_CATEGORIES = Object.freeze({
   ui: Object.freeze({ label: 'FELÜLET', hint: 'Kattanás, oldalváltás, mentés, hiba.', defaultOn: true }),
   alert: Object.freeze({ label: 'JELZÉSEK', hint: 'Riasztás, új napi előrejelzés, rezsimváltás.', defaultOn: true }),
   ambient: Object.freeze({ label: 'HÁTTÉR', hint: 'Halk, folyamatos zúgás, amely a piaci hangulatot követi.', defaultOn: false }),
+  voice: Object.freeze({ label: 'FELOLVASÁS', hint: 'Riasztáskor magyarul felolvassa, mi történt.', defaultOn: false }),
 });
 
 export const categoryStorageKey = (category) => `qm.sound.cat.${category}`;
@@ -43,6 +45,7 @@ export class SoundEngine {
   #createContext;
   #cues;
   #createAmbient;
+  #announcer;
   #ambient = null;
   #mood = null;
   #ctx = null;
@@ -56,18 +59,20 @@ export class SoundEngine {
 
   /**
    * @param {{ storage?: SafeStorage, createContext?: () => AudioContext|null, cues?: Record<string, object>,
-   *   createAmbient?: (ctx: AudioContext, output: AudioNode) => AmbientDrone }} [options]
+   *   createAmbient?: (ctx: AudioContext, output: AudioNode) => AmbientDrone, announcer?: SpeechAnnouncer }} [options]
    */
   constructor({
     storage = new SafeStorage(),
     createContext = defaultContextFactory,
     cues = DEFAULT_CUES,
     createAmbient = defaultAmbientFactory,
+    announcer = new SpeechAnnouncer(),
   } = {}) {
     this.#storage = storage;
     this.#createContext = createContext;
     this.#cues = cues;
     this.#createAmbient = createAmbient;
+    this.#announcer = announcer;
     this.#enabled = storage.getFlag(SOUND_STORAGE_KEY, false);
     this.#volume = clampVolume(storage.get(VOLUME_STORAGE_KEY, DEFAULT_VOLUME));
     this.#categories = Object.fromEntries(
@@ -99,7 +104,10 @@ export class SoundEngine {
     this.#storage.setFlag(SOUND_STORAGE_KEY, this.#enabled);
     if (this.#enabled) this.play('confirm');
     this.#syncAmbient();
-    if (!this.#enabled) this.#ctx?.suspend?.();
+    if (!this.#enabled) {
+      this.#ctx?.suspend?.();
+      this.#announcer.cancel();
+    }
     this.#changed();
   }
 
@@ -119,6 +127,7 @@ export class SoundEngine {
     if (!(category in SOUND_CATEGORIES)) return;
     this.#categories[category] = Boolean(on);
     this.#storage.setFlag(categoryStorageKey(category), this.#categories[category]);
+    if (category === 'voice' && !this.#categories.voice) this.#announcer.cancel();
     this.#syncAmbient();
     this.#changed();
   }
@@ -141,6 +150,22 @@ export class SoundEngine {
     if (ctx.state === 'suspended') ctx.resume?.();
     cue.schedule(ctx, this.#master, now + 0.01);
     return true;
+  }
+
+  /** Elérhető-e a csoport ebben a böngészőben (a felolvasáshoz beszédszintézis kell). */
+  isCategoryAvailable(category) {
+    if (category === 'voice') return this.#announcer.supported;
+    return category in SOUND_CATEGORIES;
+  }
+
+  /**
+   * Rövid szöveg felolvasása (bekapcsolt motornál és felolvasás-csoportnál),
+   * a közös hangerővel.
+   * @returns {boolean} elindult-e
+   */
+  announce(text) {
+    if (!this.#enabled || !this.isCategoryEnabled('voice')) return false;
+    return this.#announcer.speak(text, { volume: this.#volume });
   }
 
   /** Szól-e most a háttér-ambient. */
