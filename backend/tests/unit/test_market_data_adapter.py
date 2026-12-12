@@ -41,3 +41,14 @@ def test_frozen_program_schedules_itself_with_daily_job_switch(monkeypatch, tmp_
     assert (command, arguments, workdir) == (exe, "--daily-job", exe.parent)
     xml = task_xml(command, workdir, "23:00", user="GEP\teszt", arguments=arguments)
     assert "<Arguments>--daily-job</Arguments>" in xml and "QuantiMate.exe" in xml
+
+
+def test_installed_program_uses_its_own_task_name(monkeypatch, tmp_path):
+    import sys
+
+    from app.infrastructure.workers import scheduler
+
+    assert scheduler.task_name() == scheduler.TASK_NAME
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    assert scheduler.task_name() == scheduler.INSTALLED_TASK_NAME != scheduler.TASK_NAME

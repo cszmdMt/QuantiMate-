@@ -29,6 +29,15 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 TASK_NAME = "QuantiMate napi elorejelzes"
+# A telepített program külön néven ütemez: így nem írja felül (és az eltávolító nem törli)
+# ugyanazon a gépen a repóból futó fejlesztői napi feladatot. A telepítő .iss-e ezt a nevet törli.
+INSTALLED_TASK_NAME = "QuantiMate napi elorejelzes (telepitett)"
+
+
+def task_name() -> str:
+    from app.infrastructure.config.paths import is_frozen
+
+    return INSTALLED_TASK_NAME if is_frozen() else TASK_NAME
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 
 
@@ -108,7 +117,7 @@ def write_task_definition(at: str = "23:00") -> Path:
 
 def register_task(at: str = "23:00") -> int:
     """Regisztrálja (vagy frissíti) a napi feladatot az aktuális felhasználó nevében."""
-    return _run(["schtasks", "/Create", "/TN", TASK_NAME, "/XML", str(write_task_definition(at)), "/F"])
+    return _run(["schtasks", "/Create", "/TN", task_name(), "/XML", str(write_task_definition(at)), "/F"])
 
 
 def _run(command: list[str]) -> int:
@@ -127,12 +136,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.status:
-        return _run(["schtasks", "/Query", "/TN", TASK_NAME, "/V", "/FO", "LIST"])
+        return _run(["schtasks", "/Query", "/TN", task_name(), "/V", "/FO", "LIST"])
     if args.unregister:
-        return _run(["schtasks", "/Delete", "/TN", TASK_NAME, "/F"])
+        return _run(["schtasks", "/Delete", "/TN", task_name(), "/F"])
 
     xml_path = write_task_definition(args.at)
-    command = ["schtasks", "/Create", "/TN", TASK_NAME, "/XML", str(xml_path), "/F"]
+    command = ["schtasks", "/Create", "/TN", task_name(), "/XML", str(xml_path), "/F"]
 
     if not args.register:
         print("A feladat-leírás elkészült:", xml_path)
