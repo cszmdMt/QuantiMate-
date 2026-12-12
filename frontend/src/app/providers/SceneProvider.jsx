@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { NeuralScene } from '../../shared/scene/NeuralScene.js';
 import { CLUSTER_CATALOG } from '../../shared/scene/clusterCatalog.js';
+import { useQuality } from './QualityProvider.jsx';
 
 const SceneContext = createContext({ scene: null, status: 'loading' });
 
@@ -21,6 +22,7 @@ function supportsWebGL() {
 export function SceneProvider({ mode, children }) {
   const stageRef = useRef(null);
   const [state, setState] = useState({ scene: null, status: 'loading' });
+  const { settings, profile } = useQuality();
 
   useEffect(() => {
     const container = stageRef.current;
@@ -31,19 +33,28 @@ export function SceneProvider({ mode, children }) {
     }
     let instance;
     try {
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      instance = new NeuralScene(container, { catalog: CLUSTER_CATALOG, reducedMotion });
+      instance = new NeuralScene(container, { catalog: CLUSTER_CATALOG, reducedMotion: settings.reducedMotion });
+      instance.applyQuality(settings.profile);
     } catch (error) {
       console.error('[QuantiMate] A 3D jelenet nem indult el:', error);
       setState({ scene: null, status: 'unsupported' });
       return undefined;
     }
+    // Tartós akadozásnál automatikus módban a minőségi szint lép vissza.
+    const stopSlow = instance.on('slow', (handled) => {
+      handled.downgraded = settings.reportSustainedSlowness();
+    });
     setState({ scene: instance, status: 'ready' });
     return () => {
+      stopSlow();
       setState({ scene: null, status: 'loading' });
       instance.dispose();
     };
-  }, []);
+  }, [settings]);
+
+  useEffect(() => {
+    state.scene?.applyQuality(profile);
+  }, [state.scene, profile]);
 
   return (
     <SceneContext.Provider value={state}>
