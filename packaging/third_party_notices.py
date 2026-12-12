@@ -5,7 +5,8 @@ Apache-2.0 stb.) előírják a licencszöveg mellékelését. A szkript a TÉNYL
 telepített csomagokból gyűjt — a függőségi fát a megadott gyökerekből bejárva:
 
 * Python: a backend/requirements-daily.txt csomagjai és azok futásidejű függőségei;
-* JavaScript: a frontend/package.json `dependencies` (fejlesztői nélkül) és azok függőségei.
+* JavaScript: a frontend/package.json `dependencies` (fejlesztői nélkül) és azok függőségei;
+* betűkészletek: a frontend/src/assets/fonts/<név>/ mappák (a betűfájl mellett a licencszöveg, pl. OFL.txt).
 
 Használat (a repó gyökeréből, a projekt virtuális környezetével):
     python packaging/third_party_notices.py [kimenet]
@@ -118,7 +119,17 @@ def js_closure(frontend: Path) -> list[dict]:
     return sorted(seen.values(), key=lambda item: item["name"])
 
 
-def render(python: list[metadata.Distribution], javascript: list[dict]) -> str:
+def bundled_fonts(frontend: Path) -> list[dict]:
+    """A frontendbe csomagolt betűkészletek és licencszövegeik (mappánként egy betűcsalád)."""
+    root = frontend / "src" / "assets" / "fonts"
+    fonts = []
+    for folder in sorted(p for p in root.glob("*") if p.is_dir()):
+        texts = [p.read_text(encoding="utf-8", errors="replace").strip() for p in sorted(folder.glob("*.txt"))]
+        fonts.append({"name": folder.name, "texts": texts})
+    return fonts
+
+
+def render(python: list[metadata.Distribution], javascript: list[dict], fonts: list[dict] | None = None) -> str:
     rule = "=" * 78
     parts = [
         "QuantiMate — THIRD PARTY NOTICES",
@@ -127,7 +138,7 @@ def render(python: list[metadata.Distribution], javascript: list[dict]) -> str:
         "component is licensed under its own terms, reproduced below. The QuantiMate",
         "license (LICENSE.txt) does not restrict any right granted by these licenses.",
         "",
-        f"Python packages: {len(python)} · JavaScript packages: {len(javascript)}",
+        f"Python packages: {len(python)} · JavaScript packages: {len(javascript)} · Fonts: {len(fonts or [])}",
         "",
     ]
     for dist in python:
@@ -138,6 +149,10 @@ def render(python: list[metadata.Distribution], javascript: list[dict]) -> str:
         parts += [rule, f"{package['name']} {package['version']} (npm) — {package['license']}", rule]
         parts += package["texts"] or ["(A csomag nem mellékelt külön licencfájlt; a licenc a fenti azonosító szerint.)"]
         parts.append("")
+    for font in fonts or []:
+        parts += [rule, f"{font['name']} (font)", rule]
+        parts += font["texts"] or ["(A betűkészlet mellé nem került licencszöveg.)"]
+        parts.append("")
     return "\n".join(parts) + "\n"
 
 
@@ -147,8 +162,9 @@ def main(argv: list[str] | None = None) -> int:
     roots = [n for n in requirement_names(ROOT / "backend" / "requirements-daily.txt") if _canonical(n) not in DEV_ONLY_ROOTS]
     python = python_closure(roots)
     javascript = js_closure(ROOT / "frontend")
+    fonts = bundled_fonts(ROOT / "frontend")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(render(python, javascript), encoding="utf-8")
+    output.write_text(render(python, javascript, fonts), encoding="utf-8")
     print(f"{output}: {len(python)} Python- és {len(javascript)} JavaScript-csomag.")
     return 0
 
