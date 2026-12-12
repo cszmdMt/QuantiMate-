@@ -45,3 +45,10 @@ A program ingyenesen használható **személyes, oktatási és nem kereskedelmi 
 A továbbterjesztés, módosítás és kereskedelmi használat nem megengedett; a forráskód
 továbbra is minden jog fenntartásával érhető el. Részletek: `LICENSE`. A mellékelt külső
 komponensek licencei: `THIRD_PARTY_NOTICES.txt` (a programmappában).
+
+### Ellenőrzőösszeg
+
+`QuantiMate-Setup-1.0.0.exe` — SHA-256:
+`1916ae09222768350a078a4d98b4d87836e12536bc11c1325bd829d5bff0a789`
+
+PowerShellben: `Get-FileHash .\QuantiMate-Setup-1.0.0.exe -Algorithm SHA256`
