@@ -6,7 +6,8 @@ export class LedgerService extends BaseApiService {
     return '/ledger/status';
   }
 
-  getStatus(options) {
-    return this.fetchMapped(LedgerService.endpoint(), toLedgerChain, options);
+  getStatus(options, ticker = null) {
+    const query = ticker ? `?ticker=${encodeURIComponent(ticker)}` : '';
+    return this.fetchMapped(`${LedgerService.endpoint()}${query}`, toLedgerChain, options);
   }
 }
