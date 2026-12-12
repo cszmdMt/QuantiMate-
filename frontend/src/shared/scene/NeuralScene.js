@@ -40,6 +40,9 @@ function homeDistanceFor(aspect) {
  *               forest: [{key, label, x, y, visible}] }
  *  - `hover`  { index: number|null }
  *  - `focus`  { index: number|null }
+ *  - `slow`   { downgraded: boolean } — tartós akadozás; a kezelő jelezheti, hogy
+ *             a minőségi szint visszalépett (ekkor a felbontás nem csökken külön)
+ *  - `quality` { tier } — új minőségi profil lépett életbe
  *
  * Ez a modul szándékosan nem ismeri a Reactet.
  */
@@ -68,6 +71,9 @@ export class NeuralScene {
     this.viewShiftTarget = 0;
     this.frameStats = { elapsed: 0, frames: 0, downgraded: 0 };
     this.disposed = false;
+    this.quality = { pixelRatioCap: 2, bloom: true, bloomStrength: BLOOM.strength, ambientFps: 0, throttleBackground: false };
+    this.throttled = false;
+    this.frameBudget = { pending: 0 };
 
     this.#createRenderer();
     this.#createScene();
@@ -385,13 +391,59 @@ export class NeuralScene {
     const average = stats.elapsed / stats.frames;
     stats.elapsed = 0;
     stats.frames = 0;
-    // Tartósan 40 FPS alatt fokozatosan csökkentjük a felbontást.
-    if (average > 1 / 40 && stats.downgraded < 2) {
-      stats.downgraded += 1;
-      this.pixelRatioCap = stats.downgraded === 1 ? 1.25 : 1;
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
-      this.#resize();
-    }
+    // Fojtott háttérnél a kihagyott képkockák nem akadozást jelentenek.
+    if (this.throttled && this.quality.ambientFps > 0) return;
+    if (average <= 1 / 40) return;
+    // Tartósan 40 FPS alatt: előbb a minőségi szint lép vissza (ha automatikus),
+    // végső tartalékként a felbontás csökken a profil korlátján belül.
+    const handled = { downgraded: false };
+    this.events.publish('slow', handled);
+    if (handled.downgraded || stats.downgraded >= 2) return;
+    stats.downgraded += 1;
+    this.#applyPixelRatio(stats.downgraded === 1 ? 1.25 : 1);
+  }
+
+  #applyPixelRatio(cap) {
+    this.pixelRatioCap = Math.min(cap, this.quality.pixelRatioCap);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
+    this.#resize();
+  }
+
+  /**
+   * Minőségi profil alkalmazása (lásd `core/quality/QualityProfiles.js`):
+   * képpont-sűrűség, ragyogás és a háttér fojtásának mértéke.
+   * @param {import('../../core/quality/QualityProfiles.js').QualityProfile} profile
+   */
+  applyQuality(profile) {
+    this.quality = {
+      pixelRatioCap: profile.pixelRatioCap,
+      bloom: profile.bloom,
+      bloomStrength: profile.bloomStrength,
+      ambientFps: profile.ambientFps,
+      throttleBackground: profile.throttleBackground,
+    };
+    this.bloom.enabled = profile.bloom;
+    this.frameStats.downgraded = 0;
+    this.#applyPixelRatio(profile.pixelRatioCap);
+    this.events.publish('quality', { tier: profile.tier });
+  }
+
+  /**
+   * Fojtás be/ki: amíg egy lap saját 3D adatnézete fut, a háttér a profil
+   * szerinti alacsonyabb képkockasebességgel renderel, hogy a GPU-t ne terhelje kétszer.
+   */
+  setThrottled(throttled) {
+    this.throttled = Boolean(throttled);
+  }
+
+  #frameAllowed(dt) {
+    const fps = this.throttled && this.quality.throttleBackground ? this.quality.ambientFps : 0;
+    if (!fps) return dt;
+    this.frameBudget.pending += dt;
+    if (this.frameBudget.pending < 1 / fps) return 0;
+    const elapsed = this.frameBudget.pending;
+    this.frameBudget.pending = 0;
+    return Math.min(elapsed, 0.1);
   }
 
   #projectLabels() {
@@ -452,7 +504,9 @@ export class NeuralScene {
 
   #tick() {
     if (this.disposed) return;
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const frameDt = this.#frameAllowed(Math.min(this.clock.getDelta(), 0.1));
+    if (frameDt === 0) return;
+    const dt = Math.min(frameDt, 0.05);
     this.#adaptQuality(dt);
 
     if (!this.paused) {
@@ -475,7 +529,7 @@ export class NeuralScene {
     this.#applyViewShift(dt);
     this.director.update(dt);
     if (this.mode === 'landing') this.#updateHoverFromPointer();
-    this.bloom.strength = BLOOM.strength + this.flare * 0.32;
+    this.bloom.strength = this.quality.bloomStrength + this.flare * 0.32;
 
     this.composer.render(dt);
     this.#projectLabels();
