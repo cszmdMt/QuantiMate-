@@ -1,0 +1,58 @@
+/*
+ * View Transitions (azonos dokumentumon belül, a React Router `viewTransition`
+ * kapcsolójával). Ahol a böngésző nem támogatja, a navigáció egyszerűen azonnali.
+ */
+
+/* Az élő 3D háttér nem pillanatfelvétel: végig fut (a régi képe nem kell). */
+.qm-stage {
+  view-transition-name: qm-stage;
+}
+
+::view-transition-old(qm-stage) {
+  display: none;
+}
+
+::view-transition-new(qm-stage) {
+  animation: none;
+}
+
+/* A régi oldal gyorsan, enyhén hátrébb lépve elhalványul; az új a saját kibomlásával érkezik. */
+::view-transition-old(root) {
+  animation: qm-vt-recede 260ms var(--qm-ease-in-out) both;
+}
+
+::view-transition-new(root) {
+  animation: qm-vt-arrive 260ms var(--qm-ease-out) both;
+}
+
+@keyframes qm-vt-recede {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+    filter: blur(6px);
+  }
+}
+
+@keyframes qm-vt-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Közös elemek: rugós, filmszerű átalakulás. */
+::view-transition-group(*) {
+  animation-duration: 560ms;
+  animation-timing-function: var(--qm-ease-out);
+}
+
+::view-transition-group(qm-nav-indicator) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--qm-ease-spring);
+}
+
+/* Csökkentett mozgás: az átalakulások azonnaliak. */
+:root[data-motion='reduced']::view-transition-group(*),
+:root[data-motion='reduced']::view-transition-old(*),
+:root[data-motion='reduced']::view-transition-new(*) {
+  animation: none !important;
+}
