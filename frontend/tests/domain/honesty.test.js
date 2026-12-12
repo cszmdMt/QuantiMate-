@@ -93,3 +93,13 @@ describe('összefoglaló narratíva', () => {
     expect(text).toContain('élő bizonyíték még nincs');
   });
 });
+
+describe('bizalom közzétett teszt nélkül (pl. AMD)', () => {
+  it('jó visszamenőleges napló: ÓVATOSAN; kevés vagy rossz napló: NINCS ELÉG ADAT', () => {
+    expect(assessTrust({ calibration: null, ledger: ledger() }).level).toBe('medium');
+    const thin = ledger({ coverageRetro: { nominal: 0.9, realized: 20, rate: 0.9, ci: [0.7, 0.97] } });
+    expect(assessTrust({ calibration: null, ledger: thin }).level).toBe('unknown');
+    const off = ledger({ coverageRetro: { nominal: 0.9, realized: 250, rate: 0.78, ci: [0.72, 0.83] } });
+    expect(assessTrust({ calibration: null, ledger: off }).level).toBe('unknown');
+  });
+});

@@ -1,3 +1,4 @@
+import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import { ForecastService } from '../../../services/ForecastService.js';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
@@ -9,7 +10,6 @@ import HorizonForecastCard from '../components/HorizonForecastCard.jsx';
 import { useForecast } from '../hooks/useForecast.js';
 import './ForecastPage.css';
 
-const TICKER = 'NVDA';
 
 const PREVIEW = [
   [{ label: 'fan chart · median + 50 / 90 % bands', tall: true }],
@@ -18,7 +18,8 @@ const PREVIEW = [
 
 /** Valószínűségi előrejelzés 1/5/21 napra, kvantilis- és konformális sávokkal. */
 export default function ForecastPage() {
-  const forecast = useForecast(TICKER);
+  const { ticker } = useTicker();
+  const forecast = useForecast(ticker);
   const data = forecast.data;
   useClusterSignal('forecast', forecast.status);
 
@@ -26,7 +27,7 @@ export default function ForecastPage() {
     <div className="qm-forecast">
       <PageHeader
         eyebrow="FORECAST · QUANTILE + CONFORMAL"
-        title={`${TICKER} outlook`}
+        title={`${ticker} outlook`}
         description="Horizontonként (1, 5, 21 kereskedési nap) a medián előrejelzés és a kalibrált 50 / 90 %-os sávok."
         actions={
           data && (
@@ -57,7 +58,7 @@ export default function ForecastPage() {
         <EndpointState
           status={forecast.status}
           error={forecast.error}
-          endpoint={`/api/v1${ForecastService.endpoint(TICKER)}`}
+          endpoint={`/api/v1${ForecastService.endpoint(ticker)}`}
           title="Még nincs napi előrejelzés"
           description="Itt jelenik meg a legfrissebb napi előrejelzés: a medián és a konformálisan kalibrált sávok horizontonként. A napi előrejelző feladat első futása után töltődik fel."
           onRetry={forecast.retry}

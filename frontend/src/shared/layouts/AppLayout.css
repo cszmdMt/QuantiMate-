@@ -197,3 +197,33 @@
     width: 100%;
   }
 }
+
+/* Tickerválasztó: a mód-kapcsoló elé kerül, és átveszi tőle a jobbra igazítást. */
+.qm-app__ticker {
+  margin-left: auto;
+}
+
+.qm-app__ticker + .qm-app__mode {
+  margin-left: 8px;
+}
+
+.qm-app__ticker select {
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: inherit;
+  padding: 5px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: rgba(7, 11, 19, 0.6);
+  border: 1px solid var(--qm-border);
+}
+
+.qm-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

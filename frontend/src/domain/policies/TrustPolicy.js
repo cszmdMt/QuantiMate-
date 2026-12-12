@@ -66,9 +66,13 @@ export function assessTrust({ calibration, version = 'V8.5', ledger = null }) {
     return { level: 'low', ...TRUST_LEVELS.low, reasons };
   }
 
+  const retro = ledger.coverageRetro;
+  if (history.length === 0 && retro && retro.realized >= 100 && Math.abs(retro.rate - retro.nominal) <= 0.05) {
+    // közzétett teszt nélkül (pl. nem NVDA) a saját visszamenőleges napló adhat óvatos alapot
+    level = 'medium';
+  }
   if (!ledger.hasLiveCoverage) {
     if (level === 'high') level = 'medium';
-    const retro = ledger.coverageRetro;
     reasons.push({
       tone: 'watch',
       text: retro

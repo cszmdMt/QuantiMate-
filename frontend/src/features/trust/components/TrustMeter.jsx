@@ -58,15 +58,16 @@ function CoverageRow({ band, version }) {
  * Bizalmi mérő: „Mennyire bízhatok most a modellben?” — a közzétett
  * kalibrációból és (ha van) az élő naplóból, köznyelvi indoklással.
  */
-export default function TrustMeter() {
-  const { calibration, assessment, version } = useTrust();
+export default function TrustMeter({ ticker }) {
+  const { calibration, assessment, version, published } = useTrust(ticker);
 
   return (
     <section className="qm-trust" aria-label="Bizalmi mérő">
       <header className="qm-trust__header">
         <h2>Mennyire bízhatok most a modellben?</h2>
         <p>
-          Az ár-előrejelzés 90 %-os <Term id="band">sávja</Term> — mennyire tartja, amit ígér ({version}).
+          {ticker ?? 'NVDA'} · az ár-előrejelzés 90 %-os <Term id="band">sávja</Term> — mennyire tartja, amit ígér
+          {published ? ` (${version}).` : ' (közzétett teszt csak az NVDA-ra készült; itt a saját napló dönt).'}
         </p>
       </header>
       {!assessment ? (

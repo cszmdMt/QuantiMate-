@@ -1,3 +1,4 @@
+import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import { LedgerService } from '../../../services/LedgerService.js';
 import DriftCusumChart from '../../../shared/charts/DriftCusumChart.jsx';
@@ -19,7 +20,8 @@ const PREVIEW = [
 
 /** Élő predikciós napló: integritás, lefedettség és drift-monitor. */
 export default function LedgerPage() {
-  const ledger = useLedger();
+  const { ticker } = useTicker();
+  const ledger = useLedger(ticker);
   const data = ledger.data;
   useClusterSignal('ledger', ledger.status);
 
@@ -30,7 +32,7 @@ export default function LedgerPage() {
         title="Live prediction ledger"
         description="Minden napi előrejelzés hash-láncolt naplóba kerül: a lánc sértetlensége, a realizált értékek sáv-lefedettsége és a jellemzők eloszlásának eltolódása (PSI, CUSUM) egy helyen."
       />
-      <TrustMeter />
+      <TrustMeter ticker={ticker} />
       {ledger.status === 'success' ? (
         <>
           <LedgerStatusCards ledger={data} />
@@ -61,7 +63,7 @@ export default function LedgerPage() {
         <EndpointState
           status={ledger.status}
           error={ledger.error}
-          endpoint={`/api/v1${LedgerService.endpoint()}`}
+          endpoint={`/api/v1${LedgerService.endpoint()}?ticker=${ticker}`}
           title="A napló még üres"
           description="Itt jelenik meg az élő predikciós napló: a SHA-256 hash-lánc ellenőrzése, a 90 %-os sáv lefedettsége Wilson-intervallummal, valamint a PSI és CUSUM drift-jelzések. A napi előrejelző feladat első futása után töltődik fel."
           onRetry={ledger.retry}

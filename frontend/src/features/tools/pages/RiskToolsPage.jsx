@@ -1,3 +1,4 @@
+import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import { useState } from 'react';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import PositionSizer from '../components/PositionSizer.jsx';
@@ -8,7 +9,8 @@ import './RiskToolsPage.css';
 
 /** Kockázati eszközök: pozícióméret és stop-loss segéd egy helyen. */
 export default function RiskToolsPage() {
-  const inputs = useRiskInputs('NVDA');
+  const { ticker } = useTicker();
+  const inputs = useRiskInputs(ticker);
   const [stopPrice, setStopPrice] = useState(null);
 
   return (

@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useTicker } from '../../app/providers/TickerProvider.jsx';
 import { useUserMode } from '../../app/providers/UserModeProvider.jsx';
 import { ROUTES } from '../../app/routes.js';
 import Disclaimer from '../components/Disclaimer.jsx';
@@ -36,6 +37,7 @@ const API_LABEL = Object.freeze({ loading: 'LINKING', online: 'API ONLINE', offl
 export default function AppLayout({ overlay = null }) {
   const { status } = useSystemHealth();
   const { isExpert, toggle } = useUserMode();
+  const { ticker, tickers, select } = useTicker();
 
   return (
     <div className="qm-app">
@@ -56,6 +58,19 @@ export default function AppLayout({ overlay = null }) {
             </div>
           ))}
         </nav>
+        {tickers.length > 1 && (
+          <label className="qm-app__ticker" title="Melyik részvényt mutassa az alkalmazás">
+            <span className="qm-visually-hidden">Részvény</span>
+            <select value={ticker} onChange={(event) => select(event.target.value)}>
+              {tickers.map((item) => (
+                <option key={item.ticker} value={item.ticker}>
+                  {item.ticker}
+                  {item.asOf ? '' : ' (még nincs adat)'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           type="button"
           className="qm-app__mode"

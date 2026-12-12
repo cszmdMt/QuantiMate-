@@ -1,3 +1,4 @@
+import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import { BriefingService } from '../../../services/BriefingService.js';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
@@ -11,7 +12,6 @@ import RangeCards from '../components/RangeCards.jsx';
 import { useBriefing } from '../hooks/useBriefing.js';
 import './BriefingPage.css';
 
-const TICKER = 'NVDA';
 const PREVIEW = [
   [{ label: 'a nap főmondata · várható mozgás köznyelven', tall: true }],
   [{ label: 'holnap · 50 / 90 % tartomány' }, { label: '5 nap · tartomány' }, { label: '21 nap · tartomány' }],
@@ -20,13 +20,14 @@ const PREVIEW = [
 
 /** „Mi a helyzet ma?” — a Kezdés utáni első oldal. */
 export default function BriefingPage() {
-  const briefing = useBriefing(TICKER);
+  const { ticker } = useTicker();
+  const briefing = useBriefing(ticker);
   useClusterSignal('regimes', briefing.status);
 
   return (
     <div className="qm-briefing">
       <PageHeader
-        eyebrow={`DAILY BRIEFING · ${TICKER}`}
+        eyebrow={`DAILY BRIEFING · ${ticker}`}
         title="Mi a helyzet ma?"
         description="A nap összefoglalója köznyelven: mekkora mozgás várható, milyen a piac hangulata, és jön-e olyan esemény, ami megnöveli a kockázatot."
       />
@@ -39,7 +40,7 @@ export default function BriefingPage() {
         <EndpointState
           status={briefing.status}
           error={briefing.error}
-          endpoint={`/api/v1${BriefingService.endpoint(TICKER)}`}
+          endpoint={`/api/v1${BriefingService.endpoint(ticker)}`}
           title="Még nincs napi előrejelzés"
           description="Ide kerül a nap főmondata (várható tartomány 1, 5 és 21 napra). A napi előrejelző feladat első futása után jelenik meg — addig a lenti eszközök és a bizalmi mérő a közzétett eredményekből működik."
           onRetry={briefing.retry}
@@ -49,8 +50,8 @@ export default function BriefingPage() {
       )}
       <QuickActions />
       <div className="qm-briefing__insights">
-        <TrustMeter />
-        <WhyPanel ticker={TICKER} />
+        <TrustMeter ticker={ticker} />
+        <WhyPanel ticker={ticker} />
       </div>
     </div>
   );
