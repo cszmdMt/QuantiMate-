@@ -14,6 +14,9 @@ import { WarpPass } from './postfx/WarpPass.js';
 import { computePointScale } from './pointMaterial.js';
 import { createRng } from './random.js';
 import { Starfield } from './Starfield.js';
+import { TickerConstellation } from './TickerConstellation.js';
+import { Easing } from '../../core/motion/Easing.js';
+import { Timeline } from '../../core/motion/Timeline.js';
 import { SynapticPulses } from './SynapticPulses.js';
 
 const FOV = 55;
@@ -127,6 +130,10 @@ export class NeuralScene {
 
     this.starfield = new Starfield(rng);
     this.scene.add(this.starfield.group);
+    this.constellation = new TickerConstellation();
+    this.scene.add(this.constellation.group);
+    this.theme = null;
+    this.themeTimeline = null;
 
     this.core = new CoreSingularity(rng);
     this.clusters = new NeuralClusters(this.catalog, rng);
@@ -205,6 +212,7 @@ export class NeuralScene {
     this.pointScale = scale;
     this.forest?.setPointScale(scale);
     this.starfield.setPointScale(scale);
+    this.constellation.setPointScale(scale);
     this.core.setPointScale(scale);
     this.clusters.setPointScale(scale);
     this.pulses.setPointScale(scale);
@@ -305,6 +313,31 @@ export class NeuralScene {
       this.warp.jump({ peak: 1, duration: duration * 0.7, aberration: 1.2, center: target ? { x: target.u, y: target.v } : undefined });
     }
     return this.focusClusterById(id, { duration });
+  }
+
+  /**
+   * Tickertéma (lásd `domain/policies/TickerTheme.js`). Az első téma azonnal
+   * érvényes; a váltásnál a fürtök részecskéi szétszóródnak, a háttérben az
+   * új csillagkép áll össze, majd a részecskék rugósan visszatérnek.
+   * @param {{ ticker: string, seed: number, accentSoft: string, nebula: string }} theme
+   */
+  setTheme(theme) {
+    if (!theme || this.theme?.ticker === theme.ticker) return;
+    const first = this.theme === null;
+    this.theme = theme;
+    if (first || this.reducedMotion) {
+      this.constellation.setTheme(theme, { immediate: true });
+      return;
+    }
+    const all = this.clusters.clusters.map((cluster) => cluster.index);
+    this.themeTimeline = new Timeline()
+      .track(0, 0.55, (p) => this.clusters.setScatter(p), { easing: Easing.outCubic })
+      .cue(0.35, () => {
+        this.constellation.setTheme(theme);
+        this.flare = Math.max(this.flare, 0.9);
+      })
+      .track(0.55, 1.25, (p) => this.clusters.setScatter(1 - p), { easing: Easing.outBack })
+      .cue(0.9, () => this.pulses.burst(all, 0.7));
   }
 
   /** Kihátrálás a teljes áttekintésre egy enyhe, középre tartó ugrással. */
@@ -572,6 +605,11 @@ export class NeuralScene {
       const attention = this.coreAttention ? 0.35 : 0;
       this.flare += (attention - this.flare) * (1 - Math.exp(-dt * (this.flare > attention ? 1.6 : 4)));
       this.starfield.update(this.time, dt);
+      this.constellation.update(this.time, dt);
+      if (this.themeTimeline) {
+        this.themeTimeline.advance(dt);
+        if (this.themeTimeline.finished) this.themeTimeline = null;
+      }
       this.core.update(this.time, this.flare);
       this.clusters.update(this.time, dt);
       this.pulses.update(dt * timeScale);
@@ -607,6 +645,7 @@ export class NeuralScene {
     this.director.dispose();
     this.events.clear();
     this.forest?.dispose();
+    this.constellation.dispose();
 
     this.scene.traverse((object) => {
       object.geometry?.dispose();

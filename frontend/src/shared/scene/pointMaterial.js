@@ -10,18 +10,22 @@ const vertexShader = /* glsl */ `
   uniform float uScale;
   uniform float uBoost;
   uniform float uTwinkle;
+  uniform float uScatter;
 
   varying vec3 vColor;
   varying float vAlpha;
 
   void main() {
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    // Szóródás (pl. tickerváltáskor): minden pont a saját, fázisból számolt irányába repül ki.
+    vec3 scatterDir = normalize(vec3(sin(aPhase * 91.7), cos(aPhase * 53.3), sin(aPhase * 27.1 + 1.3)) + 1e-4);
+    vec3 displaced = position + scatterDir * uScatter * (14.0 + 28.0 * fract(aPhase * 13.7));
+    vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
     float speed = 0.6 + fract(aPhase * 7.13) * 1.8;
     float wave = 0.5 + 0.5 * sin(uTime * speed + aPhase * 6.2831);
     float twinkle = 1.0 - uTwinkle + uTwinkle * wave;
 
     vColor = aColor * (1.0 + uBoost * 0.9);
-    vAlpha = aAlpha * twinkle;
+    vAlpha = aAlpha * twinkle * (1.0 - 0.35 * clamp(abs(uScatter), 0.0, 1.0));
 
     gl_PointSize = aSize * uScale * (1.0 + uBoost * 0.35) / max(-mvPosition.z, 0.001);
     gl_Position = projectionMatrix * mvPosition;
@@ -58,6 +62,7 @@ export function createPointMaterial({ twinkle = 0.35, opacity = 1 } = {}) {
       uScale: { value: 800 },
       uBoost: { value: 0 },
       uTwinkle: { value: twinkle },
+      uScatter: { value: 0 },
       uOpacity: { value: opacity },
     },
     transparent: true,

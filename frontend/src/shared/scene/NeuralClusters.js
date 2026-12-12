@@ -392,6 +392,15 @@ export class NeuralClusters {
     for (const cluster of this.clusters) cluster.material.uniforms.uScale.value = scale;
   }
 
+  /**
+   * Szóródás 0..1 (negatív érték: enyhe összehúzódás a rugós visszatérésnél).
+   * A pontok kirepülnek, a hálózat vonalai közben elhalványulnak.
+   */
+  setScatter(amount) {
+    this.scatter = amount;
+    for (const cluster of this.clusters) cluster.material.uniforms.uScatter.value = amount;
+  }
+
   update(time, dt) {
     const ease = 1 - Math.exp(-dt * 6);
     const slowEase = 1 - Math.exp(-dt * 1.8);
@@ -404,8 +413,9 @@ export class NeuralClusters {
       cluster.material.uniforms.uTime.value = time;
       cluster.material.uniforms.uBoost.value = boost;
       cluster.material.uniforms.uOpacity.value = presence;
-      cluster.localMaterial.opacity = cluster.localMaterial.userData.baseOpacity * presence * (1 + boost * 1.4);
-      cluster.tendrilMaterial.opacity = Math.min(1, cluster.tendrilMaterial.userData.baseOpacity * presence * (1 + boost * 0.9));
+      const lineFade = 1 - Math.min(1, Math.abs(this.scatter ?? 0));
+      cluster.localMaterial.opacity = cluster.localMaterial.userData.baseOpacity * presence * (1 + boost * 1.4) * lineFade;
+      cluster.tendrilMaterial.opacity = Math.min(1, cluster.tendrilMaterial.userData.baseOpacity * presence * (1 + boost * 0.9)) * lineFade;
     }
   }
 }
