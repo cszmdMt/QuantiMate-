@@ -38,7 +38,13 @@ export default function LedgerPage() {
             <section className="qm-ledger__panel">
               <header>
                 <span>CUSUM · loss drift</span>
-                <span data-alarm={data.hasCusumAlarm}>{data.hasCusumAlarm ? `ALARM at #${data.drift.alarmAt}` : 'no alarm'}</span>
+                <span data-alarm={data.hasCusumAlarm}>
+                  {data.hasCusumAlarm
+                    ? `FRISS RIASZTÁS (#${data.drift.alarmAt})`
+                    : data.hadCusumAlarm
+                      ? `nincs friss riasztás · korábban ${data.drift.alarmCount}×`
+                      : 'nincs riasztás'}
+                </span>
               </header>
               <DriftCusumChart cusum={data.drift.cusum} threshold={data.drift.threshold} alarmAt={data.drift.alarmAt} />
             </section>

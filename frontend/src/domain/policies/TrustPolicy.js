@@ -89,9 +89,12 @@ export function assessTrust({ calibration, version = 'V8.5', ledger = null }) {
   if (drift === 'alert' || ledger.hasCusumAlarm) {
     level = 'low';
     reasons.push({ tone: 'alert', text: 'A piac jelentősen eltér attól, amin a modell tanult (drift-riasztás).' });
-  } else if (drift === 'watch' && level === 'high') {
-    level = 'medium';
+  } else if (drift === 'watch') {
+    if (level === 'high') level = 'medium';
     reasons.push({ tone: 'watch', text: 'Enyhe eltolódás a bemenő adatokban — érdemes óvatosabbnak lenni.' });
+  }
+  if (!ledger.hasCusumAlarm && ledger.hadCusumAlarm) {
+    reasons.push({ tone: 'none', text: 'Korábban volt drift-riasztás, de az utóbbi visszamérésekben a hiba visszatért a szokásos szintre.' });
   }
 
   return { level, ...TRUST_LEVELS[level], reasons };

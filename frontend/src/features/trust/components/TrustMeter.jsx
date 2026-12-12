@@ -17,9 +17,18 @@ function Gauge({ score, tone, label }) {
         className="qm-gauge__value"
         style={{ strokeDasharray: `${filled} ${ARC}` }}
       />
-      <text x="90" y="84" className="qm-gauge__label">
-        {label}
-      </text>
+      {label.split(' ').length > 2 ? (
+        <text x="90" y="74" className="qm-gauge__label">
+          <tspan x="90">{label.split(' ').slice(0, 2).join(' ')}</tspan>
+          <tspan x="90" dy="13">
+            {label.split(' ').slice(2).join(' ')}
+          </tspan>
+        </text>
+      ) : (
+        <text x="90" y="84" className="qm-gauge__label">
+          {label}
+        </text>
+      )}
     </svg>
   );
 }

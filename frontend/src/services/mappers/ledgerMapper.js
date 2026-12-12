@@ -41,6 +41,9 @@ export function toLedgerChain(json) {
           psi: drift.psi,
           cusum: Array.isArray(drift.cusum) ? drift.cusum : [],
           alarmAt: drift.alarm_at ?? null,
+          alarmCount: drift.alarm_count ?? (drift.alarm_at !== null && drift.alarm_at !== undefined ? 1 : 0),
+          // régebbi válaszban nincs ilyen mező: akkor bármely riasztást frissnek tekintünk (óvatos alapértelmezés)
+          alarmRecent: drift.alarm_recent ?? (drift.alarm_at !== null && drift.alarm_at !== undefined),
           threshold: drift.threshold ?? null,
         })
       : null,

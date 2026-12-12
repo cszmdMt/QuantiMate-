@@ -60,7 +60,13 @@ export class LedgerChain {
     return this.coverage ? coverageSeverity(this.coverage.nominal, this.coverage.ci) : 'unknown';
   }
 
+  /** Friss (az utolsó visszamérések közti) CUSUM-riasztás — csak ez számít a mostani bizalomnál. */
   get hasCusumAlarm() {
-    return this.drift?.alarmAt !== null && this.drift?.alarmAt !== undefined;
+    return Boolean(this.drift?.alarmRecent);
+  }
+
+  /** Volt-e valaha riasztás (tájékoztató adat). */
+  get hadCusumAlarm() {
+    return (this.drift?.alarmCount ?? 0) > 0;
   }
 }
