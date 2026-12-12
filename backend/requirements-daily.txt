@@ -1,0 +1,6 @@
+# A napi előrejelző feladat (app.infrastructure.workers.daily_job) teljes függőségkészlete.
+# A webes API-nak elég a requirements-web.txt; a napi feladat viszont a kutatási magot is
+# használja (adatletöltés, HMM, LightGBM, .env betöltése), ezért mindkettő kell.
+# Telepítés:  python -m pip install -r backend/requirements-daily.txt
+-r ../requirements.txt
+-r requirements-web.txt
