@@ -23,11 +23,26 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.application.services.daily_workflow import DailyWorkflow
+from app.application.services.daily_workflow import DailyWorkflow, Enrichers
 from app.domain.exceptions import DomainError
-from app.infrastructure.config.settings import get_settings
+from app.infrastructure.config.settings import REPO_ROOT, get_settings
 from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLedger
+from app.infrastructure.quantimate.earnings_adapter import EarningsCalendar
 from app.infrastructure.quantimate.market_data_adapter import QuantimateDailyBars
+from app.infrastructure.quantimate.regime_adapter import HmmRegimeEstimator
+from app.infrastructure.quantimate.volatility_model_adapter import LightGbmVolatilityModel
+
+
+def load_environment(env_file: Path) -> None:
+    """A `.env` értékei környezeti változóként (a mag SEC-hívása onnan olvassa a kontaktot).
+
+    A már beállított környezeti változókat nem írja felül.
+    """
+    if not env_file.exists():
+        return
+    from dotenv import load_dotenv
+
+    load_dotenv(env_file, override=False)
 
 LOCK_STALE_SECONDS = 2 * 60 * 60
 HEARTBEAT_FILE = "daily_last_run.json"
@@ -77,10 +92,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ticker", action="append", help="ticker (többször is megadható); alapból a beállításokból")
     parser.add_argument("--backfill-days", type=int, default=0, help="üres naplónál ennyi napot tölt fel visszamenőleg")
     parser.add_argument("--dry-run", action="store_true", help="ideiglenes másolaton fut, a valódi naplót nem módosítja")
+    parser.add_argument("--no-enrich", action="store_true", help="csak a 0. szint (rezsim, gyorsjelentés, LightGBM nélkül)")
     args = parser.parse_args(argv)
 
     configure_logging(settings.storage_dir / "job_logs")
+    load_environment(REPO_ROOT / ".env")
     provider = QuantimateDailyBars(settings.data_dir)
+    enrichers = None
+    if not args.no_enrich:
+        enrichers = Enrichers(
+            regime=HmmRegimeEstimator(),
+            earnings=EarningsCalendar(settings.data_dir),
+            volatility=LightGbmVolatilityModel(settings.storage_dir / "models"),
+        )
     tickers = args.ticker or settings.tickers
     exit_code = 0
 
@@ -96,7 +120,8 @@ def main(argv: list[str] | None = None) -> int:
                 if ledger_file.exists():
                     shutil.copy2(ledger_file, target)
             try:
-                report = DailyWorkflow(provider, JsonlForecastLedger(target)).run(ticker.upper(), backfill_days=args.backfill_days)
+                workflow = DailyWorkflow(provider, JsonlForecastLedger(target), enrichers=enrichers)
+                report = workflow.run(ticker.upper(), backfill_days=args.backfill_days)
                 logger.info("%s%s", "[DRY-RUN] " if args.dry_run else "", report.summary())
                 results[ticker.upper()] = report.summary()
             except (DomainError, ConnectionError, ValueError) as error:
