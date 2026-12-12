@@ -9,6 +9,7 @@ import ForecastPage from '../features/forecast/pages/ForecastPage.jsx';
 import JournalPage from '../features/journal/pages/JournalPage.jsx';
 import LedgerPage from '../features/ledger/pages/LedgerPage.jsx';
 import MoodDirector from '../features/mood/components/MoodDirector.jsx';
+import CommandPalette from '../features/palette/components/CommandPalette.jsx';
 import RiskToolsPage from '../features/tools/pages/RiskToolsPage.jsx';
 import AppLayout from '../shared/layouts/AppLayout.jsx';
 import RootLayout from '../shared/layouts/RootLayout.jsx';
@@ -29,6 +30,7 @@ export const router = createBrowserRouter(
                 <>
                   <AlertMonitor />
                   <MoodDirector />
+                  <CommandPalette />
                 </>
               }
             />
