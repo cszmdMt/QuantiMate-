@@ -11,14 +11,17 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
+import secrets
 import socket
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -33,9 +36,13 @@ def _clean_env(home: Path) -> dict[str, str]:
     return env
 
 
-def _get(url: str) -> tuple[int, str]:
-    with urllib.request.urlopen(url, timeout=10) as response:
-        return response.status, response.read().decode("utf-8", errors="replace")
+def _get(url: str, headers: dict[str, str] | None = None) -> tuple[int, str]:
+    req = urllib.request.Request(url, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            return response.status, response.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as err:
+        return err.code, err.read().decode("utf-8", errors="replace")
 
 
 def _digest(folder: Path) -> str:
@@ -46,22 +53,64 @@ def _digest(folder: Path) -> str:
     return hasher.hexdigest()
 
 
+def _check_hardened_bundle(program: Path) -> list[str]:
+    """Negatív biztonsági ellenőrzés: 0 saját .py/.c/.pyx/.map és 0 nyers frontend .js."""
+    internal = program / "_internal"
+    problems: list[str] = []
+    if not (internal / "frontend.pak").is_file():
+        problems.append("hiányzik a titkosított _internal/frontend.pak")
+    if not (internal / "quantimate" / "core_meta.json").is_file():
+        problems.append("hiányzik a _internal/quantimate/core_meta.json")
+    if not any((internal / "quantimate").rglob("*.pyd")):
+        problems.append("nem találhatók lefordított .pyd modulok a _internal/quantimate alatt")
+
+    leaks: list[str] = []
+    for path in sorted(internal.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(internal).as_posix()
+        if path.suffix in {".c", ".pyx", ".map"}:
+            leaks.append(rel)
+        elif path.suffix == ".js" and "frontend" in rel.lower():
+            leaks.append(rel)
+        elif path.suffix == ".py" and path.stat().st_size > 0 and (rel.startswith("app/") or rel.startswith("quantimate/")):
+            leaks.append(rel)
+    if leaks:
+        problems.append("forrásszivárgás a csomagban: " + ", ".join(leaks[:10]))
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    program = Path(args[0]) if args else ROOT / "packaging" / "dist" / "QuantiMate"
+    parser = argparse.ArgumentParser(description="QuantiMate csomagolt program füstpróbája")
+    parser.add_argument("program", nargs="?", default=str(ROOT / "packaging" / "dist" / "QuantiMate"))
+    parser.add_argument("--hardened", action="store_true", help="negatív biztonsági füstpróba keményített buildhez")
+    parsed = parser.parse_args(argv)
+
+    program = Path(parsed.program)
     exe = program / "QuantiMate.exe"
+    hardened = parsed.hardened or (program / "_internal" / "frontend.pak").is_file()
     failures: list[str] = []
 
-    bundled_core = program / "_internal" / "quantimate"
-    if _digest(bundled_core) != _digest(ROOT / "quantimate"):
-        failures.append("a csomagba került quantimate/ eltér a repóbelitől")
+    if hardened:
+        leak_errors = _check_hardened_bundle(program)
+        if leak_errors:
+            failures.extend(leak_errors)
+        else:
+            print("OK  negatív biztonsági audit: 0 saját .py/.c/.pyx/.map és 0 nyers frontend .js")
     else:
-        print("OK  a mag bájtra azonos a repóbelivel")
+        bundled_core = program / "_internal" / "quantimate"
+        if _digest(bundled_core) != _digest(ROOT / "quantimate"):
+            failures.append("a csomagba került quantimate/ eltér a repóbelitől")
+        else:
+            print("OK  a mag bájtra azonos a repóbelivel")
 
     with tempfile.TemporaryDirectory(prefix="qm_smoke_") as temp:
         home = Path(temp)
         (home / "setup_done.json").write_text("{}", encoding="utf-8")  # a varázsló kihagyása
         env = _clean_env(home)
+        token = secrets.token_urlsafe(24)
+        if hardened:
+            env["QM_SESSION_TOKEN"] = token
         with socket.socket() as probe:
             busy = probe.connect_ex(("127.0.0.1", 8765)) == 0
         if busy:
@@ -85,9 +134,27 @@ def main(argv: list[str] | None = None) -> int:
                 print(("OK  " if ok else "HIBA") + " a felület kiszolgálása (/briefing)")
                 if not ok:
                     failures.append("a felület nem érkezett meg")
-                status, body = _get(f"{base}/api/v1/tickers")
-                tickers = [item["ticker"] for item in json.loads(body)]
-                print(f"OK  /api/v1/tickers: {tickers}")
+
+                if hardened:
+                    for blocked in ("/docs", "/redoc", "/openapi.json"):
+                        b_status, _ = _get(f"{base}{blocked}")
+                        if b_status != 404:
+                            failures.append(f"{blocked} nem 404-et adott ({b_status})")
+                    unauth_status, _ = _get(f"{base}/api/v1/tickers")
+                    if unauth_status != 401:
+                        failures.append(f"token nélküli /api/v1/tickers nem 401-et adott ({unauth_status})")
+                    else:
+                        print("OK  /docs=404, /openapi.json=404 és token nélküli API=401")
+                    auth_headers = {"X-QM-Token": token}
+                else:
+                    auth_headers = {}
+
+                status, body = _get(f"{base}/api/v1/tickers", headers=auth_headers)
+                if status != 200:
+                    failures.append(f"/api/v1/tickers sikertelen ({status})")
+                else:
+                    tickers = [item["ticker"] for item in json.loads(body)]
+                    print(f"OK  /api/v1/tickers: {tickers}")
                 status, body = _get(f"{base}/api/v1/health")
                 states = {c["name"]: c["state"] for c in json.loads(body)["components"]}
                 print(f"OK  health: {states}")
