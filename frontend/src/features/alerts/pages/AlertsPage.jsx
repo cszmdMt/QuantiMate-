@@ -6,6 +6,7 @@ import { ALERT_KINDS } from '../../../domain/models/AlertRule.js';
 import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import { useAsync } from '../../../shared/hooks/useAsync.js';
+import { playSound } from '../../../shared/sound/soundEngine.js';
 import { useBrowserNotifications } from '../hooks/useBrowserNotifications.js';
 import '../../tools/pages/RiskToolsPage.css';
 import '../../journal/pages/JournalPage.css';
@@ -41,8 +42,10 @@ export default function AlertsPage() {
     try {
       await action();
       setVersion((v) => v + 1);
+      playSound('success');
     } catch (caught) {
       setError(caught);
+      playSound('error');
     } finally {
       setBusy(false);
     }

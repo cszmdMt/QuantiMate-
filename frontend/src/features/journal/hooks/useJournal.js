@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useServices } from '../../../app/providers/ServiceProvider.jsx';
 import { useAsync } from '../../../shared/hooks/useAsync.js';
+import { playSound } from '../../../shared/sound/soundEngine.js';
 
 /** A napló adatai és műveletei; minden változás után újratölti a listát és az összesítést. */
 export function useJournal() {
@@ -17,9 +18,11 @@ export function useJournal() {
     try {
       await action();
       setVersion((value) => value + 1);
+      playSound('success');
       return true;
     } catch (caught) {
       setError(caught);
+      playSound('error');
       return false;
     } finally {
       setBusy(false);

@@ -30,7 +30,10 @@ function SceneDirector() {
       scene.setClusterActivity(cluster.id, mode === 'landing' ? 1 : AMBIENT_DORMANT_LEVEL);
     }
     // Vissza a kezdőoldalra: a kamera kihátrál, és újra az egész „agy” látszik.
-    if (mode === 'landing' && scene.focusedIndex !== null) scene.pullOut();
+    if (mode === 'landing' && scene.focusedIndex !== null) {
+      scene.pullOut();
+      playSound('navigate');
+    }
   }, [scene, mode]);
 
   // Oldalváltáskor a kamera warp-ugrással berepül az oldal fürtjébe.

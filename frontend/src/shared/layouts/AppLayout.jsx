@@ -6,6 +6,7 @@ import Disclaimer from '../components/Disclaimer.jsx';
 import SoundToggle from '../components/SoundToggle.jsx';
 import VisualSettingsMenu from '../components/VisualSettingsMenu.jsx';
 import { usePointerEffects } from '../hooks/usePointerEffects.js';
+import { playSound } from '../sound/soundEngine.js';
 import { useSystemHealth } from '../hooks/useSystemHealth.js';
 import '../components/PageHeader.css';
 import { VIEW_TRANSITION, transitionStyle } from '../transitions/viewTransitionNames.js';
@@ -73,7 +74,13 @@ export default function AppLayout({ overlay = null }) {
         {tickers.length > 1 && (
           <label className="qm-app__ticker" title="Melyik részvényt mutassa az alkalmazás">
             <span className="qm-visually-hidden">Részvény</span>
-            <select value={ticker} onChange={(event) => select(event.target.value)}>
+            <select
+              value={ticker}
+              onChange={(event) => {
+                select(event.target.value);
+                playSound('tick');
+              }}
+            >
               {tickers.map((item) => (
                 <option key={item.ticker} value={item.ticker}>
                   {item.ticker}
@@ -86,7 +93,10 @@ export default function AppLayout({ overlay = null }) {
         <button
           type="button"
           className="qm-app__mode"
-          onClick={toggle}
+          onClick={() => {
+            toggle();
+            playSound('tick');
+          }}
           aria-pressed={isExpert}
           title={isExpert ? 'Haladó nézet: minden részlet látszik' : 'Kezdő nézet: magyarázatokkal, kevesebb részlettel'}
         >
