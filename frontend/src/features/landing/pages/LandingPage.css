@@ -45,10 +45,20 @@
 
 .qm-brand__name {
   margin: 0;
-  font-size: 14px;
+  font-family: var(--qm-font-display);
+  font-size: 17px;
   font-weight: 700;
+  animation: qm-brand-inflate 1.6s var(--qm-ease-out) 0.2s both;
   color: #f1f5f9;
   text-shadow: 0 0 18px rgba(255, 158, 94, 0.35);
+}
+
+@keyframes qm-brand-inflate {
+  from {
+    font-weight: 100;
+    letter-spacing: 0.6em;
+    opacity: 0;
+  }
 }
 
 .qm-brand__tagline {
