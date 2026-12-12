@@ -412,3 +412,8 @@
 .qm-sizer__journal {
   margin-top: 14px;
 }
+
+.qm-field__suggest {
+  align-self: flex-start;
+  padding: 0;
+}

@@ -16,9 +16,14 @@ export default function RiskInputsPanel({ inputs }) {
           <input
             inputMode="decimal"
             value={inputs.price}
-            placeholder={inputs.suggestedPrice ? String(inputs.suggestedPrice) : 'pl. 180.50'}
+            placeholder={inputs.suggestedPrice ? inputs.suggestedPrice.toFixed(2) : 'pl. 180.50'}
             onChange={(event) => inputs.setPrice(event.target.value)}
           />
+          {inputs.suggestedPrice && String(inputs.suggestedPrice.toFixed(2)) !== inputs.price && (
+            <button type="button" className="qm-link-button qm-field__suggest" onClick={() => inputs.setPrice(inputs.suggestedPrice.toFixed(2))}>
+              utolsó záró átvétele: {inputs.suggestedPrice.toFixed(2)} USD
+            </button>
+          )}
         </label>
         <div className="qm-field">
           <span>Tartási idő</span>
