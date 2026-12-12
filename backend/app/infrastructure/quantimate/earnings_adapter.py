@@ -13,6 +13,8 @@ A `quantimate` importja lusta (függvényen belül).
 
 from __future__ import annotations
 
+import os
+
 import statistics
 from datetime import date, timedelta
 from pathlib import Path
@@ -66,6 +68,10 @@ class EarningsCalendar(IEarningsCalendar):
         return future[0] if future else None
 
     def _from_sec(self, as_of: date) -> date | None:
+        # A SEC-lekérdezéshez kapcsolati e-mail kell; ha a felhasználó (a telepítő varázslójában)
+        # kihagyta, az nem hiba — egyszerűen nincs becsült dátum.
+        if not os.environ.get("SEC_CONTACT_EMAIL", "").strip():
+            return None
         from quantimate.data.earnings import fetch_edgar_earnings
 
         frame = fetch_edgar_earnings(cache_dir=self._data_dir / "edgar_cache")

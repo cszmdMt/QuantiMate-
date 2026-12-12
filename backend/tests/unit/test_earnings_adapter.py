@@ -26,3 +26,14 @@ def test_too_little_history_gives_no_estimate():
 
 def test_unsupported_ticker_returns_none(tmp_path):
     assert EarningsCalendar(tmp_path).next_event("AAPL", date(2026, 12, 12)) is None
+
+
+def test_missing_sec_email_means_no_estimate_not_an_error(monkeypatch, tmp_path):
+    from datetime import date
+
+    from app.infrastructure.quantimate.earnings_adapter import EarningsCalendar
+
+    monkeypatch.delenv("SEC_CONTACT_EMAIL", raising=False)
+    calendar = EarningsCalendar(tmp_path)
+    monkeypatch.setattr(calendar, "_from_yahoo", lambda as_of: None)
+    assert calendar.next_event("NVDA", date(2026, 12, 11)) is None
