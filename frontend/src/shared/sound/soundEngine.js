@@ -15,12 +15,16 @@ if (typeof window !== 'undefined') {
 /** Hangjel lejátszása bárhonnan; kikapcsolt hangnál nem tesz semmit. */
 export const playSound = (name) => soundEngine.play(name);
 
+/** Rövid szöveg felolvasása; kikapcsolt hangnál vagy felolvasásnál nem tesz semmit. */
+export const announce = (text) => soundEngine.announce(text);
+
 const subscribe = (listener) => soundEngine.subscribe(listener);
 const getSnapshot = () => soundEngine.snapshot;
 
 /**
  * A hangbeállítások állapota és műveletei React-komponenseknek.
  * @returns {{ enabled: boolean, volume: number, categories: Record<string, boolean>, supported: boolean,
+ *   available: (id: string) => boolean,
  *   setEnabled: (on: boolean) => void, setVolume: (value: number) => void, setCategory: (id: string, on: boolean) => void }}
  */
 export function useSound() {
@@ -28,6 +32,7 @@ export function useSound() {
   return {
     ...snapshot,
     supported: SoundEngine.supported,
+    available: (id) => soundEngine.isCategoryAvailable(id),
     setEnabled: (on) => soundEngine.setEnabled(on),
     setVolume: (value) => soundEngine.setVolume(value),
     setCategory: (id, on) => soundEngine.setCategoryEnabled(id, on),

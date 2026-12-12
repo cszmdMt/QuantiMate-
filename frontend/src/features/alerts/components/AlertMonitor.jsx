@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useScene } from '../../../app/providers/SceneProvider.jsx';
 import { useServices } from '../../../app/providers/ServiceProvider.jsx';
 import { ROUTES } from '../../../app/routes.js';
+import { alertAnnouncement } from '../../../domain/policies/AlertAnnouncement.js';
 import { useAsync } from '../../../shared/hooks/useAsync.js';
 import { clusterForPath } from '../../../shared/scene/routeClusters.js';
-import { playSound } from '../../../shared/sound/soundEngine.js';
+import { announce, playSound } from '../../../shared/sound/soundEngine.js';
 import { useBrowserNotifications } from '../hooks/useBrowserNotifications.js';
 import './AlertMonitor.css';
 
@@ -12,6 +13,8 @@ const REFRESH_MS = 5 * 60 * 1000;
 /** A riasztások fürtje a háttérben (ugyanaz, ahová a Riasztások oldal repül). */
 const ALERT_CLUSTER = clusterForPath(ROUTES.alerts);
 const SEEN_KEY = 'qm.alerts.seen';
+/** A felolvasás a jelzőhang után indul, hogy ne szóljanak egymásra. */
+const ANNOUNCE_DELAY_MS = 900;
 
 function readSeen() {
   try {
@@ -62,6 +65,9 @@ export default function AlertMonitor() {
     // Valós, friss riasztásra a háttérben lökéshullám indul a riasztások fürtjéből.
     if (ALERT_CLUSTER) scene?.shockwave(ALERT_CLUSTER);
     playSound('alert');
+    // Bekapcsolt felolvasásnál magyarul el is mondja, mi történt (a „látott” jelölés miatt egyszer).
+    const text = alertAnnouncement(fresh);
+    window.setTimeout(() => announce(text), ANNOUNCE_DELAY_MS);
     setToasts((current) => [...current, ...fresh.map((r) => ({ id: `${r.rule.id}-${Date.now()}`, title: r.rule.definition.label, text: r.message }))]);
   }, [triggered, notify, scene]);
 

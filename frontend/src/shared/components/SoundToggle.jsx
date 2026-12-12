@@ -5,7 +5,7 @@ import { SOUND_CATEGORIES, playSound, useSound } from '../sound/soundEngine.js';
  * és bekapcsolt hangnál közös hangerő meg csoportonkénti kapcsolók.
  */
 export default function SoundToggle() {
-  const { enabled, volume, categories, supported, setEnabled, setVolume, setCategory } = useSound();
+  const { enabled, volume, categories, supported, available, setEnabled, setVolume, setCategory } = useSound();
   if (!supported) return null;
   const percent = Math.round(volume * 100);
   return (
@@ -33,7 +33,9 @@ export default function SoundToggle() {
               onKeyUp={() => playSound('tick')}
             />
           </label>
-          {Object.entries(SOUND_CATEGORIES).map(([id, spec]) => (
+          {Object.entries(SOUND_CATEGORIES)
+            .filter(([id]) => available(id))
+            .map(([id, spec]) => (
             <label key={id} className="qm-visual__option" data-active={categories[id]}>
               <input type="checkbox" checked={categories[id]} onChange={(event) => setCategory(id, event.target.checked)} />
               <span className="qm-visual__label">{spec.label}</span>
