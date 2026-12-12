@@ -3,10 +3,11 @@ from datetime import date, timedelta
 
 from app.domain.ports.providers import ComponentState
 from app.infrastructure.health_probes import ForecastLedgerProbe
+from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLedger
 
 
 def _ledger(path, origin):
-    path.write_text(json.dumps({"type": "prediction", "origin_date": origin.isoformat()}) + "\n", encoding="utf-8")
+    JsonlForecastLedger(path).append({"type": "prediction", "ticker": path.stem, "origin_date": origin.isoformat()})
 
 
 def test_all_fresh_is_live_and_lists_every_ticker(tmp_path):
@@ -23,3 +24,13 @@ def test_one_stale_or_missing_ticker_is_not_hidden(tmp_path):
     assert ForecastLedgerProbe(tmp_path, ["NVDA", "AMD"]).check().state is ComponentState.ON_CALL
     missing = ForecastLedgerProbe(tmp_path, ["NVDA", "AMD", "MSFT"]).check()
     assert missing.state is ComponentState.OFFLINE and "MSFT: not started" in missing.detail
+
+
+def test_tampered_ledger_is_offline_even_if_fresh(tmp_path):
+    path = tmp_path / "NVDA.jsonl"
+    _ledger(path, date.today())
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["origin_date"] = (date.today() - timedelta(days=1)).isoformat()  # utólagos átírás
+    path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    health = ForecastLedgerProbe(tmp_path, ["NVDA"]).check()
+    assert health.state is ComponentState.OFFLINE and "chain broken" in health.detail

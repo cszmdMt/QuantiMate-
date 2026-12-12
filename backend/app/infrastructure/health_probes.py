@@ -15,6 +15,7 @@ from pathlib import Path
 from app.domain.ports.providers import ComponentHealth, ComponentState, IHealthProbe
 from app.domain.ports.repositories import IExperimentRepository
 from app.domain.exceptions import DomainError
+from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLedger
 
 PLACEHOLDER_VALUES = {"", "ide_jon_a_kulcsod", "te@example.com"}
 
@@ -114,13 +115,15 @@ class ForecastLedgerProbe(IHealthProbe):
         path = self._dir / f"{ticker}.jsonl"
         if not path.exists():
             return ComponentState.OFFLINE, f"{ticker}: not started"
-        last_origin = None
-        with path.open("r", encoding="utf-8") as handle:
-            for line in handle:
-                if '"prediction"' in line:
-                    last_origin = json.loads(line).get("origin_date", last_origin)
-        if last_origin is None:
+        ledger = JsonlForecastLedger(path)
+        chain = ledger.verify()
+        if not chain["valid"]:
+            # sérült lánc: a napló hitelessége nem garantált — ez sosem lehet „élő”
+            return ComponentState.OFFLINE, f"{ticker}: chain broken at #{chain['broken_at']}"
+        origins = [r["origin_date"] for r in ledger.read() if r.get("type") == "prediction" and r.get("origin_date")]
+        if not origins:
             return ComponentState.OFFLINE, f"{ticker}: empty"
+        last_origin = max(origins)
         age = (date.today() - date.fromisoformat(last_origin)).days
         state = ComponentState.LIVE if age <= self._max_age else ComponentState.ON_CALL
         return state, f"{ticker} {last_origin}"
