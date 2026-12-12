@@ -12,6 +12,7 @@ visszaméri. Egyszerre csak egy példány futhat (zárolófájl).
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import shutil
@@ -29,6 +30,16 @@ from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLe
 from app.infrastructure.quantimate.market_data_adapter import QuantimateDailyBars
 
 LOCK_STALE_SECONDS = 2 * 60 * 60
+HEARTBEAT_FILE = "daily_last_run.json"
+
+
+def write_heartbeat(path: Path, ok: bool, results: dict[str, str]) -> None:
+    """Életjel: mikor futott utoljára a napi feladat és sikeres volt-e (a health végpont olvassa)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "ok": ok, "results": results}
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp.replace(path)
 
 logger = logging.getLogger("quantimate.daily")
 
@@ -73,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     tickers = args.ticker or settings.tickers
     exit_code = 0
 
+    results: dict[str, str] = {}
     with single_instance(settings.storage_dir / "job_logs" / "daily.lock"):
         for ticker in tickers:
             ledger_file = settings.ledger_path / f"{ticker.upper()}.jsonl"
@@ -86,12 +98,16 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 report = DailyWorkflow(provider, JsonlForecastLedger(target)).run(ticker.upper(), backfill_days=args.backfill_days)
                 logger.info("%s%s", "[DRY-RUN] " if args.dry_run else "", report.summary())
+                results[ticker.upper()] = report.summary()
             except (DomainError, ConnectionError, ValueError) as error:
                 logger.error("%s: a napi futás nem sikerült: %s", ticker, error)
+                results[ticker.upper()] = f"HIBA: {error}"
                 exit_code = 1
             finally:
                 if scratch:
                     shutil.rmtree(scratch, ignore_errors=True)
+    if not args.dry_run:
+        write_heartbeat(settings.storage_dir / "job_logs" / HEARTBEAT_FILE, ok=exit_code == 0, results=results)
     logger.info("Kész (%s).", datetime.now(timezone.utc).isoformat(timespec="seconds"))
     return exit_code
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from app.domain.ports.providers import ComponentHealth, ComponentState, IHealthProbe
@@ -116,3 +116,25 @@ class ForecastLedgerProbe(IHealthProbe):
         age = (date.today() - date.fromisoformat(last_origin)).days
         state = ComponentState.LIVE if age <= self._max_age else ComponentState.ON_CALL
         return ComponentHealth("daily_forecast", "daily forecast", state, f"last: {last_origin}")
+
+
+class SchedulerHeartbeatProbe(IHealthProbe):
+    """Lefutott-e az ütemezett napi feladat: a feladat által írt életjel-fájlból."""
+
+    def __init__(self, heartbeat_file: Path, max_age_hours: int = 30) -> None:
+        self._file = heartbeat_file
+        self._max_age = timedelta(hours=max_age_hours)
+
+    def check(self) -> ComponentHealth:
+        if not self._file.exists():
+            return ComponentHealth("scheduler", "daily scheduler", ComponentState.OFFLINE, "no run yet")
+        try:
+            beat = json.loads(self._file.read_text(encoding="utf-8"))
+            finished = datetime.fromisoformat(beat["finished_at"])
+        except (OSError, ValueError, KeyError):
+            return ComponentHealth("scheduler", "daily scheduler", ComponentState.OFFLINE, "unreadable heartbeat")
+        if not beat.get("ok", False):
+            return ComponentHealth("scheduler", "daily scheduler", ComponentState.OFFLINE, f"last run failed: {finished:%Y-%m-%d %H:%M}")
+        fresh = datetime.now(timezone.utc) - finished <= self._max_age
+        state = ComponentState.LIVE if fresh else ComponentState.ON_CALL
+        return ComponentHealth("scheduler", "daily scheduler", state, f"last run: {finished:%Y-%m-%d %H:%M} UTC")

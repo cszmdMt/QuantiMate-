@@ -21,6 +21,7 @@ from app.infrastructure.health_probes import (
     MarketDataCacheProbe,
     PublishedResultsProbe,
     QuantimateCoreProbe,
+    SchedulerHeartbeatProbe,
     StorageProbe,
 )
 from app.infrastructure.persistence.database import SqliteDatabase
@@ -58,6 +59,7 @@ def build_container(settings: Settings) -> Container:
         ConfiguredServiceProbe("sec", "sec edgar", settings.sec_contact_email),
         StorageProbe(settings.storage_dir),
         ForecastLedgerProbe(settings.ledger_path / f"{settings.tickers[0].upper()}.jsonl"),
+        SchedulerHeartbeatProbe(settings.storage_dir / "job_logs" / "daily_last_run.json"),
     ]
     database = SqliteDatabase(settings.database_path)
     return Container(
