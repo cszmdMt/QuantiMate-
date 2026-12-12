@@ -20,7 +20,7 @@ import sys
 from dataclasses import dataclass
 
 ATTRIBUTION = re.compile(r"co-authored-by|\bclaude\b|anthropic", re.IGNORECASE)
-LOCAL_PATH = re.compile(r"[A-Za-z]:[\/]+Users[\/]+\w", re.IGNORECASE)
+LOCAL_PATH = re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+\w", re.IGNORECASE)
 EMAIL = re.compile(r"(?<![\w.+-])\w[\w.+-]*@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b")
 SAFE_EMAIL_DOMAINS = ("example.org", "example.com", "example.net")
 FORBIDDEN_FILES = re.compile(r"(^|/)\.env(\.(?!example$)[^/]*)?$|\.sqlite3?$|(^|/)storage/(ledger|db|models|job_logs)/(?!\.gitkeep$)")
