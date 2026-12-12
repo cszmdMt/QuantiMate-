@@ -1,6 +1,7 @@
 import { narrateDrivers, narrateSelection } from '../../../domain/policies/ExplanationNarrative.js';
 import { PUBLISHED_STUDY } from '../../../domain/models/PublishedStudy.js';
 import { useWhy } from '../hooks/useWhy.js';
+import ForceField3D from './ForceField3D.jsx';
 import './WhyPanel.css';
 
 const VERSION = PUBLISHED_STUDY.version;
@@ -58,6 +59,7 @@ export default function WhyPanel({ ticker = PUBLISHED_STUDY.ticker }) {
       ) : (
         <p className="qm-why__note">Betöltés…</p>
       )}
+      <ForceField3D explanation={live.data ?? null} />
     </section>
   );
 }
