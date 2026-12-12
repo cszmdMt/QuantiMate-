@@ -1,5 +1,5 @@
 import { BaseApiService } from './BaseApiService.js';
-import { fromAlertDraft, toAlertRule } from './mappers/alertMapper.js';
+import { fromAlertDraft, toAlertEvaluation, toAlertEvents, toAlertRule } from './mappers/alertMapper.js';
 
 export class AlertService extends BaseApiService {
   listRules(options) {
@@ -12,6 +12,16 @@ export class AlertService extends BaseApiService {
 
   async setEnabled(ruleId, enabled) {
     return toAlertRule(await this.http.patch(`/alerts/rules/${ruleId}`, { enabled }));
+  }
+
+  /** A szabályok élő kiértékelése a napi naplóból (szerveroldalon). */
+  evaluate(options) {
+    return this.fetchMapped('/alerts/evaluation', toAlertEvaluation, options);
+  }
+
+  /** A napi futás által rögzített riasztások, legújabb elöl. */
+  events(limit = 20, options) {
+    return this.fetchMapped(`/alerts/events?limit=${limit}`, toAlertEvents, options);
   }
 
   remove(ruleId) {

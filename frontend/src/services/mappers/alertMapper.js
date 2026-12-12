@@ -29,3 +29,29 @@ export function fromAlertDraft({ kind, ticker, threshold, channel }) {
     channel,
   };
 }
+
+/** `/alerts/evaluation` → [{rule, status, message, asOf}] — a szerver az egyetlen igazságforrás. */
+export function toAlertEvaluation(json) {
+  if (!Array.isArray(json)) throw new ValidationError('Hibás kiértékelés-válasz.');
+  return json.map((item) =>
+    Object.freeze({ rule: toAlertRule(item.rule), status: item.status, message: item.message, asOf: item.as_of ?? null }),
+  );
+}
+
+/** `/alerts/events` → a napi futás által rögzített riasztások. */
+export function toAlertEvents(json) {
+  if (!Array.isArray(json)) throw new ValidationError('Hibás eseménynapló-válasz.');
+  return json.map((e) =>
+    Object.freeze({
+      id: e.id,
+      ruleId: e.rule_id,
+      ticker: e.ticker,
+      kind: e.kind,
+      label: ALERT_KINDS[e.kind]?.label ?? e.kind,
+      message: e.message,
+      asOf: e.as_of,
+      createdAt: e.created_at,
+      channel: e.channel ?? null,
+    }),
+  );
+}
