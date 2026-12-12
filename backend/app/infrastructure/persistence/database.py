@@ -35,6 +35,17 @@ CREATE TABLE IF NOT EXISTS alert_rules (
     enabled    INTEGER NOT NULL DEFAULT 1,
     created_at TEXT    NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS alert_events (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    rule_id    INTEGER NOT NULL,
+    ticker     TEXT    NOT NULL,
+    kind       TEXT    NOT NULL,
+    message    TEXT    NOT NULL,
+    as_of      TEXT    NOT NULL,
+    created_at TEXT    NOT NULL,
+    UNIQUE (rule_id, as_of)
+);
 """
 
 
