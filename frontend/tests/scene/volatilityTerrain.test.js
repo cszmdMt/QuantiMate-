@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_HEIGHT, dailyEquivalent, regimeSpans, volatilityTerrain } from '../../src/shared/scene/visuals/volatilityTerrain.js';
+import { TERRAIN_FLOOR, TERRAIN_HEIGHT, dailyEquivalent, regimeSpans, volatilityTerrain } from '../../src/shared/scene/visuals/volatilityTerrain.js';
 
 const surface = {
   horizons: [1, 4],
@@ -23,11 +23,18 @@ describe('volatilitás-terep', () => {
     expect(terrain.rows[0].z + terrain.rows[3].z).toBeCloseTo(0);
   });
 
-  it('a legmagasabb pont a legnagyobb napi egyenértékű sigma', () => {
+  it('a szint a legkisebb és a legnagyobb napi egyenértékű sigma közé normált', () => {
     const terrain = volatilityTerrain(surface, { subdivisions: 0 });
     expect(terrain.peak).toBeCloseTo(0.04);
+    expect(terrain.trough).toBeCloseTo(0.01);
     expect(terrain.heights[1]).toBeCloseTo(TERRAIN_HEIGHT);
-    expect(terrain.levels[0]).toBeCloseTo(0.5);
+    expect(terrain.heights[2]).toBeCloseTo(TERRAIN_FLOOR * TERRAIN_HEIGHT);
+    expect(terrain.levels[0]).toBeCloseTo(1 / 3);
+  });
+
+  it('egyforma értékeknél középmagasságú, sík felület', () => {
+    const flat = volatilityTerrain({ horizons: [1], days: [{ sigma: [0.02] }, { sigma: [0.02] }] }, { subdivisions: 0 });
+    expect([...flat.levels]).toEqual([0.5, 0.5]);
   });
 
   it('a hiányzó érték lyuk marad, a köztes sorokban is', () => {

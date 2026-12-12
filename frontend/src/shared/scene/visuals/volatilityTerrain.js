@@ -3,7 +3,8 @@
  *
  *  - x: napok (időrendben), z: horizontok (1 → 5 → 21 nap)
  *  - magasság: a horizontra normált, napi egyenértékű sigma (σ_h / √h), így a
- *    horizontok összemérhetők; a felület a legnagyobb értékre normált (0…1)
+ *    horizontok összemérhetők; a szint (0…1) a legkisebb és a legnagyobb érték
+ *    közé normált (a különbség látszódjon), a magasság ebből alapmagassággal
  *  - a rögzített horizontok között `subdivisions` köztes sor simítja a felületet
  *    (`known: false`); a hiányzó napi érték nem kerül kitalálásra — az a cella
  *    lyuk marad (`NaN`), és a felület ott nem rajzolódik ki
@@ -12,6 +13,8 @@
 export const TERRAIN_DAY_STEP = 1.5;
 export const TERRAIN_ROW_STEP = 4.2;
 export const TERRAIN_HEIGHT = 14;
+/** A legalacsonyabb pont magassága a teljes magasság arányában (ne essen a síkba). */
+export const TERRAIN_FLOOR = 0.12;
 
 /** Napi egyenértékű sigma; ismeretlen bemenetre NaN. */
 export function dailyEquivalent(sigma, horizon) {
@@ -24,7 +27,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
  * @param {{ horizons: number[], days: { sigma: (number|null)[], regime: object|null, originDate: string }[] }} surface
  * @param {{ subdivisions?: number }} [options]
  * @returns {{ columns: number, rows: { horizon: number|null, known: boolean, z: number }[],
- *   heights: Float32Array, levels: Float32Array, peak: number, xs: number[] }}
+ *   heights: Float32Array, levels: Float32Array, peak: number, trough: number, xs: number[] }}
  *   `heights` soronként (row * columns + col), világegységben; `levels` ugyanez 0…1-re normálva
  */
 export function volatilityTerrain(surface, { subdivisions = 3 } = {}) {
@@ -33,7 +36,13 @@ export function volatilityTerrain(surface, { subdivisions = 3 } = {}) {
     surface.days.map((day) => dailyEquivalent(day.sigma[h], horizon)),
   );
   let peak = 0;
-  for (const row of knownRows) for (const value of row) if (value > peak) peak = value;
+  let trough = Number.POSITIVE_INFINITY;
+  for (const row of knownRows)
+    for (const value of row) {
+      if (value > peak) peak = value;
+      if (value < trough) trough = value;
+    }
+  const span = peak - trough;
 
   const rows = [];
   const values = [];
@@ -57,14 +66,14 @@ export function volatilityTerrain(surface, { subdivisions = 3 } = {}) {
   const heights = new Float32Array(rows.length * columns);
   values.forEach((row, r) =>
     row.forEach((value, c) => {
-      const level = peak > 0 ? value / peak : Number.NaN;
+      const level = !Number.isFinite(value) ? Number.NaN : span > 0 ? (value - trough) / span : 0.5;
       levels[r * columns + c] = level;
-      heights[r * columns + c] = level * TERRAIN_HEIGHT;
+      heights[r * columns + c] = (TERRAIN_FLOOR + (1 - TERRAIN_FLOOR) * level) * TERRAIN_HEIGHT;
     }),
   );
   const xOffset = ((columns - 1) * TERRAIN_DAY_STEP) / 2;
   const xs = surface.days.map((_, c) => c * TERRAIN_DAY_STEP - xOffset);
-  return { columns, rows, heights, levels, peak, xs };
+  return { columns, rows, heights, levels, peak, trough: Number.isFinite(trough) ? trough : 0, xs };
 }
 
 /**
