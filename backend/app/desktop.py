@@ -99,6 +99,13 @@ def ask_yes_no(question: str, default: bool = True, reader=input) -> bool:
 # -- környezet és futtatás ---------------------------------------------------------------
 
 
+def use_utf8_output() -> None:
+    """Ékezethelyes kimenet: a csomagolt program átirányításkor a rendszer ANSI-kódlapját használná."""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def prepare_environment() -> None:
     """A csomagolt program környezete: felület helye, csendes TensorFlow, felhasználói könyvtárak."""
     from app.infrastructure.config.paths import BUNDLE_ROOT, USER_HOME
@@ -180,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-browser", action="store_true", help="ne nyissa meg a böngészőt")
     args, rest = parser.parse_known_args(sys.argv[1:] if argv is None else argv)
 
+    use_utf8_output()
     prepare_environment()
     if args.daily_job:
         return run_daily_job(rest)
