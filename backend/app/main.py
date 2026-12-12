@@ -12,6 +12,7 @@ from app.infrastructure.config.settings import Settings, get_settings
 from app.presentation.api.middleware.error_handler import register_error_handlers
 from app.presentation.api.v1.routers import alerts, experiments, forecasts, health, journal
 from app.presentation.di.container import API_VERSION, build_container
+from app.presentation.web_frontend import mount_frontend
 
 API_PREFIX = "/api/v1"
 
@@ -38,6 +39,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(journal.router, prefix=API_PREFIX)
     app.include_router(alerts.router, prefix=API_PREFIX)
     app.include_router(forecasts.router, prefix=API_PREFIX)
+    if settings.frontend_dir:
+        mount_frontend(app, settings.frontend_dir)  # utoljára: az API-útvonalak elsőbbséget élveznek
     return app
 
 
