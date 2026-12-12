@@ -6,6 +6,7 @@ import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
 import TrustMeter from '../../trust/components/TrustMeter.jsx';
+import HashChain3D from '../components/HashChain3D.jsx';
 import LedgerStatusCards from '../components/LedgerStatusCards.jsx';
 import LedgerTable from '../components/LedgerTable.jsx';
 import { useLedger } from '../hooks/useLedger.js';
@@ -36,6 +37,7 @@ export default function LedgerPage() {
       {ledger.status === 'success' ? (
         <>
           <LedgerStatusCards ledger={data} />
+          <HashChain3D ledger={data} />
           {data.drift && data.drift.cusum.length > 1 && (
             <section className="qm-ledger__panel">
               <header>
@@ -71,6 +73,7 @@ export default function LedgerPage() {
           <SkeletonPreview rows={PREVIEW} />
         </EndpointState>
       )}
+      {ledger.status !== 'success' && ledger.status !== 'loading' && <HashChain3D ledger={null} />}
     </div>
   );
 }
