@@ -27,3 +27,25 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 12px 30px rgba(0, 0, 0, 0.22);
 }
+
+/*
+ * Holografikus scanline a grafikonokon: finom vízszintes rács és egy lassan
+ * végigfutó fénysáv (csak a boot után, hogy ne ütközzön a panel indulásával).
+ */
+:root:not([data-quality='eco']) .qm-app__content [data-boot='done']:is(.qm-forecast__chart, .qm-backtest__chart, .qm-ledger__panel, .qm-data-stage) {
+  background-image:
+    linear-gradient(180deg, transparent 0%, rgba(125, 211, 252, 0.05) 50%, transparent 100%),
+    repeating-linear-gradient(0deg, rgba(125, 211, 252, 0.028) 0 1px, transparent 1px 3px);
+  background-size: 100% 220px, 100% 3px;
+  background-repeat: no-repeat, repeat;
+  animation: qm-holo-sweep 7s linear infinite;
+}
+
+@keyframes qm-holo-sweep {
+  from {
+    background-position: 0 -220px, 0 0;
+  }
+  to {
+    background-position: 0 calc(100% + 220px), 0 0;
+  }
+}
