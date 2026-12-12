@@ -4,6 +4,14 @@ import { SOUND_CATEGORIES, SoundEngine } from '../../core/sound/SoundEngine.js';
 /** Az alkalmazás egyetlen hangmotorja (alapból kikapcsolva). */
 export const soundEngine = new SoundEngine();
 
+// A böngésző a hangot csak felhasználói interakció után engedi: az első
+// kattintás/billentyű folytatja a betöltéskor felfüggesztett hangkörnyezetet.
+if (typeof window !== 'undefined') {
+  const unlock = () => soundEngine.unlock();
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock);
+}
+
 /** Hangjel lejátszása bárhonnan; kikapcsolt hangnál nem tesz semmit. */
 export const playSound = (name) => soundEngine.play(name);
 
