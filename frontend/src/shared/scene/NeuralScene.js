@@ -9,6 +9,8 @@ import { CameraDirector } from './CameraDirector.js';
 import { CoreSingularity } from './CoreSingularity.js';
 import { createBackgroundTexture } from './glowTextures.js';
 import { NeuralClusters } from './NeuralClusters.js';
+import { WarpDirector } from './postfx/WarpDirector.js';
+import { WarpPass } from './postfx/WarpPass.js';
 import { computePointScale } from './pointMaterial.js';
 import { createRng } from './random.js';
 import { Starfield } from './Starfield.js';
@@ -74,6 +76,8 @@ export class NeuralScene {
     this.quality = { pixelRatioCap: 2, bloom: true, bloomStrength: BLOOM.strength, ambientFps: 0, throttleBackground: false };
     this.throttled = false;
     this.frameBudget = { pending: 0 };
+    this.warp = new WarpDirector();
+    this.baseGrain = 0;
 
     this.#createRenderer();
     this.#createScene();
@@ -139,6 +143,8 @@ export class NeuralScene {
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
     this.composer.addPass(this.bloom);
+    this.warpPass = new WarpPass();
+    this.composer.addPass(this.warpPass);
     this.composer.addPass(new OutputPass());
   }
 
@@ -265,6 +271,49 @@ export class NeuralScene {
   }
 
   /**
+   * Egy fürt fókuszpontjának képernyőhelye: képpontban (bal felső sarokból)
+   * és normalizálva a shaderek számára (0..1, bal alsó sarokból).
+   * @returns {{ x: number, y: number, u: number, v: number, visible: boolean } | null}
+   */
+  projectClusterById(id) {
+    const cluster = this.clusters.clusters[this.clusterIndex(id)];
+    if (!cluster || !this.viewport) return null;
+    const point = this.world.localToWorld(cluster.focusPoint.clone()).project(this.camera);
+    const u = THREE.MathUtils.clamp(point.x * 0.5 + 0.5, 0, 1);
+    const v = THREE.MathUtils.clamp(point.y * 0.5 + 0.5, 0, 1);
+    return {
+      x: u * this.viewport.width,
+      y: (1 - v) * this.viewport.height,
+      u,
+      v,
+      visible: point.z < 1,
+    };
+  }
+
+  /**
+   * Filmszerű utazás egy fürthöz oldalváltáskor: warp-ugrás a fürt jelenlegi
+   * képernyőhelye felé, közben a kamera berepül, és impulzuszápor fut a fürtbe.
+   * Ugyanahhoz a fürthöz nem indul újra (csak a keringés igazodik).
+   */
+  travelTo(id, { duration = 1.9 } = {}) {
+    const index = this.clusterIndex(id);
+    if (index < 0) return Promise.resolve();
+    const alreadyThere = index === this.focusedIndex && this.director.focused;
+    if (!alreadyThere && !this.reducedMotion) {
+      const target = this.projectClusterById(id);
+      this.flare = Math.max(this.flare, 0.6);
+      this.warp.jump({ peak: 1, duration: duration * 0.7, aberration: 1.2, center: target ? { x: target.u, y: target.v } : undefined });
+    }
+    return this.focusClusterById(id, { duration });
+  }
+
+  /** Kihátrálás a teljes áttekintésre egy enyhe, középre tartó ugrással. */
+  pullOut() {
+    if (!this.reducedMotion) this.warp.jump({ peak: 0.55, duration: 1.2, aberration: 0.7 });
+    return this.resetView();
+  }
+
+  /**
    * Boosting-erdő a megadott fürt előtt (vagy `null`-lal eltávolítja).
    * @param {{ clusterId: string, groves: { key, label, version, trees }[] } | null} spec
    */
@@ -371,6 +420,10 @@ export class NeuralScene {
     this.flare = 1.6;
     this.pulses.burst(all, 1);
     for (const index of all) this.clusters.pulse(index, 1.5);
+    if (!this.reducedMotion) {
+      const target = this.projectClusterById(targetId);
+      this.warp.jump({ peak: 1.35, duration: 1.6, aberration: 1.5, center: target ? { x: target.u, y: target.v } : undefined });
+    }
     return this.focusClusterById(targetId, { duration: this.reducedMotion ? 0.3 : 1.7 });
   }
 
@@ -423,6 +476,9 @@ export class NeuralScene {
       throttleBackground: profile.throttleBackground,
     };
     this.bloom.enabled = profile.bloom;
+    this.warp.setEnabled(profile.warp);
+    this.baseGrain = profile.grain ? 0.05 : 0;
+    this.warp.setGrain(this.baseGrain);
     this.frameStats.downgraded = 0;
     this.#applyPixelRatio(profile.pixelRatioCap);
     this.events.publish('quality', { tier: profile.tier });
@@ -530,6 +586,8 @@ export class NeuralScene {
     this.director.update(dt);
     if (this.mode === 'landing') this.#updateHoverFromPointer();
     this.bloom.strength = this.quality.bloomStrength + this.flare * 0.32;
+    const warp = this.warp.update(dt);
+    this.warpPass.setState({ ...warp, time: this.time, aspect: this.camera.aspect });
 
     this.composer.render(dt);
     this.#projectLabels();
