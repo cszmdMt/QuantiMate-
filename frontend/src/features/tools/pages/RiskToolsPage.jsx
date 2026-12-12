@@ -1,5 +1,5 @@
-import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import { useState } from 'react';
+import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import PositionSizer from '../components/PositionSizer.jsx';
 import RiskInputsPanel from '../components/RiskInputsPanel.jsx';
@@ -11,7 +11,10 @@ import './RiskToolsPage.css';
 export default function RiskToolsPage() {
   const { ticker } = useTicker();
   const inputs = useRiskInputs(ticker);
-  const [stopPrice, setStopPrice] = useState(null);
+  // a kiválasztott stop-szint is a tickerhez kötött — másik részvényre nem visszük át
+  const [stopEntry, setStopEntry] = useState({ ticker, value: null });
+  const stopPrice = stopEntry.ticker === ticker ? stopEntry.value : null;
+  const setStopPrice = (value) => setStopEntry({ ticker, value });
 
   return (
     <div className="qm-tools">
