@@ -40,8 +40,8 @@ export default function BriefingPage() {
           status={briefing.status}
           error={briefing.error}
           endpoint={`/api/v1${BriefingService.endpoint(TICKER)}`}
-          title="A napi összefoglaló még nem érhető el"
-          description="Ide kerül a nap főmondata (pl. várható tartomány 5 napra), a piaci rezsim és a közelgő gyorsjelentés. Ehhez napi adatgyűjtés és előrejelzés kell, ami a backendben még nem fut — addig a lenti eszközök és a bizalmi mérő a közzétett eredményekből működik."
+          title="Még nincs napi előrejelzés"
+          description="Ide kerül a nap főmondata (várható tartomány 1, 5 és 21 napra). A napi előrejelző feladat első futása után jelenik meg — addig a lenti eszközök és a bizalmi mérő a közzétett eredményekből működik."
           onRetry={briefing.retry}
         >
           <SkeletonPreview rows={PREVIEW} />

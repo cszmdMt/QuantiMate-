@@ -144,3 +144,18 @@
   font-size: 11px;
   color: #64748b;
 }
+
+.qm-ledger__mode {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.qm-ledger__mode[data-mode='live'] {
+  color: #4ade80;
+}
+
+.qm-ledger__mode[data-mode='catchup'] {
+  color: #fbbf24;
+}

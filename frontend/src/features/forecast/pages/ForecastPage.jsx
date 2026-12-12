@@ -28,7 +28,14 @@ export default function ForecastPage() {
         eyebrow="FORECAST · QUANTILE + CONFORMAL"
         title={`${TICKER} outlook`}
         description="Horizontonként (1, 5, 21 kereskedési nap) a medián előrejelzés és a kalibrált 50 / 90 %-os sávok."
-        actions={data && <span className="qm-forecast__meta">{data.modelVersion} · origin {data.originDate}</span>}
+        actions={
+          data && (
+            <span className="qm-forecast__meta">
+              {data.modelVersion} · origin {data.originDate}
+              {data.mode && ` · ${data.mode === 'live' ? 'élő' : data.mode === 'catchup' ? 'pótolt' : 'visszamenőleges'}`}
+            </span>
+          )
+        }
       />
       {forecast.status === 'success' ? (
         <>
@@ -51,8 +58,8 @@ export default function ForecastPage() {
           status={forecast.status}
           error={forecast.error}
           endpoint={`/api/v1${ForecastService.endpoint(TICKER)}`}
-          title="Az előrejelző végpont még nem érhető el"
-          description="Itt jelenik meg a legfrissebb napi előrejelzés: a medián és a konformálisan kalibrált sávok horizontonként. A backend forecast-adaptere még nem készült el, ezért most nincs megjeleníthető adat."
+          title="Még nincs napi előrejelzés"
+          description="Itt jelenik meg a legfrissebb napi előrejelzés: a medián és a konformálisan kalibrált sávok horizontonként. A napi előrejelző feladat első futása után töltődik fel."
           onRetry={forecast.retry}
         >
           <SkeletonPreview rows={PREVIEW} />

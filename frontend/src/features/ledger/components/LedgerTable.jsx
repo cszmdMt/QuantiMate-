@@ -8,10 +8,11 @@ export default function LedgerTable({ entries }) {
       <table className="qm-ledger__table">
         <thead>
           <tr>
+            <th scope="col">mód</th>
             <th scope="col">target date</th>
             <th scope="col">ticker</th>
             <th scope="col">median</th>
-            <th scope="col">85 % band</th>
+            <th scope="col">90 % band</th>
             <th scope="col">realized</th>
             <th scope="col">hash ← prev</th>
           </tr>
@@ -19,6 +20,9 @@ export default function LedgerTable({ entries }) {
         <tbody>
           {recent.map((entry) => (
             <tr key={entry.hash} data-inside={entry.insideBand === null ? 'pending' : String(entry.insideBand)}>
+              <td className="qm-ledger__mode" data-mode={entry.mode}>
+                {entry.modeLabel}
+              </td>
               <td>{entry.targetDate}</td>
               <td>{entry.ticker}</td>
               <td>{formatPrice(entry.median)}</td>

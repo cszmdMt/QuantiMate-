@@ -9,6 +9,7 @@ export default function BriefingHeadline({ briefing }) {
       <div className="qm-brief-hero__meta">
         <span>{briefing.asOf}</span>
         <span>utolsó záró: {briefing.lastClose?.toFixed(2)} $</span>
+        {briefing.mode && <span>{briefing.mode === 'live' ? 'élő előrejelzés' : 'pótolt előrejelzés'}</span>}
         {regime && (
           <span className="qm-brief-hero__regime" data-tone={regime.tone}>
             {regime.label}

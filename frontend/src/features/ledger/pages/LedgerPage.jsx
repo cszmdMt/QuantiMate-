@@ -55,8 +55,8 @@ export default function LedgerPage() {
           status={ledger.status}
           error={ledger.error}
           endpoint={`/api/v1${LedgerService.endpoint()}`}
-          title="A ledger végpont még nem érhető el"
-          description="Itt jelenik meg az élő predikciós napló állapota: a SHA-256 hash-lánc ellenőrzése, a 85 %-os sáv realizált lefedettsége Wilson-intervallummal, valamint a PSI és CUSUM drift-jelzések. A backend ledger-adaptere és a helyi naplófájl még nem áll rendelkezésre."
+          title="A napló még üres"
+          description="Itt jelenik meg az élő predikciós napló: a SHA-256 hash-lánc ellenőrzése, a 90 %-os sáv lefedettsége Wilson-intervallummal, valamint a PSI és CUSUM drift-jelzések. A napi előrejelző feladat első futása után töltődik fel."
           onRetry={ledger.retry}
         >
           <SkeletonPreview rows={PREVIEW} />

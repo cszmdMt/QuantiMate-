@@ -6,7 +6,8 @@ const SEVERITY_TEXT = { ok: 'STABLE', watch: 'WATCH', alert: 'ALERT', unknown: '
 
 /** Lánc-integritás, sáv-lefedettség és PSI drift három kártyán. */
 export default function LedgerStatusCards({ ledger }) {
-  const { integrity, coverage, drift } = ledger;
+  const { integrity, coverage, coverageRetro, drift } = ledger;
+  const nominal = Math.round((coverage?.nominal ?? coverageRetro?.nominal ?? 0.9) * 100);
   return (
     <section className="qm-ledger__cards">
       <article className="qm-ledger-card" data-severity={ledger.isIntact ? 'ok' : 'alert'}>
@@ -19,13 +20,14 @@ export default function LedgerStatusCards({ ledger }) {
       </article>
       <article className="qm-ledger-card" data-severity={ledger.coverageSeverity}>
         <span className="qm-ledger-card__label">
-          85 % band <Term id="coverage">coverage</Term>
+          {nominal} % band <Term id="coverage">coverage</Term> · élő
         </span>
         <span className="qm-ledger-card__value">{coverage ? formatRate(coverage.rate) : '—'}</span>
         <span className="qm-ledger-card__detail">
           {coverage?.ci
             ? `Wilson 95 % CI ${formatRate(coverage.ci[0])} – ${formatRate(coverage.ci[1])} · n=${coverage.realized}`
-            : 'no realized values yet'}
+            : 'még nincs élő visszamérés'}
+          {coverageRetro && ` · visszamenőleg: ${formatRate(coverageRetro.rate)} (n=${coverageRetro.realized})`}
         </span>
       </article>
       <article className="qm-ledger-card" data-severity={ledger.psiSeverity}>
