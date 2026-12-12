@@ -48,6 +48,33 @@ LOCK_STALE_SECONDS = 2 * 60 * 60
 HEARTBEAT_FILE = "daily_last_run.json"
 
 
+def record_alerts(settings) -> list[dict]:
+    """A beállított értesítési szabályokat kiértékeli és a kiváltottakat naplózza.
+
+    Hiba esetén csak naplóz — a riasztás nem akaszthatja meg a napi előrejelzést.
+    """
+    from app.application.use_cases.evaluate_alerts import EvaluateAlerts
+    from app.application.use_cases.read_daily_forecast import DailyForecastQueries
+    from app.infrastructure.persistence.database import SqliteDatabase
+    from app.infrastructure.persistence.sql_alert_event_repo import SqlAlertEventRepository
+    from app.infrastructure.persistence.sql_alert_repo import SqlAlertRuleRepository
+
+    try:
+        database = SqliteDatabase(settings.database_path)
+        queries = DailyForecastQueries(lambda t: JsonlForecastLedger(settings.ledger_path / f"{t}.jsonl"), settings.tickers)
+        created = SqlAlertEventRepository(database).record_triggered(
+            EvaluateAlerts(queries, SqlAlertRuleRepository(database)).execute()
+        )
+    except Exception as error:  # noqa: BLE001 — a riasztás sosem állíthatja meg a futást
+        logger.error("A riasztások kiértékelése nem sikerült: %s", error)
+        return []
+    for event in created:
+        logger.info("RIASZTÁS (%s): %s", event["kind"], event["message"])
+    if not created:
+        logger.info("Nincs új riasztás.")
+    return created
+
+
 def write_heartbeat(path: Path, ok: bool, results: dict[str, str]) -> None:
     """Életjel: mikor futott utoljára a napi feladat és sikeres volt-e (a health végpont olvassa)."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -132,6 +159,7 @@ def main(argv: list[str] | None = None) -> int:
                 if scratch:
                     shutil.rmtree(scratch, ignore_errors=True)
     if not args.dry_run:
+        record_alerts(settings)
         write_heartbeat(settings.storage_dir / "job_logs" / HEARTBEAT_FILE, ok=exit_code == 0, results=results)
     logger.info("Kész (%s).", datetime.now(timezone.utc).isoformat(timespec="seconds"))
     return exit_code
