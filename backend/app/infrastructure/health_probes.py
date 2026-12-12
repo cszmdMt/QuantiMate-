@@ -31,17 +31,28 @@ VERSION_PATTERN = re.compile(r"""^__version__\s*=\s*["']([^"']+)["']""", re.MULT
 class QuantimateCoreProbe(IHealthProbe):
     """A kutatási mag jelenléte és verziója — szándékosan import NÉLKÜL.
 
-    A `quantimate` csomag a webalkalmazásból nem futhat, ezért a verziót a
-    `quantimate/__init__.py` szövegéből olvassuk ki, kódfuttatás nélkül.
+    A `quantimate` csomag a webalkalmazásból nem futhat, ezért a verziót
+    lefordított (`.pyd`) módban a generált `core_meta.json`-ból, fejlesztéskor
+    pedig a `quantimate/__init__.py` szövegéből olvassuk ki, kódfuttatás nélkül.
     """
 
     def __init__(self, package_dir: Path) -> None:
+        self._package_dir = package_dir
         self._init_file = package_dir / "__init__.py"
 
     def check(self) -> ComponentHealth:
+        meta_file = self._package_dir / "core_meta.json"
+        if meta_file.is_file():
+            try:
+                version = json.loads(meta_file.read_text(encoding="utf-8")).get("version", "?")
+                return ComponentHealth("core", "quantimate core", ComponentState.LIVE, f"v{version}")
+            except (OSError, ValueError):
+                pass
         try:
             source = self._init_file.read_text(encoding="utf-8")
         except OSError:
+            if self._package_dir.is_dir() and any(self._package_dir.rglob("*.pyd")):
+                return ComponentHealth("core", "quantimate core", ComponentState.LIVE, "v?")
             return ComponentHealth("core", "quantimate core", ComponentState.OFFLINE, "package not found")
         match = VERSION_PATTERN.search(source)
         version = match.group(1) if match else "?"
