@@ -12,7 +12,7 @@ export default function QuickActions() {
   return (
     <section className="qm-quick" aria-label="Gyors műveletek">
       {ACTIONS.map((action) => (
-        <Link key={action.to} to={action.to} className="qm-quick__item" style={{ '--accent': action.accent }}>
+        <Link key={action.to} to={action.to} viewTransition className="qm-quick__item" style={{ '--accent': action.accent }}>
           <strong>{action.title}</strong>
           <span>{action.text}</span>
           <i aria-hidden="true">→</i>
