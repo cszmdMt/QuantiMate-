@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useScene } from '../../../app/providers/SceneProvider.jsx';
 import { useServices } from '../../../app/providers/ServiceProvider.jsx';
+import { ROUTES } from '../../../app/routes.js';
 import { useAsync } from '../../../shared/hooks/useAsync.js';
+import { clusterForPath } from '../../../shared/scene/routeClusters.js';
 import { useBrowserNotifications } from '../hooks/useBrowserNotifications.js';
 import './AlertMonitor.css';
 
 const REFRESH_MS = 5 * 60 * 1000;
+/** A riasztások fürtje a háttérben (ugyanaz, ahová a Riasztások oldal repül). */
+const ALERT_CLUSTER = clusterForPath(ROUTES.alerts);
 const SEEN_KEY = 'qm.alerts.seen';
 
 function readSeen() {
@@ -34,6 +39,7 @@ export default function AlertMonitor() {
   const [toasts, setToasts] = useState([]);
   const evaluation = useAsync((signal) => alerts.evaluate({ signal }).catch(() => []), [alerts, tick]);
   const { notify } = useBrowserNotifications();
+  const { scene } = useScene();
 
   useEffect(() => {
     const id = window.setInterval(() => setTick((value) => value + 1), REFRESH_MS);
@@ -52,8 +58,10 @@ export default function AlertMonitor() {
       if (result.rule.channel === 'browser') notify(`QuantiMate · ${result.rule.definition.label}`, result.message);
     }
     writeSeen(seen);
+    // Valós, friss riasztásra a háttérben lökéshullám indul a riasztások fürtjéből.
+    if (ALERT_CLUSTER) scene?.shockwave(ALERT_CLUSTER);
     setToasts((current) => [...current, ...fresh.map((r) => ({ id: `${r.rule.id}-${Date.now()}`, title: r.rule.definition.label, text: r.message }))]);
-  }, [triggered, notify]);
+  }, [triggered, notify, scene]);
 
   if (toasts.length === 0) return null;
   return (
