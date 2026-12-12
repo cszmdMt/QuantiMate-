@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AMBIENT_DORMANT_LEVEL, SceneProvider, useScene } from '../../app/providers/SceneProvider.jsx';
+import { useTicker } from '../../app/providers/TickerProvider.jsx';
 import { CLUSTER_CATALOG } from '../scene/clusterCatalog.js';
 import { clusterForPath } from '../scene/routeClusters.js';
 import './RootLayout.css';
@@ -10,6 +11,12 @@ function SceneDirector() {
   const { pathname } = useLocation();
   const clusterId = clusterForPath(pathname);
   const mode = clusterId ? 'ambient' : 'landing';
+  const { theme } = useTicker();
+
+  // Tickerváltás = jelenetváltás: új csillagkép, a fürtök szétszóródnak és összeállnak.
+  useEffect(() => {
+    scene?.setTheme(theme);
+  }, [scene, theme]);
 
   // Mód váltás: a kezdőoldalon minden fürt teljes fényű és a nézet áttekintő;
   // a belső oldalakon alapból szunnyadnak, amíg egy oldal valós adatot nem jelez.
