@@ -64,7 +64,7 @@ export const NEWS_IMPACT_META = Object.freeze({
 
 export const NEWS_SOURCE_META = Object.freeze({
   yahoo: Object.freeze({ key: 'yahoo', label: 'Yahoo Finance', shortLabel: 'Yahoo' }),
-  sec: Object.freeze({ key: 'sec', label: 'SEC 8-K', shortLabel: 'SEC' }),
+  sec: Object.freeze({ key: 'sec', label: 'SEC-bejelentés', shortLabel: 'SEC' }),
   unknown: Object.freeze({ key: 'unknown', label: 'Ismeretlen forrás', shortLabel: 'Forrás' }),
 });
 

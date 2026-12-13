@@ -40,7 +40,7 @@ describe('NewsRiskPolicy', () => {
     expect(impactMeta(undefined).label).toBe('Ismeretlen hatás');
 
     expect(sourceMeta('yahoo').label).toBe('Yahoo Finance');
-    expect(sourceMeta('sec').label).toBe('SEC 8-K');
+    expect(sourceMeta('sec').label).toBe('SEC-bejelentés');
     expect(sourceMeta('unknown').label).toBe('Ismeretlen forrás');
   });
 

@@ -80,7 +80,7 @@ describe('NewsContextPanelView', () => {
     expect(html).toContain('US weighs new export limits on AI chips');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('target="_blank"');
-    expect(html).toContain('SEC 8-K');
+    expect(html).toContain('SEC-bejelentés');
     expect(html).toContain('Elmúlt 2 nap kockázati sávja');
     expect(html).toContain('gemini-2.5-flash');
     expect(html.split('A modell ezeket a híreket nem látta.')).toHaveLength(2);
