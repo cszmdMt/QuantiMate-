@@ -64,6 +64,12 @@ describe('NewsContext domain modell', () => {
     expect(stale.isStale).toBe(true);
     expect(stale.hasElevatedRisk).toBe(true);
 
+    // Régi hibás / kulcs nélküli futás: a backend stale-nek jelöli, de kockázati szint nincs.
+    const staleEmpty = new NewsContext({ ticker: 'NVDA', status: 'stale', asOf: '2026-12-01' });
+    expect(staleEmpty.isStale).toBe(true);
+    expect(staleEmpty.isAvailable).toBe(false);
+    expect(staleEmpty.hasElevatedRisk).toBe(false);
+
     const low = new NewsContext({ ticker: 'NVDA', status: 'ok', riskLevel: 'low' });
     expect(low.hasElevatedRisk).toBe(false);
 

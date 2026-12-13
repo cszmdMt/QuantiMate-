@@ -88,9 +88,14 @@ export class NewsContext {
     Object.freeze(this);
   }
 
-  /** Van-e értékelhető tartalom (friss vagy régebbi értékelés). */
+  /**
+   * Van-e értékelhető tartalom (friss vagy régebbi értékelés). A backend a 4 napnál
+   * régebbi bejegyzést akkor is `stale`-nek jelöli, ha az eredetileg hibás vagy kulcs
+   * nélküli futás volt — ilyenkor nincs kockázati szint, így nincs mit megjeleníteni.
+   */
   get isAvailable() {
-    return this.status === 'ok' || this.status === 'stale';
+    if (this.status === 'ok') return true;
+    return this.status === 'stale' && this.riskLevel !== null;
   }
 
   /** A legfrissebb értékelés 4 naptári napnál régebbi. */

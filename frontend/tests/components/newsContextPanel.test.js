@@ -146,6 +146,17 @@ describe('NewsContextPanelView', () => {
     expect(html).toContain('A kilengés továbbra is magas lehet.');
   });
 
+  it('elavult, kockázati szint nélküli értékelésnél csak egyszer írja ki az elavulást, ismeretlen kockázatot nem', () => {
+    const context = new NewsContext({ ticker: 'NVDA', status: 'stale', asOf: '2026-12-01' });
+    const html = renderPanel({ ticker: 'NVDA', requestStatus: 'success', context, isExpert: true });
+
+    const visibleText = html.replace(/<[^>]*>/g, ' ');
+    expect(visibleText.split('Az utolsó hírelemzés régebbi (2026-12-01)')).toHaveLength(2);
+    expect(html).not.toContain('Ismeretlen kockázat');
+    expect(html).not.toContain('ismeretlen kockázat');
+    expect(html).toContain('régebbi');
+  });
+
   it('404 / hálózati hiba esetén sem omlik össze, hanem nem elérhető állapotot mutat', () => {
     const html = renderPanel({
       ticker: 'UNKNOWN',
