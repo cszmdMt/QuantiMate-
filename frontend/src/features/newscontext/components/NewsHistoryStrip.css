@@ -1,0 +1,108 @@
+.qm-news-history {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--qm-border);
+}
+
+.qm-news-history__note {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--qm-border);
+  font-size: 11px;
+  color: #64748b;
+}
+
+.qm-news-history__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.qm-news-history__title {
+  letter-spacing: 0.06em;
+  color: #cbd5e1;
+}
+
+.qm-news-history__legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: #64748b;
+}
+
+.qm-news-history__legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 3px;
+  vertical-align: middle;
+}
+
+.qm-news-history__strip {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 18px;
+  width: 100%;
+}
+
+.qm-news-history__cell {
+  flex: 1 1 0;
+  min-width: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  background: rgba(148, 163, 184, 0.22);
+  transition: transform var(--qm-dur-fast) ease, opacity var(--qm-dur-fast) ease;
+}
+
+.qm-news-history__cell:hover,
+.qm-news-history__cell:focus-visible,
+.qm-news-history__cell[data-selected='true'] {
+  transform: scaleY(1.25);
+  outline: 1px solid #f8fafc;
+  outline-offset: 1px;
+}
+
+.qm-news-history__cell[data-risk='low'],
+.qm-news-history__legend i[data-risk='low'] {
+  background: #4ade80;
+}
+
+.qm-news-history__cell[data-risk='normal'],
+.qm-news-history__legend i[data-risk='normal'] {
+  background: #38bdf8;
+}
+
+.qm-news-history__cell[data-risk='elevated'],
+.qm-news-history__legend i[data-risk='elevated'] {
+  background: #fbbf24;
+}
+
+.qm-news-history__cell[data-risk='high'],
+.qm-news-history__legend i[data-risk='high'] {
+  background: #fb7185;
+}
+
+.qm-news-history__dates {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-news-history__detail {
+  margin: 0;
+  font-size: 11px;
+  color: #cbd5e1;
+}
