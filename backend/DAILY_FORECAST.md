@@ -156,6 +156,27 @@ A napi futás végén a beállított szabályokat a szerver kiértékeli (`/api/
 szabályonként és naponként legfeljebb egyszer. Hiányzó jelnél az állapot `no_data`, sosem
 találgat. A webes háttérfigyelő ugyanezt a kiértékelést kérdezi le 5 percenként.
 
+## Hírkörnyezet
+
+Az előrejelzések és a riasztások után tickerenként (naponta legfeljebb egyszer) a feladat
+összegyűjti az elmúlt 7 nap hírcímeit (Yahoo Finance, kulcs nélkül), SEC-bejelentéseit
+(EDGAR 8-K / 10-Q / 10-K) és a közelgő gyorsjelentés dátumát (a napló kiegészítéséből),
+majd a Gemini magyar nyelvű **kockázati** értékelést ír belőlük: mekkora kilengés várható,
+**nem** azt, hogy merre megy az ár. Az előrejelzést nem módosítja.
+
+| Elem | Hol |
+|---|---|
+| Napló | `storage/news/<TICKER>.jsonl` — külön hash-lánc, a `storage/ledger/` érintetlen |
+| Végpontok | `GET /api/v1/news-context/{ticker}`, `GET /api/v1/news-context/{ticker}/history?limit=60` |
+| Kell hozzá | `.env`: `GEMINI_API_KEY` (nélküle `no_api_key`: a hírek bekerülnek, értékelés nincs), `SEC_CONTACT_EMAIL` (nélküle nincs SEC-adat) |
+| Modell | `gemini-2.5-flash`, felülírható: `QM_NEWS_MODEL` |
+
+* A hírlépés hibája a napi előrejelzést és az életjel `ok` mezőjét nem érinti; az eredménye
+  az életjel opcionális `news` mezőjébe kerül, a részletek a futási naplóba.
+* Ha a modell válasza hiányos, ismeretlen értéket vagy irányt / javaslatot tartalmaz, az
+  értékelés `error` lesz — kitalált, „semleges” érték nincs.
+* Kihagyás: `--no-news`. A `--dry-run` a hírlépést sem futtatja.
+
 ## Frontend-tesztek
 
 ```powershell
