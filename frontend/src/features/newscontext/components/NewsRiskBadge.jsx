@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../../app/routes.js';
 import {
-  DEFAULT_DISCLAIMER,
+  disclaimerBody,
   MODEL_BLIND_WARNING,
   NETWORK_UNAVAILABLE_MESSAGE,
   riskLevelMeta,
@@ -113,6 +113,37 @@ export default function NewsRiskBadge({
 }
 
 /**
+ * A Forecast-jelvény lenyíló részének tartalma (tiszta megjelenítő, külön tesztelhető):
+ * kockázati hatás, hangnem, elavultság és a „modell nem látta” figyelmeztetés egyszer.
+ */
+export function ForecastNewsDetails({ context = null, requestStatus = 'success' }) {
+  const st = context ? statusMeta(context.status, context.asOf) : statusMeta('unknown');
+  const tone = context?.tone ? toneMeta(context.tone) : null;
+
+  if (requestStatus === 'error' || !context) {
+    return <p className="qm-news-badge__note">{NETWORK_UNAVAILABLE_MESSAGE}</p>;
+  }
+  if (!context.isAvailable) {
+    return <p className="qm-news-badge__note">{st.message}</p>;
+  }
+  return (
+    <>
+      {context.isStale && <p className="qm-news-badge__stale">{st.message}</p>}
+      {tone && (
+        <p className="qm-news-badge__meta">
+          Hangnem: <strong>{tone.icon} {tone.label}</strong>
+          {context.asOf ? ` · ${context.asOf}` : ''}
+        </p>
+      )}
+      {context.implicationHu && <p className="qm-news-badge__implication">{context.implicationHu}</p>}
+      <p className="qm-news-badge__warning">
+        <strong>{MODEL_BLIND_WARNING}</strong> {disclaimerBody(context.disclaimerHu)}
+      </p>
+    </>
+  );
+}
+
+/**
  * Kompakt, lenyitható hírkörnyezet-jelvény a Forecast oldal sávja mellé:
  * kattintásra helyben mutatja a kockázati összefoglalót és a figyelmeztetést,
  * valamint közvetlen hivatkozást ad a Briefing teljes paneljére.
@@ -121,14 +152,11 @@ export function ForecastNewsBadge({ ticker }) {
   const news = useNewsContext(ticker, { includeHistory: false });
   const [open, setOpen] = useState(false);
   const detailsId = `qm-forecast-news-details-${String(ticker ?? '').toLowerCase()}`;
-  const ctx = news.data;
-  const st = ctx ? statusMeta(ctx.status, ctx.asOf) : statusMeta('unknown');
-  const tone = ctx?.tone ? toneMeta(ctx.tone) : null;
 
   return (
     <div className="qm-news-badge-wrap">
       <NewsRiskBadge
-        context={ctx}
+        context={news.data}
         requestStatus={news.status}
         onClick={() => setOpen((v) => !v)}
         expanded={open}
@@ -136,25 +164,7 @@ export function ForecastNewsBadge({ ticker }) {
       />
       {open && (
         <div id={detailsId} className="qm-news-badge__popover" role="region" aria-label="Hírkörnyezet részletei">
-          {news.status === 'error' || !ctx ? (
-            <p className="qm-news-badge__note">{NETWORK_UNAVAILABLE_MESSAGE}</p>
-          ) : ctx.isAvailable ? (
-            <>
-              {ctx.isStale && <p className="qm-news-badge__stale">{st.message}</p>}
-              {tone && (
-                <p className="qm-news-badge__meta">
-                  Hangnem: <strong>{tone.icon} {tone.label}</strong>
-                  {ctx.asOf ? ` · ${ctx.asOf}` : ''}
-                </p>
-              )}
-              {ctx.implicationHu && <p className="qm-news-badge__implication">{ctx.implicationHu}</p>}
-              <p className="qm-news-badge__warning">
-                <strong>{MODEL_BLIND_WARNING}</strong> {ctx.disclaimerHu || DEFAULT_DISCLAIMER}
-              </p>
-            </>
-          ) : (
-            <p className="qm-news-badge__note">{st.message}</p>
-          )}
+          <ForecastNewsDetails context={news.data} requestStatus={news.status} />
           <Link to={`${ROUTES.briefing}#news-context`} className="qm-news-badge__link">
             Teljes hírkörnyezet-panel a Briefing oldalon →
           </Link>

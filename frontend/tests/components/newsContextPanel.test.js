@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { NewsContext, NewsHistoryEntry } from '../../src/domain/models/NewsContext.js';
 import { NewsContextPanelView } from '../../src/features/newscontext/components/NewsContextPanel.jsx';
-import NewsRiskBadge from '../../src/features/newscontext/components/NewsRiskBadge.jsx';
+import NewsRiskBadge, { ForecastNewsDetails } from '../../src/features/newscontext/components/NewsRiskBadge.jsx';
 
 const sampleOk = new NewsContext({
   ticker: 'NVDA',
@@ -83,7 +83,7 @@ describe('NewsContextPanelView', () => {
     expect(html).toContain('SEC 8-K');
     expect(html).toContain('Elmúlt 2 nap kockázati sávja');
     expect(html).toContain('gemini-2.5-flash');
-    expect(html).toContain('A modell ezeket a híreket nem látta.');
+    expect(html.split('A modell ezeket a híreket nem látta.')).toHaveLength(2);
   });
 
   it('unavailable állapotban üres/tájékoztató üzenetet mutat', () => {
@@ -179,6 +179,27 @@ describe('NewsContextPanelView', () => {
     });
 
     expect(html).toContain('hash-lánca sérült');
+  });
+});
+
+describe('ForecastNewsDetails', () => {
+  const renderDetails = (props) => renderToStaticMarkup(createElement(ForecastNewsDetails, props));
+  const count = (html, text) => html.split(text).length - 1;
+
+  it('a „modell nem látta” figyelmeztetés pontosan egyszer szerepel, a nyilatkozattal együtt', () => {
+    const html = renderDetails({ context: sampleOk, requestStatus: 'success' });
+    expect(count(html, 'A modell ezeket a híreket nem látta.')).toBe(1);
+    expect(html).toContain('Ez tájékoztatás, nem befektetési tanács.');
+    expect(html).toContain('A következő napokban a kilengés a szokásosnál nagyobb lehet.');
+  });
+
+  it('értékelés nélkül az állapotüzenetet, hálózati hibánál a nem elérhető üzenetet mutatja', () => {
+    const unavailable = renderDetails({ context: new NewsContext({ ticker: 'AMD', status: 'unavailable' }) });
+    expect(unavailable).toContain('Még nincs hírértékelés erre a napra.');
+    expect(unavailable).not.toContain('nem látta');
+
+    const failed = renderDetails({ context: null, requestStatus: 'error' });
+    expect(failed).toContain('A hírkörnyezet-értékelés most nem érhető el.');
   });
 });
 
