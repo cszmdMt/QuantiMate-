@@ -63,7 +63,7 @@ export class NewsContext {
     drivers = [],
     upcomingEvents = [],
     model = null,
-    chainOk = true,
+    chainOk = null,
     disclaimerHu = '',
   }) {
     this.ticker = ticker ? String(ticker).toUpperCase() : '';
@@ -83,7 +83,8 @@ export class NewsContext {
         : [],
     );
     this.model = model ?? null;
-    this.chainOk = Boolean(chainOk);
+    // Hármas állapot: true = ép, false = sérült, null = nem ismert (hiányzó mező). Hiány ≠ „ép”.
+    this.chainOk = chainOk === null || chainOk === undefined ? null : Boolean(chainOk);
     this.disclaimerHu = disclaimerHu ? String(disclaimerHu) : '';
     Object.freeze(this);
   }

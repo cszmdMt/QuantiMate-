@@ -98,6 +98,10 @@ describe('NewsContext domain modell', () => {
   it('hiányzó mezőkkel is biztonságosan példányosítható', () => {
     const ctx = new NewsContext({ ticker: 'MSFT' });
     expect(ctx.status).toBe('unavailable');
+    // Hiányzó lánc-ellenőrzés nem számít „ép”-nek
+    expect(ctx.chainOk).toBeNull();
+    expect(new NewsContext({ ticker: 'MSFT', chainOk: false }).chainOk).toBe(false);
+    expect(new NewsContext({ ticker: 'MSFT', chainOk: true }).chainOk).toBe(true);
     expect(ctx.asOf).toBeNull();
     expect(ctx.riskLevel).toBeNull();
     expect(ctx.drivers).toEqual([]);

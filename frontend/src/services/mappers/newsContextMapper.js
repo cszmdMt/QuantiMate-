@@ -67,7 +67,7 @@ export function toNewsContext(json) {
     drivers,
     upcomingEvents,
     model: json.model ?? null,
-    chainOk: json.chain_ok ?? true,
+    chainOk: typeof json.chain_ok === 'boolean' ? json.chain_ok : null,
     disclaimerHu: json.disclaimer_hu ?? '',
   });
 }

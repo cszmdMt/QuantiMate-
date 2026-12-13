@@ -76,6 +76,13 @@ describe('newsContextMapper', () => {
     expect(ctx.upcomingEvents).toEqual([]);
   });
 
+  it('a chain_ok csak logikai értékként fogadható el, hiányzó vagy hibás érték: nem ismert (null)', () => {
+    expect(toNewsContext({ ticker: 'NVDA', status: 'ok' }).chainOk).toBeNull();
+    expect(toNewsContext({ ticker: 'NVDA', status: 'ok', chain_ok: 'true' }).chainOk).toBeNull();
+    expect(toNewsContext({ ticker: 'NVDA', status: 'ok', chain_ok: false }).chainOk).toBe(false);
+    expect(toNewsContext({ ticker: 'NVDA', status: 'ok', chain_ok: true }).chainOk).toBe(true);
+  });
+
   it('érvénytelen JSON esetén ValidationError-t dob', () => {
     expect(() => toNewsContext(null)).toThrow(ValidationError);
     expect(() => toNewsContext({})).toThrow(ValidationError);
