@@ -9,7 +9,8 @@ const LEGEND_LEVELS = ['low', 'normal', 'elevated', 'high'];
  * balról jobbra a legrégebbi → legfrissebb). Csak haladó nézetben jelenik meg.
  */
 export default function NewsHistoryStrip({ entries = [], status = 'success' }) {
-  const [selectedIndex, setSelectedIndex] = useState(null);
+  // A kijelölés a napra (as_of) mutat, nem a pozícióra: friss adatnál nem ugrik át egy másik napra.
+  const [selectedAsOf, setSelectedAsOf] = useState(null);
 
   if (status === 'loading' && entries.length === 0) {
     return <p className="qm-news-history__note">Előzmény-sáv betöltése…</p>;
@@ -25,7 +26,7 @@ export default function NewsHistoryStrip({ entries = [], status = 'success' }) {
 
   const first = entries[0]?.asOf ?? '';
   const last = entries[entries.length - 1]?.asOf ?? '';
-  const active = selectedIndex !== null ? entries[selectedIndex] ?? null : null;
+  const active = selectedAsOf !== null ? entries.find((e) => e.asOf === selectedAsOf) ?? null : null;
 
   return (
     <div className="qm-news-history" role="region" aria-label={`Hírkörnyezet előzmény-sáv (${entries.length} nap)`}>
@@ -50,6 +51,7 @@ export default function NewsHistoryStrip({ entries = [], status = 'success' }) {
           const risk = isOk ? riskLevelMeta(entry.riskLevel) : null;
           const st = statusMeta(entry.status, entry.asOf);
           const tone = entry.tone ? toneMeta(entry.tone) : null;
+          const isSelected = selectedAsOf !== null && entry.asOf === selectedAsOf;
           const cellRisk = isOk ? (entry.riskLevel ?? 'unknown') : 'none';
           const label = isOk
             ? `${entry.asOf ?? '?'}: ${risk.fullLabel}${tone ? `, ${tone.label.toLowerCase()} hangnem` : ''}`
@@ -61,12 +63,12 @@ export default function NewsHistoryStrip({ entries = [], status = 'success' }) {
               type="button"
               className="qm-news-history__cell"
               data-risk={cellRisk}
-              data-selected={selectedIndex === idx}
-              aria-pressed={selectedIndex === idx}
+              data-selected={isSelected}
+              aria-pressed={isSelected}
               title={label}
               aria-label={label}
-              onClick={() => setSelectedIndex(selectedIndex === idx ? null : idx)}
-              onFocus={() => setSelectedIndex(idx)}
+              onClick={() => setSelectedAsOf(isSelected ? null : entry.asOf)}
+              onFocus={() => setSelectedAsOf(entry.asOf)}
             />
           );
         })}
