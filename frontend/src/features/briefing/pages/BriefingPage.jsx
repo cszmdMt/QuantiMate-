@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTicker } from '../../../app/providers/TickerProvider.jsx';
 import { useClusterSignal } from '../../../app/providers/SceneProvider.jsx';
 import { BriefingService } from '../../../services/BriefingService.js';
@@ -5,6 +7,7 @@ import EndpointState from '../../../shared/components/EndpointState.jsx';
 import PageHeader from '../../../shared/components/PageHeader.jsx';
 import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
 import WhyPanel from '../../explain/components/WhyPanel.jsx';
+import NewsContextPanel from '../../newscontext/components/NewsContextPanel.jsx';
 import TrustMeter from '../../trust/components/TrustMeter.jsx';
 import BriefingHeadline from '../components/BriefingHeadline.jsx';
 import QuickActions from '../components/QuickActions.jsx';
@@ -22,8 +25,17 @@ const PREVIEW = [
 /** „Mi a helyzet ma?” — a Kezdés utáni első oldal. */
 export default function BriefingPage() {
   const { ticker } = useTicker();
+  const location = useLocation();
   const briefing = useBriefing(ticker);
   useClusterSignal('regimes', briefing.status);
+
+  useEffect(() => {
+    if (location.hash !== '#news-context') return;
+    const target = document.getElementById('news-context');
+    if (!target) return;
+    const reduced = document.documentElement.dataset.motion === 'reduced';
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }, [location.hash]);
 
   return (
     <div className="qm-briefing">
@@ -49,6 +61,7 @@ export default function BriefingPage() {
           <SkeletonPreview rows={PREVIEW} />
         </EndpointState>
       )}
+      <NewsContextPanel ticker={ticker} />
       <QuickActions />
       <VolatilityTerrain3D ticker={ticker} />
       <div className="qm-briefing__insights">
