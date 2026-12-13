@@ -9,6 +9,7 @@ import { ForecastService } from './ForecastService.js';
 import { HealthService } from './HealthService.js';
 import { JournalService } from './JournalService.js';
 import { LedgerService } from './LedgerService.js';
+import { NewsContextService } from './NewsContextService.js';
 import { TickerService } from './TickerService.js';
 
 /** Frontend Composition Root: itt jönnek létre a konkrét szolgáltatások. */
@@ -23,6 +24,7 @@ export function createServiceContainer({ httpClient } = {}) {
     journal: new JournalService(http),
     alerts: new AlertService(http),
     briefing: new BriefingService(http),
+    newsContext: new NewsContextService(http),
     explain: new ExplainService(http),
     health: new HealthService(http),
   });
