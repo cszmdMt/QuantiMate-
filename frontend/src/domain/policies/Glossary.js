@@ -83,10 +83,10 @@ export const GLOSSARY = Object.freeze({
     short: 'A friss hírek és bejelentések kockázati összefoglalója.',
     long: 'A modell a piaci árakból és múltbeli ingadozásból számol, a friss híreket nem látja. A hírkörnyezet külön mutatja, hogy a hírek alapján nagyobb kilengésre érdemes-e számítani — irányt nem jósol.',
   },
-  sec8k: {
-    term: '8-K bejelentés',
-    short: 'Hivatalos tőzsdefelügyeleti rendkívüli cégközlemény (SEC).',
-    long: 'Az amerikai tőzsdefelügyelethez (SEC) benyújtott soron kívüli bejelentés olyan lényeges eseményekről, mint vezetőségváltás, felvásárlás vagy hatósági eljárás. Gyakran megnöveli a rövid távú bizonytalanságot.',
+  secFiling: {
+    term: 'SEC-bejelentés',
+    short: 'Hivatalos cégközlemény az amerikai tőzsdefelügyeletnél (SEC): 8-K, 10-Q vagy 10-K.',
+    long: 'A 8-K soron kívüli bejelentés lényeges eseményekről (pl. vezetőségváltás, felvásárlás, hatósági eljárás); a 10-Q a negyedéves, a 10-K az éves jelentés. A típus a cím elején látszik. Az ilyen közlemények gyakran megnövelik a rövid távú bizonytalanságot.',
   },
   volatilitySwing: {
     term: 'Kilengés',

@@ -16,7 +16,7 @@ function formatPublishedAt(iso) {
 }
 
 /**
- * A hírkörnyezet-értékelés alapjául szolgáló hírek és SEC 8-K bejelentések listája.
+ * A hírkörnyezet-értékelés alapjául szolgáló hírek és SEC-bejelentések (8-K, 10-Q, 10-K) listája.
  * Haladó nézetben (vagy `no_api_key` állapotban) látszik.
  */
 export default function NewsDriverList({ drivers = [] }) {
@@ -62,7 +62,7 @@ export default function NewsDriverList({ drivers = [] }) {
               </div>
               <div className="qm-news-drivers__meta">
                 <span className="qm-news-drivers__source">
-                  {driver.source === 'sec' ? <Term id="sec8k">{source.label}</Term> : source.label}
+                  {driver.source === 'sec' ? <Term id="secFiling">{source.label}</Term> : source.label}
                 </span>
                 {when && <time dateTime={driver.publishedAt}>{when}</time>}
               </div>

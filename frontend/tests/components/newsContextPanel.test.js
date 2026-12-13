@@ -81,6 +81,8 @@ describe('NewsContextPanelView', () => {
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('SEC-bejelentés');
+    // A SEC-forrás fogalomtár-buboréka mindhárom bejelentéstípust megnevezi
+    expect(html).toContain('a 10-Q a negyedéves, a 10-K az éves jelentés');
     expect(html).toContain('Elmúlt 2 nap kockázati sávja');
     expect(html).toContain('gemini-2.5-flash');
     expect(html.split('A modell ezeket a híreket nem látta.')).toHaveLength(2);
