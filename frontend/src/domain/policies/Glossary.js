@@ -78,6 +78,21 @@ export const GLOSSARY = Object.freeze({
     short: '„Holnap is annyi lesz, mint ma” — a legegyszerűbb becslés.',
     long: 'Ehhez mérjük a modellt. Ha a modell nem jobb nála, nem érdemes a bonyolultabb becslésre hagyatkozni.',
   },
+  newsContext: {
+    term: 'Hírkörnyezet',
+    short: 'A friss hírek és bejelentések kockázati összefoglalója.',
+    long: 'A modell a piaci árakból és múltbeli ingadozásból számol, a friss híreket nem látja. A hírkörnyezet külön mutatja, hogy a hírek alapján nagyobb kilengésre érdemes-e számítani — irányt nem jósol.',
+  },
+  sec8k: {
+    term: '8-K bejelentés',
+    short: 'Hivatalos tőzsdefelügyeleti rendkívüli cégközlemény (SEC).',
+    long: 'Az amerikai tőzsdefelügyelethez (SEC) benyújtott soron kívüli bejelentés olyan lényeges eseményekről, mint vezetőségváltás, felvásárlás vagy hatósági eljárás. Gyakran megnöveli a rövid távú bizonytalanságot.',
+  },
+  volatilitySwing: {
+    term: 'Kilengés',
+    short: 'Az ár szokásosnál nagyobb mozgása bármelyik irányba.',
+    long: 'Azt jelzi, milyen széles tartományban mozoghat az ár rövid idő alatt. Nagyobb kilengésnél nagyobb az esély, hogy az ár átlépi a becsült sáv szélét — ez kockázatot jelent, nem irányt.',
+  },
 });
 
 export function glossaryEntry(id) {
