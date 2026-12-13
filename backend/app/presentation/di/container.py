@@ -15,6 +15,7 @@ from app.application.use_cases.list_experiments import ListExperiments
 from app.application.use_cases.manage_alerts import ManageAlerts
 from app.application.use_cases.manage_journal import ManageJournal
 from app.application.use_cases.read_daily_forecast import DailyForecastQueries
+from app.application.use_cases.read_news_context import NewsContextQueries
 from app.domain.ports.repositories import IExperimentRepository
 from app.infrastructure.config.settings import Settings
 from app.infrastructure.health_probes import (
@@ -27,6 +28,7 @@ from app.infrastructure.health_probes import (
     SchedulerHeartbeatProbe,
     StorageProbe,
 )
+from app.infrastructure.news.jsonl_news_store import JsonlNewsContextStore
 from app.infrastructure.persistence.database import SqliteDatabase
 from app.infrastructure.persistence.file_experiment_repo import FileExperimentRepository
 from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLedger
@@ -52,6 +54,7 @@ class Container:
     daily_queries: DailyForecastQueries
     evaluate_alerts: EvaluateAlerts
     alert_events: SqlAlertEventRepository
+    news_queries: NewsContextQueries
 
 
 def _read_json(path: Path) -> dict | None:
@@ -90,6 +93,7 @@ def build_container(settings: Settings) -> Container:
         daily_queries=daily_queries,
         evaluate_alerts=EvaluateAlerts(daily_queries, alert_rules),
         alert_events=SqlAlertEventRepository(database),
+        news_queries=NewsContextQueries(JsonlNewsContextStore(settings.news_path), settings.tickers),
         experiment_repository=experiments,
         list_experiments=ListExperiments(experiments),
         compare_experiments=CompareExperiments(experiments),

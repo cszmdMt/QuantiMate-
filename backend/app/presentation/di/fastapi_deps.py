@@ -10,6 +10,7 @@ from app.application.use_cases.list_experiments import ListExperiments
 from app.application.use_cases.manage_alerts import ManageAlerts
 from app.application.use_cases.manage_journal import ManageJournal
 from app.application.use_cases.read_daily_forecast import DailyForecastQueries
+from app.application.use_cases.read_news_context import NewsContextQueries
 from app.presentation.di.container import Container
 
 
@@ -55,3 +56,7 @@ def get_alert_events(request: Request):
 
 def get_daily_queries(request: Request) -> DailyForecastQueries:
     return get_container(request).daily_queries
+
+
+def get_news_queries(request: Request) -> NewsContextQueries:
+    return get_container(request).news_queries

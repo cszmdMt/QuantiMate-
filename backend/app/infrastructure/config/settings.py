@@ -34,10 +34,17 @@ class Settings(BaseSettings):
     # A napi feladat ezeket követi (felülírható: QM_TICKERS='["NVDA","AMD"]'). Az első az alapértelmezett.
     tickers: list[str] = Field(default_factory=lambda: ["NVDA", "AMD", "MSFT"])
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    # Hírkörnyezet: külön, hash-láncolt napló és a Gemini-modell (felülírható: QM_NEWS_MODEL)
+    news_dir: Path | None = None  # alapértelmezés: storage_dir / news
+    news_model: str = "gemini-2.5-flash"
 
     @property
     def ledger_path(self) -> Path:
         return self.ledger_dir or self.storage_dir / "ledger"
+
+    @property
+    def news_path(self) -> Path:
+        return self.news_dir or self.storage_dir / "news"
 
     @property
     def database_path(self) -> Path:

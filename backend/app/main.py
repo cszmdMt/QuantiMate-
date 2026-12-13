@@ -16,7 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.infrastructure.config.paths import BUNDLE_ROOT, is_frozen
 from app.infrastructure.config.settings import Settings, get_settings
 from app.presentation.api.middleware.error_handler import register_error_handlers
-from app.presentation.api.v1.routers import alerts, experiments, forecasts, health, journal
+from app.presentation.api.v1.routers import alerts, experiments, forecasts, health, journal, news_context
 from app.presentation.di.container import API_VERSION, build_container
 from app.presentation.web_frontend import mount_frontend
 
@@ -86,6 +86,7 @@ def create_app(
     app.include_router(journal.router, prefix=API_PREFIX)
     app.include_router(alerts.router, prefix=API_PREFIX)
     app.include_router(forecasts.router, prefix=API_PREFIX)
+    app.include_router(news_context.router, prefix=API_PREFIX)
 
     env_pak = os.environ.get("QM_FRONTEND_PAK")
     pak = frontend_pak or (Path(env_pak) if env_pak else (BUNDLE_ROOT / "frontend.pak" if is_hardened else None))
