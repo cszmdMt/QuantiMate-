@@ -113,6 +113,19 @@ export const NEWS_STATUS_META = Object.freeze({
   }),
 });
 
+const MODEL_BLIND_PREFIX = /^A modell ezeket a híreket nem látta\.?\s*/i;
+
+/**
+ * A backend `disclaimer_hu` szövegéből a figyelmeztetés utáni rész. A felület a
+ * MODEL_BLIND_WARNING mondatot külön, kiemelve írja ki, ezért itt levágjuk, hogy ne
+ * ismétlődjön; üres vagy hiányzó szövegnél az alapértelmezett nyilatkozat marad.
+ */
+export function disclaimerBody(disclaimerHu) {
+  const raw = typeof disclaimerHu === 'string' ? disclaimerHu.trim() : '';
+  const stripped = raw.replace(MODEL_BLIND_PREFIX, '').trim();
+  return stripped || DEFAULT_DISCLAIMER;
+}
+
 export function riskLevelMeta(level) {
   return NEWS_RISK_LEVEL_META[level] ?? NEWS_RISK_LEVEL_META.unknown;
 }

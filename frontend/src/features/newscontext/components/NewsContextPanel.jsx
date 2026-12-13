@@ -1,6 +1,6 @@
 import { useUserMode } from '../../../app/providers/UserModeProvider.jsx';
 import {
-  DEFAULT_DISCLAIMER,
+  disclaimerBody,
   formatUpcomingEvent,
   MODEL_BLIND_WARNING,
   NETWORK_UNAVAILABLE_MESSAGE,
@@ -13,13 +13,6 @@ import NewsDriverList from './NewsDriverList.jsx';
 import NewsHistoryStrip from './NewsHistoryStrip.jsx';
 import NewsRiskBadge from './NewsRiskBadge.jsx';
 import './NewsContextPanel.css';
-
-function splitDisclaimer(disclaimerHu) {
-  const raw = (disclaimerHu ?? '').trim();
-  if (!raw) return DEFAULT_DISCLAIMER;
-  const stripped = raw.replace(/^A modell ezeket a híreket nem látta\.?\s*/i, '').trim();
-  return stripped || DEFAULT_DISCLAIMER;
-}
 
 /**
  * Tiszta megjelenítő nézet a Hírkörnyezet-panelhez (közvetlenül tesztelhető minden
@@ -38,7 +31,7 @@ export function NewsContextPanelView({
   const st = context ? statusMeta(context.status, context.asOf) : statusMeta('unknown');
   const tone = context?.isAvailable && context.tone ? toneMeta(context.tone) : null;
   const upcoming = context?.upcomingEvents ?? [];
-  const disclaimerBody = splitDisclaimer(context?.disclaimerHu);
+  const disclaimerText = disclaimerBody(context?.disclaimerHu);
 
   return (
     <section
@@ -150,7 +143,7 @@ export function NewsContextPanelView({
 
           {(context.isAvailable || context.status === 'no_api_key') && (
             <div className="qm-news-panel__warning" role="note">
-              <strong>{MODEL_BLIND_WARNING}</strong> {disclaimerBody}
+              <strong>{MODEL_BLIND_WARNING}</strong> {disclaimerText}
               {isExpert && context.model && (
                 <span className="qm-news-panel__model"> · Elemző modell: {context.model}</span>
               )}

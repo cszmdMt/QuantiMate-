@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_DISCLAIMER,
+  disclaimerBody,
   formatUpcomingEvent,
   impactMeta,
   MODEL_BLIND_WARNING,
@@ -65,6 +66,21 @@ describe('NewsRiskPolicy', () => {
       'Gyorsjelentés ma (2026-12-11)',
     );
     expect(formatUpcomingEvent(null)).toBeNull();
+  });
+
+  it('disclaimerBody levágja a külön kiírt figyelmeztetést, így az nem ismétlődik', () => {
+    const full = 'A modell ezeket a híreket nem látta. Ez tájékoztatás, nem befektetési tanács.';
+    expect(disclaimerBody(full)).toBe('Ez tájékoztatás, nem befektetési tanács.');
+    expect(disclaimerBody(`  ${full}  `)).toBe('Ez tájékoztatás, nem befektetési tanács.');
+    expect(`${MODEL_BLIND_WARNING} ${disclaimerBody(full)}`.match(/nem látta/g)).toHaveLength(1);
+  });
+
+  it('disclaimerBody üres, hiányzó vagy csak figyelmeztetésből álló szövegnél az alapnyilatkozatot adja', () => {
+    expect(disclaimerBody('')).toBe(DEFAULT_DISCLAIMER);
+    expect(disclaimerBody(null)).toBe(DEFAULT_DISCLAIMER);
+    expect(disclaimerBody(undefined)).toBe(DEFAULT_DISCLAIMER);
+    expect(disclaimerBody('A modell ezeket a híreket nem látta.')).toBe(DEFAULT_DISCLAIMER);
+    expect(disclaimerBody('Saját nyilatkozat.')).toBe('Saját nyilatkozat.');
   });
 
   it('a policy szövegei közt sehol nincs irányt jelző vagy tanácsadó kifejezés', () => {
