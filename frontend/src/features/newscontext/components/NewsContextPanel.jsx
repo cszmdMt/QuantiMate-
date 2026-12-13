@@ -139,7 +139,8 @@ export function NewsContextPanelView({
             </div>
           )}
 
-          {isExpert && <NewsHistoryStrip entries={history.data} status={history.status} />}
+          {/* A ticker a kulcs: tickerváltáskor a sáv új példány, így a korábbi kijelölés törlődik. */}
+          {isExpert && <NewsHistoryStrip key={ticker} entries={history.data} status={history.status} />}
 
           {(context.isAvailable || context.status === 'no_api_key') && (
             <div className="qm-news-panel__warning" role="note">
