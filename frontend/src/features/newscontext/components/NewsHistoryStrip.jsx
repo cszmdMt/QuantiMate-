@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { riskLevelMeta, statusMeta, toneMeta } from '../../../domain/policies/NewsRiskPolicy.js';
 import './NewsHistoryStrip.css';
 
+const LEGEND_LEVELS = ['low', 'normal', 'elevated', 'high'];
+
 /**
  * Napokra bontott színsáv az elmúlt ~60 nap hírkörnyezet-értékeléseiből (időrendben,
  * balról jobbra a legrégebbi → legfrissebb). Csak haladó nézetben jelenik meg.
@@ -29,11 +31,16 @@ export default function NewsHistoryStrip({ entries = [], status = 'success' }) {
     <div className="qm-news-history" role="region" aria-label={`Hírkörnyezet előzmény-sáv (${entries.length} nap)`}>
       <div className="qm-news-history__header">
         <span className="qm-news-history__title">Elmúlt {entries.length} nap kockázati sávja</span>
-        <span className="qm-news-history__legend" aria-hidden="true">
-          <i data-risk="low" /> Alacsony
-          <i data-risk="normal" /> Szokásos
-          <i data-risk="elevated" /> Emelkedett
-          <i data-risk="high" /> Magas
+        <span className="qm-news-history__legend" aria-label="Jelmagyarázat: magasabb oszlop = nagyobb kockázat">
+          {LEGEND_LEVELS.map((level) => {
+            const meta = riskLevelMeta(level);
+            return (
+              <span key={level} className="qm-news-history__legend-item">
+                <i data-risk={level} aria-hidden="true" />
+                <span aria-hidden="true">{meta.icon}</span> {meta.label}
+              </span>
+            );
+          })}
         </span>
       </div>
 

@@ -88,6 +88,9 @@ describe('NewsContextPanelView', () => {
     expect(html).not.toContain('role="listitem"');
     expect(html).toContain('role="group"');
     expect(html).toContain('aria-pressed="false"');
+    // A jelmagyarázat nem rejtett, és ikonnal + szöveggel is jelöli a szinteket
+    expect(html).toContain('Jelmagyarázat: magasabb oszlop = nagyobb kockázat');
+    expect(html).toContain('⚠</span> Magas');
     expect(html).toContain('gemini-2.5-flash');
     expect(html.split('A modell ezeket a híreket nem látta.')).toHaveLength(2);
   });

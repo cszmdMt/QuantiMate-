@@ -37,20 +37,31 @@
   color: #64748b;
 }
 
+.qm-news-history__legend-item {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+/* A jelmagyarázat oszlopai ugyanúgy nőnek, mint a sáv cellái: a szint színek nélkül is olvasható. */
 .qm-news-history__legend i {
   display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  margin-right: 3px;
-  vertical-align: middle;
+  width: 6px;
+  height: 10px;
+  border-radius: 1px;
+  align-self: flex-end;
 }
+
+.qm-news-history__legend i[data-risk='low'] { height: 4px; }
+.qm-news-history__legend i[data-risk='normal'] { height: 6px; }
+.qm-news-history__legend i[data-risk='elevated'] { height: 8px; }
+.qm-news-history__legend i[data-risk='high'] { height: 10px; }
 
 .qm-news-history__strip {
   display: flex;
-  align-items: stretch;
+  align-items: flex-end;
   gap: 2px;
-  height: 18px;
+  height: 24px;
   width: 100%;
 }
 
@@ -62,8 +73,18 @@
   border-radius: 2px;
   cursor: pointer;
   background: rgba(148, 163, 184, 0.22);
+  height: 100%;
+  transform-origin: bottom;
   transition: transform var(--qm-dur-fast) ease, opacity var(--qm-dur-fast) ease;
 }
+
+/* Magasság a kockázati szint szerint: a sáv színlátás nélkül is értelmezhető. */
+.qm-news-history__cell[data-risk='low'] { height: 35%; }
+.qm-news-history__cell[data-risk='normal'] { height: 55%; }
+.qm-news-history__cell[data-risk='elevated'] { height: 80%; }
+.qm-news-history__cell[data-risk='high'] { height: 100%; }
+.qm-news-history__cell[data-risk='none'],
+.qm-news-history__cell[data-risk='unknown'] { height: 20%; }
 
 .qm-news-history__cell:hover,
 .qm-news-history__cell:focus-visible,
