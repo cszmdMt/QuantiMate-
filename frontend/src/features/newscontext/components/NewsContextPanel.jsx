@@ -93,7 +93,7 @@ export function NewsContextPanelView({
             </p>
           )}
 
-          {context.isStale && (
+          {context.isAvailable && context.isStale && (
             <p className="qm-news-panel__stale" role="status">
               <span aria-hidden="true">{st.icon} </span>
               {st.message}
