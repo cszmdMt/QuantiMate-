@@ -8,14 +8,18 @@ a verziózás [szemantikus](https://semver.org/lang/hu/).
 ### Hírkörnyezet (felület)
 - Új **Hírkörnyezet-panel** a Briefing oldalon (`features/newscontext`): napi kockázati szint
   (Alacsony / Szokásos / Emelkedett / Magas), hangnem, összefoglaló és sávra vonatkozó hatás,
-  közelgő gyorsjelentés, kiemelt hírek/SEC 8-K forráslistája és állandó „A modell ezeket a híreket
-  nem látta” figyelmeztetés — kizárólag kockázatról és kilengésről, irányjóslat nélkül.
+  közelgő gyorsjelentés, kiemelt hírek és SEC-bejelentések (8-K, 10-Q, 10-K) forráslistája és
+  állandó „A modell ezeket a híreket nem látta” figyelmeztetés — kizárólag kockázatról és kilengésről, irányjóslat nélkül.
 - Kezdő és haladó nézet szétválasztása: kezdő módban jelvény, sáv-hatás és figyelmeztetés;
   haladó módban teljes hírlista és 60 napos előzmény-sáv (`/history`) is látható.
 - Kompakt, lenyitható hírkörnyezet-jelvény a Forecast oldalon a sávok mellett, közvetlen
   ugrással a Briefing panelre.
-- Új fogalomtár-bejegyzések (`Hírkörnyezet`, `8-K bejelentés`, `Kilengés`), valamint
+- Új fogalomtár-bejegyzések (`Hírkörnyezet`, `SEC-bejelentés`, `Kilengés`), valamint
   rétegzett domain modell, Strategy-szabályok, mapper, service és Vitest tesztek.
+- Javítások: a „modell nem látta” figyelmeztetés a Forecast-jelvényben sem ismétlődik; a régi
+  hibás vagy kulcs nélküli futás elavult bejegyzése nem jelenik meg „ismeretlen kockázat”-ként;
+  a hiányzó lánc-ellenőrzés „nem ismert”, nem „ép”; az előzmény-sáv napjai gombként olvashatók
+  fel, oszlopmagasságuk is a kockázati szintet jelzi, és a kijelölés tickerváltáskor törlődik.
 
 ### Hírkörnyezet (backend)
 - Napi hírkörnyezet-értékelés tickerenként, a napi futás végén (az előrejelzések és a
