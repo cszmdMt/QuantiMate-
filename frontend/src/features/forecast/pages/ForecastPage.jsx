@@ -7,6 +7,7 @@ import SkeletonPreview from '../../../shared/components/SkeletonPreview.jsx';
 import ForecastBandChart from '../../../shared/charts/ForecastBandChart.jsx';
 import Term from '../../../shared/components/Term.jsx';
 import { useLedger } from '../../ledger/hooks/useLedger.js';
+import { ForecastNewsBadge } from '../../newscontext/components/NewsRiskBadge.jsx';
 import HorizonForecastCard from '../components/HorizonForecastCard.jsx';
 import ProbabilityTunnel3D from '../components/ProbabilityTunnel3D.jsx';
 import { useForecast } from '../hooks/useForecast.js';
@@ -34,12 +35,15 @@ export default function ForecastPage() {
         title={`${ticker} outlook`}
         description="Horizontonként (1, 5, 21 kereskedési nap) a medián előrejelzés és a kalibrált 50 / 90 %-os sávok."
         actions={
-          data && (
-            <span className="qm-forecast__meta">
-              {data.modelVersion} · origin {data.originDate}
-              {data.mode && ` · ${data.mode === 'live' ? 'élő' : data.mode === 'catchup' ? 'pótolt' : 'visszamenőleges'}`}
-            </span>
-          )
+          <div className="qm-forecast__actions">
+            <ForecastNewsBadge ticker={ticker} />
+            {data && (
+              <span className="qm-forecast__meta">
+                {data.modelVersion} · origin {data.originDate}
+                {data.mode && ` · ${data.mode === 'live' ? 'élő' : data.mode === 'catchup' ? 'pótolt' : 'visszamenőleges'}`}
+              </span>
+            )}
+          </div>
         }
       />
       {forecast.status === 'success' ? (

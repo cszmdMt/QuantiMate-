@@ -1,3 +1,10 @@
+.qm-forecast__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
 .qm-forecast__meta {
   font-size: 10.5px;
   letter-spacing: 0.14em;
