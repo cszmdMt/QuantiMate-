@@ -17,6 +17,23 @@ a verziózás [szemantikus](https://semver.org/lang/hu/).
 - Új fogalomtár-bejegyzések (`Hírkörnyezet`, `8-K bejelentés`, `Kilengés`), valamint
   rétegzett domain modell, Strategy-szabályok, mapper, service és Vitest tesztek.
 
+### Hírkörnyezet (backend)
+- Napi hírkörnyezet-értékelés tickerenként, a napi futás végén (az előrejelzések és a
+  riasztások után): az elmúlt 7 nap Yahoo Finance-hírcímei (kulcs nélkül), SEC EDGAR
+  8-K / 10-Q / 10-K bejelentései és a közelgő gyorsjelentés dátuma alapján a Gemini magyar
+  nyelvű **kockázati** értékelést ír (kilengés, nem irány; árcél és javaslat nélkül).
+- Új végpontok: `GET /api/v1/news-context/{ticker}` és `/news-context/{ticker}/history`
+  (`ok` · `unavailable` · `no_api_key` · `error` · `stale` állapot, lánc-ellenőrzéssel).
+- Külön, hash-láncolt hírnapló: `storage/news/<TICKER>.jsonl`; az előrejelzési napló és
+  maga az előrejelzés változatlan.
+- Őszinte állapotok: kulcs nélkül nincs modellhívás (a hírek és események ettől még
+  bekerülnek); hiányos, ismeretlen értéket vagy irányt tartalmazó modellválasz `error` lesz,
+  kitalált érték nélkül. A modell csak a megadott hírekre hivatkozhat (indexszel).
+- A hírlépés hibája nem akasztja meg a napi előrejelzést; az eredménye az életjel új,
+  opcionális `news` mezőjébe kerül. Kihagyható: `--no-news`. Modell: `QM_NEWS_MODEL`
+  (alapból `gemini-2.5-flash`).
+- Új „news context” sor a rendszerállapot-panelen (kulcs, lánc, frissesség, legutóbbi futás).
+
 ### Hang
 - Bővített hangrendszer (alapból továbbra is kikapcsolva): közös hangerő-csúszka és
   külön kapcsolható hangcsoportok a Vizuál menüben (felület, jelzések, háttér, felolvasás).
