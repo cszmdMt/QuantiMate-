@@ -200,6 +200,20 @@ describe('NewsContextPanelView', () => {
 
     expect(html).toContain('hash-lánca sérült');
   });
+
+  it('ismeretlen lánc-állapotnál (hiányzó chain_ok) jelzi, hogy a hitelesség nem igazolt', () => {
+    const unknownChain = renderPanel({
+      ticker: 'NVDA',
+      requestStatus: 'success',
+      context: new NewsContext({ ticker: 'NVDA', status: 'ok', riskLevel: 'normal' }),
+      isExpert: false,
+    });
+    expect(unknownChain).toContain('lánc-ellenőrzése nem érhető el');
+    expect(unknownChain).not.toContain('hash-lánca sérült');
+
+    // Ép lánc mellett nincs figyelmeztetés
+    expect(renderPanel({ requestStatus: 'success', context: sampleOk })).not.toContain('lánc-ellenőrzése');
+  });
 });
 
 describe('ForecastNewsDetails', () => {

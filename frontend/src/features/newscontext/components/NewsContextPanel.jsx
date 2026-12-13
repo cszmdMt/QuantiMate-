@@ -86,6 +86,12 @@ export function NewsContextPanelView({
             </p>
           )}
 
+          {context.chainOk === null && context.isAvailable && (
+            <p className="qm-news-panel__stale" role="status">
+              A hírnapló lánc-ellenőrzése nem érhető el — az értékelés hitelessége most nem igazolt.
+            </p>
+          )}
+
           {!context.isAvailable && (
             <p className="qm-news-panel__status" data-severity={st.severity} role="status">
               <span aria-hidden="true">{st.icon} </span>
