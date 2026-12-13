@@ -5,6 +5,18 @@ a verziózás [szemantikus](https://semver.org/lang/hu/).
 
 ## [Kiadatlan]
 
+### Hírkörnyezet (felület)
+- Új **Hírkörnyezet-panel** a Briefing oldalon (`features/newscontext`): napi kockázati szint
+  (Alacsony / Szokásos / Emelkedett / Magas), hangnem, összefoglaló és sávra vonatkozó hatás,
+  közelgő gyorsjelentés, kiemelt hírek/SEC 8-K forráslistája és állandó „A modell ezeket a híreket
+  nem látta” figyelmeztetés — kizárólag kockázatról és kilengésről, irányjóslat nélkül.
+- Kezdő és haladó nézet szétválasztása: kezdő módban jelvény, sáv-hatás és figyelmeztetés;
+  haladó módban teljes hírlista és 60 napos előzmény-sáv (`/history`) is látható.
+- Kompakt, lenyitható hírkörnyezet-jelvény a Forecast oldalon a sávok mellett, közvetlen
+  ugrással a Briefing panelre.
+- Új fogalomtár-bejegyzések (`Hírkörnyezet`, `8-K bejelentés`, `Kilengés`), valamint
+  rétegzett domain modell, Strategy-szabályok, mapper, service és Vitest tesztek.
+
 ### Hang
 - Bővített hangrendszer (alapból továbbra is kikapcsolva): közös hangerő-csúszka és
   külön kapcsolható hangcsoportok a Vizuál menüben (felület, jelzések, háttér, felolvasás).
