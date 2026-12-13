@@ -84,6 +84,10 @@ describe('NewsContextPanelView', () => {
     // A SEC-forrás fogalomtár-buboréka mindhárom bejelentéstípust megnevezi
     expect(html).toContain('a 10-Q a negyedéves, a 10-K az éves jelentés');
     expect(html).toContain('Elmúlt 2 nap kockázati sávja');
+    // Az előzmény-sáv cellái valódi gombok maradnak (nincs felülírt szerep), kijelölési állapottal
+    expect(html).not.toContain('role="listitem"');
+    expect(html).toContain('role="group"');
+    expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('gemini-2.5-flash');
     expect(html.split('A modell ezeket a híreket nem látta.')).toHaveLength(2);
   });

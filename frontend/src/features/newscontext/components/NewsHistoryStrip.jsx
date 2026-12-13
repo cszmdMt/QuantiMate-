@@ -37,7 +37,7 @@ export default function NewsHistoryStrip({ entries = [], status = 'success' }) {
         </span>
       </div>
 
-      <div className="qm-news-history__strip" role="list" aria-label="Napi értékelések">
+      <div className="qm-news-history__strip" role="group" aria-label="Napi értékelések — válassz egy napot a részletekhez">
         {entries.map((entry, idx) => {
           const isOk = entry.status === 'ok' || entry.status === 'stale';
           const risk = isOk ? riskLevelMeta(entry.riskLevel) : null;
@@ -52,10 +52,10 @@ export default function NewsHistoryStrip({ entries = [], status = 'success' }) {
             <button
               key={`${entry.asOf ?? idx}-${idx}`}
               type="button"
-              role="listitem"
               className="qm-news-history__cell"
               data-risk={cellRisk}
               data-selected={selectedIndex === idx}
+              aria-pressed={selectedIndex === idx}
               title={label}
               aria-label={label}
               onClick={() => setSelectedIndex(selectedIndex === idx ? null : idx)}
