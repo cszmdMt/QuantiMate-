@@ -28,7 +28,9 @@ from app.infrastructure.health_probes import (
     SchedulerHeartbeatProbe,
     StorageProbe,
 )
+from app.infrastructure.news.gemini_assessor import GeminiNewsAssessor
 from app.infrastructure.news.jsonl_news_store import JsonlNewsContextStore
+from app.infrastructure.news.news_probe import NewsContextProbe
 from app.infrastructure.persistence.database import SqliteDatabase
 from app.infrastructure.persistence.file_experiment_repo import FileExperimentRepository
 from app.infrastructure.persistence.jsonl_forecast_ledger import JsonlForecastLedger
@@ -67,6 +69,7 @@ def _read_json(path: Path) -> dict | None:
 
 def build_container(settings: Settings) -> Container:
     experiments = FileExperimentRepository(settings.results_dir)
+    news_store = JsonlNewsContextStore(settings.news_path)
     probes = [
         ApiProbe(),
         QuantimateCoreProbe(settings.quantimate_dir),
@@ -77,6 +80,9 @@ def build_container(settings: Settings) -> Container:
         StorageProbe(settings.storage_dir),
         ForecastLedgerProbe(settings.ledger_path, settings.tickers),
         SchedulerHeartbeatProbe(settings.storage_dir / "job_logs" / "daily_last_run.json", tickers=settings.tickers),
+        NewsContextProbe(
+            news_store, settings.tickers, GeminiNewsAssessor(settings.gemini_api_key, settings.news_model).configured
+        ),
     ]
     database = SqliteDatabase(settings.database_path)
     alert_rules = SqlAlertRuleRepository(database)
@@ -93,7 +99,7 @@ def build_container(settings: Settings) -> Container:
         daily_queries=daily_queries,
         evaluate_alerts=EvaluateAlerts(daily_queries, alert_rules),
         alert_events=SqlAlertEventRepository(database),
-        news_queries=NewsContextQueries(JsonlNewsContextStore(settings.news_path), settings.tickers),
+        news_queries=NewsContextQueries(news_store, settings.tickers),
         experiment_repository=experiments,
         list_experiments=ListExperiments(experiments),
         compare_experiments=CompareExperiments(experiments),
