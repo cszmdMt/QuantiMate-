@@ -5,6 +5,8 @@ a verziózás [szemantikus](https://semver.org/lang/hu/).
 
 ## [Kiadatlan]
 
+## [1.1.0] — 2026-12-16
+
 ### Hírkörnyezet (felület)
 - Új **Hírkörnyezet-panel** a Briefing oldalon (`features/newscontext`): napi kockázati szint
   (Alacsony / Szokásos / Emelkedett / Magas), hangnem, összefoglaló és sávra vonatkozó hatás,
@@ -78,4 +80,5 @@ Az első nyilvános kiadás: Windows-telepítő, Python és Node nélkül futtat
 - Az élő lefedettséghez néhány hét napi futás kell; addig csak visszamenőleges mérés látszik.
 - A piaci adatok a szolgáltatóktól (Yahoo, SEC) érkeznek; ezek változása a napi futást akaszthatja.
 
+[1.1.0]: https://github.com/cszmdMt/QuantiMate-/releases/tag/v1.1.0
 [1.0.0]: https://github.com/cszmdMt/QuantiMate-/releases/tag/v1.0.0

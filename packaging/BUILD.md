@@ -38,6 +38,13 @@ került `quantimate/` bájtra azonos a repóbelivel.
 
 ## Kiadás
 
+GitHub Actions-szel (Windows-gépen, helyi build nélkül): a `VERSION` emelése és a
+`packaging/RELEASE_NOTES_v<verzió>.md` megírása után *Actions → Windows release → Run workflow*
+(vagy egy `v<verzió>` címke feltöltése). A munkafolyamat (`.github/workflows/release.yml`)
+lefuttatja a `build_release.py`-t, kiszámolja az SHA-256-ot, és létrehozza a release-t.
+
+Kézzel:
+
 ```powershell
 .venv\Scripts\python backend\tools\pre_push_check.py
 git push origin main

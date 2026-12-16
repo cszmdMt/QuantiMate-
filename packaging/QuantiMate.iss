@@ -2,7 +2,7 @@
 ; Fordítás: python packaging/build_release.py  (ez adja át az AppVersion értékét)
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #define AppName "QuantiMate"
 #define AppExe "QuantiMate.exe"
